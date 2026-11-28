@@ -74,3 +74,61 @@ def test_height_limit(reg):
 @pytest.mark.skipif(bambu_root() is None, reason="Bambu Studio not installed")
 def test_real_install_lists_something():
     assert list_bambu_machines(bambu_root())
+
+
+def _rect_fp(w, h):
+    return [[0, -h / 2], [w, -h / 2], [w, h / 2], [0, h / 2]]
+
+
+X1C_EXCL = [[0, 0], [18, 0], [18, 28], [0, 28]]
+
+
+def _excl_profile():
+    p = custom_profile(100, 100, 100, 0.4, 5)
+    p["bed"]["excluded_regions"] = [X1C_EXCL]
+    return p
+
+
+def test_usable_rects_plain_margin():
+    assert usable_rects(custom_profile(100, 100, 100, 0.4, 5)) == [(5, 5, 95, 95)]
+
+
+def test_usable_rects_exclusion_exact():
+    assert set(usable_rects(_excl_profile())) == {(23, 5, 95, 95), (5, 33, 95, 95)}
+
+
+def test_fit_plain_vs_exclusion_rotation_zero():
+    plain = custom_profile(100, 100, 100, 0.4, 5)
+    # 90 x 70 fills the 90 x 90 usable square at 0 deg; the exclusion leaves only 72 x 90 and 90 x 62.
+    assert fit(_rect_fp(90, 70), 4, plain)["rotation_deg"] == 0
+    r = fit(_rect_fp(90, 70), 4, _excl_profile())
+    assert not r["fits"] or r["rotation_deg"] != 0
+
+
+def test_fit_91_wide_exceeds_90_usable_at_zero():
+    r = fit(_rect_fp(91, 10), 4, custom_profile(100, 100, 100, 0.4, 5))
+    assert r["fits"] and r["rotation_deg"] != 0  # usable square is 90 mm, so 91 needs a turn
+
+
+def test_rotation_sign_pinned_by_thin_footprint():
+    import math
+    fp = _rect_fp(200, 20)
+    r = fit(fp, 4, custom_profile(40, 230, 100, 0.4, 5))
+    assert r["fits"] and abs(r["rotation_deg"] - 90) < 5
+    t = math.radians(r["rotation_deg"])
+    xs = [x * math.cos(t) - y * math.sin(t) for x, y in fp]
+    ys = [x * math.sin(t) + y * math.cos(t) for x, y in fp]
+    x0, y0, x1, y1 = r["rect"]
+    assert max(xs) - min(xs) <= x1 - x0 + 1e-9 and max(ys) - min(ys) <= y1 - y0 + 1e-9
+
+
+def test_margin_half_bed_leaves_no_rects():
+    p = custom_profile(100, 100, 100, 0.4, 50)
+    assert usable_rects(p) == []
+    r = fit(_rect_fp(10, 10), 4, p)
+    assert not r["fits"] and r["available_mm"] is None
+
+
+def test_empty_footprint_raises():
+    with pytest.raises(ValueError, match="empty footprint"):
+        fit([], 4, custom_profile(100, 100, 100, 0.4, 5))

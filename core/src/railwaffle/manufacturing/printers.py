@@ -86,6 +86,8 @@ def usable_rects(profile: dict) -> list[tuple]:
     m = profile["margin_mm"]
     x0, y0, x1, y1 = _bbox(profile["bed"]["polygon_mm"])
     rects = [(x0 + m, y0 + m, x1 - m, y1 - m)]
+    if rects[0][2] <= rects[0][0] or rects[0][3] <= rects[0][1]:
+        return []  # margin consumes the whole bed
     for region in profile["bed"]["excluded_regions"]:
         ex0, ey0, ex1, ey1 = _bbox(region)
         ex0, ey0, ex1, ey1 = ex0 - m, ey0 - m, ex1 + m, ey1 + m
@@ -120,6 +122,8 @@ def _hull(pts):
 
 
 def fit(footprint, printed_height: float, profile: dict) -> dict:
+    if len(footprint) == 0:
+        raise ValueError("empty footprint")
     zmax = profile["bed"]["max_z_mm"]
     if printed_height > zmax:
         return {"fits": False, "rotation_deg": None, "needed_mm": printed_height, "available_mm": zmax,
