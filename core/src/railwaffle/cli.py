@@ -32,7 +32,7 @@ def main(argv=None) -> int:
     sub.add_parser("version")
     sub.add_parser("scales")
     sub.add_parser("printers")
-    for name in ("generate", "export"):
+    for name in ("generate", "export", "calibration"):
         s = sub.add_parser(name)
         s.add_argument("--params", help="JSON file with track params")
         s.add_argument("--scale", dest="scale_id")
@@ -42,8 +42,9 @@ def main(argv=None) -> int:
         s.add_argument("--angle", dest="angle_deg", type=float)
         s.add_argument("--rail", dest="rail_profile_id")
         s.add_argument("--printer", help="db:<id>, user:<id>, bambu:<machine name>, or custom:XxYxZ")
-        if name == "export":
+        if name != "generate":
             s.add_argument("--out", required=True)
+        if name == "export":
             s.add_argument("--format", action="append", choices=["stl", "step"])
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
@@ -55,13 +56,15 @@ def main(argv=None) -> int:
         rpc.serve_http(a.http) if a.http is not None else rpc.serve_stdio()
         return 0
     method = {"version": "meta.version", "scales": "scale.list", "printers": "printer.list",
-              "generate": "track.generate", "export": "track.export"}[a.cmd]
+              "generate": "track.generate", "export": "track.export", "calibration": "calibration.export"}[a.cmd]
     try:
         params = {}
-        if a.cmd in ("generate", "export"):
+        if a.cmd in ("generate", "export", "calibration"):
             params = {"params": _params(a), "printer": _printer(a.printer)}
         if a.cmd == "export":
             params.update(formats=a.format or ["stl", "step"], out_dir=a.out)
+        if a.cmd == "calibration":
+            params["out_dir"] = a.out
         resp = rpc.handle({"id": "cli", "method": method, "params": params})
     except (OSError, ValueError) as error:
         resp = rpc.error_response("cli", "invalid_params", str(error))
@@ -69,8 +72,12 @@ def main(argv=None) -> int:
         resp["result"]["preview"] = "(omitted in CLI output)"
     json.dump(resp, sys.stdout, indent=2, allow_nan=False)
     print()
-    if not resp["ok"] or (a.cmd == "export" and any(not report["ok"] for report in resp["result"]["exports"])):
+    if not resp["ok"]:
         return 1
+    if a.cmd == "export":
+        return int(any(not report["ok"] for report in resp["result"]["exports"]))
+    if a.cmd == "calibration":
+        return int(any(not report["ok"] for part in resp["result"]["parts"] for report in part["exports"]))
     return 0
 
 

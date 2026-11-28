@@ -29,6 +29,24 @@ def _finish(res: dict, path: Path) -> dict:
     return res
 
 
+def _check_mesh(path: Path, expected_bbox: dict, res: dict) -> float:
+    import trimesh
+
+    back = trimesh.load(path, force="mesh")
+    volume = float(back.volume)
+    res["checks"].update(reader="trimesh", watertight=bool(back.is_watertight),
+                         volume=volume, bbox=[float(value) for value in back.extents])
+    if not back.is_watertight:
+        res["errors"].append("mesh is not watertight")
+    if volume <= 0:
+        res["errors"].append("mesh volume is not positive")
+    writer_volume = res["checks"]["writer_volume"]
+    if abs(volume - writer_volume) > VOLUME_TOL * writer_volume:
+        res["errors"].append("reopened volume differs from written volume by more than 0.5%")
+    res["errors"] += _bbox_errors(back.extents, expected_bbox, back.bounds[0])
+    return volume
+
+
 def export_stl(prims, expected_bbox: dict, path) -> dict:
     import numpy as np
     import trimesh
@@ -46,17 +64,7 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
             part = build.to_build123d(prims)
             b_export(part, str(path), tolerance=0.01)
             res["checks"]["writer_volume"] = part.volume
-        back = trimesh.load(path, force="mesh")
-        res["checks"].update({"reader": "trimesh", "watertight": bool(back.is_watertight),
-                              "volume": float(back.volume), "bbox": [float(v) for v in back.extents]})
-        if not back.is_watertight:
-            res["errors"].append("mesh is not watertight")
-        if back.volume <= 0:
-            res["errors"].append("mesh volume is not positive")
-        wv = res["checks"]["writer_volume"]
-        if abs(back.volume - wv) > VOLUME_TOL * wv:
-            res["errors"].append("reopened volume differs from written volume by more than 0.5%")
-        res["errors"] += _bbox_errors(back.extents, expected_bbox, back.bounds[0])
+        volume = _check_mesh(path, expected_bbox, res)
         # Cross-stack check: the mesh stack must agree with the B-rep stack when both are available.
         try:
             v_brep = build.to_build123d(prims).volume
@@ -64,10 +72,25 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
             v_brep = None
         if v_brep is not None:
             res["checks"]["brep_volume"] = v_brep
-            if abs(back.volume - v_brep) > VOLUME_TOL * v_brep:
+            if abs(volume - v_brep) > VOLUME_TOL * v_brep:
                 res["errors"].append("mesh volume differs from build123d B-rep volume by more than 0.5%")
     except Exception as e:  # any failure is a failed export, never a success
         res["errors"].append(f"exception: {e!r}")
+    return _finish(res, path)
+
+
+def export_stl_solid(solid, expected_bbox: dict, path) -> dict:
+    """Export a B-rep that includes subtractive features such as engraved text."""
+    from build123d import export_stl as b_export
+
+    path = Path(path)
+    res = {"format": "stl", "path": str(path), "backend": "build123d", "checks": {}, "errors": []}
+    try:
+        b_export(solid, str(path), tolerance=0.01, angular_tolerance=0.1)
+        res["checks"]["writer_volume"] = solid.volume
+        _check_mesh(path, expected_bbox, res)
+    except Exception as error:
+        res["errors"].append(f"exception: {error!r}")
     return _finish(res, path)
 
 
@@ -92,11 +115,19 @@ def _solidcraft_check(path: Path, expected: dict, res: dict) -> None:
 
 
 def export_step(prims, expected_bbox: dict, path) -> dict:
+    return _export_step(lambda: build.to_build123d(prims), expected_bbox, path)
+
+
+def export_step_solid(solid, expected_bbox: dict, path) -> dict:
+    return _export_step(lambda: solid, expected_bbox, path)
+
+
+def _export_step(make_solid, expected_bbox: dict, path) -> dict:
     from build123d import export_step as b_export, import_step
     path = Path(path)
     res = {"format": "step", "path": str(path), "backend": "build123d", "checks": {}, "errors": []}
     try:
-        part = build.to_build123d(prims)
+        part = make_solid()
         b_export(part, str(path))
         back = import_step(str(path))
         solids = back.solids()
@@ -108,6 +139,8 @@ def export_step(prims, expected_bbox: dict, path) -> dict:
             res["errors"].append(f"expected 1 solid, found {len(solids)}")
         if not res["checks"]["valid"]:
             res["errors"].append("reimported solid is not valid")
+        if back.volume <= 0 or abs(back.volume - part.volume) > VOLUME_TOL * part.volume:
+            res["errors"].append("reopened solid volume does not match the written volume")
         res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox, [bb.min.X, bb.min.Y, bb.min.Z])
         if SOLIDCRAFT.exists():
             _solidcraft_check(path, expected_bbox, res)

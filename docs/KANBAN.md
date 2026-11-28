@@ -11,5 +11,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M1-T6..T10 | Complete | Path, generation, validation, CAD export, and printer fit |
 | M1-T10b Printer database | Complete | 23 sourced entries, user profile round-trip, circular-bed fit |
 | M1-T11 Service and RPC | Complete | Installed CLI, JSON lines, loopback HTTP, and output directory enforcement |
-| M1-T12..T15 | Backlog | Calibration kit, desktop, and end-to-end acceptance |
+| M1-T12 Hybrid calibration kit | Complete | CLI produced three parts, verified both formats, and checked the lettering in sliced toolpaths |
+| M1-T13..T15 | Backlog | Desktop shell, Track Workshop, and end-to-end acceptance |
+| M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

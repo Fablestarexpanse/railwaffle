@@ -15,6 +15,18 @@ def _track_export(**params):
     params.setdefault("formats", ["stl"])
     return service.track_export(**params)
 
+
+def _calibration_export(params: dict, out_dir: str, printer: dict | None = None) -> dict:
+    from railwaffle.calibration.kit import export_kit
+    from railwaffle.generators.track import GeometryInvalid
+
+    target = service.safe_out_dir(out_dir)
+    try:
+        return export_kit(service.registry(), params, target, service.printer_get(printer))
+    except GeometryInvalid as error:
+        raise ValueError(str(error)) from error
+
+
 METHODS = {
     "meta.version": lambda p: service.meta(**p),
     "scale.list": lambda p: service.scale_list(**p),
@@ -24,6 +36,7 @@ METHODS = {
     "printer.save_user": lambda p: service.printer_save_user(**p),
     "track.generate": lambda p: service.track_generate(**p),
     "track.export": lambda p: _track_export(**p),
+    "calibration.export": lambda p: _calibration_export(**p),
 }
 
 

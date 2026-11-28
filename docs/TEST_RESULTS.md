@@ -67,3 +67,9 @@ Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`.
 - `rw generate --scale nmra-ho --kind curve --radius 457.2 --angle 45 --printer custom:256x256x250` returned valid geometry, manufacturing `not_ready`, and operating `unverified`. No rotation fit within the 246 × 246 mm usable area.
 - `rw export --scale nmra-ho --kind straight --length 120 --out <project>/exports` created an STL and STEP. Trimesh and build123d reopened them at approximately 120 × 30 × 3.8 mm. The same command with an output directory outside `RW_PROJECT_ROOT` returned `forbidden` and created no directory.
 - `rw rpc` continued with the next valid request after malformed JSON. `rw rpc --http <port>` on loopback returned the same four scale records as stdio, answered the local browser preflight with 204, and refused an unapproved origin and host with 403.
+
+## 2026-11-28, Task 12 (hybrid calibration kit)
+
+- Core suite from `core` using `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`. All 137 passed, including seven calibration tests.
+- `rw calibration --scale nmra-ho --printer db:bambu-lab-a1-mini --out <project>/out/calibration` produced kit `86a303f5c9d7`. All three parts fit. Seat ladder measured 50 × 40 × 3.80 mm, gauge 50 × 29.07 × 7 mm, and the 15° curve 94.99 × 40.86 × 3.80 mm by file bounds. Trimesh found each STL watertight. The STEP files reopened in build123d, and SolidCraft independently reported one closed body per part.
+- Bambu Studio's command-line slicer arranged and sliced the three STLs on one A1 mini plate using 0.4 mm nozzle, 0.20 mm Standard, and Bambu PLA Basic profiles. Inspecting its generated extrusion paths at 1.2 and 3.0 mm showed readable `-10`, `-05`, `+00`, `+05`, `+10`, `GO 16.48`, and `NO 17.07` labels. Physical printing and measurements remain pending.
