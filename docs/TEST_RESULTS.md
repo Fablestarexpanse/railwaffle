@@ -34,3 +34,12 @@ Result: 13 passed in 0.18s (9 registry tests from Task 2, 4 compatibility tests 
 Command: `cd core; uv run python scripts/probe_solidcraft_mcp.py`
 Result: initialize answered with protocolVersion 2025-06-18 (offered 2026-07-28), serverInfo solidcraft 0.47.0, 23 tools listed.
 
+
+## 2026-11-28, Task 9 (CAD primitives, solid builders, STL/STEP export verified by reopening)
+
+Command: `cd core; uv run pytest -q`
+Result: 80 passed in 13.4s (7 new in `tests/manufacturing/test_export.py`).
+
+Independent readers on a curve piece (HO, R400, -30 deg): STL reopened with trimesh is watertight, volume 10482.63 mm3, bbox 205.5 x 80.29 x 3.80. STEP reimported with build123d (same OCCT kernel, not independent) is 1 valid solid, volume 10482.80 mm3. `solidcraft-cli eval` (independent, non-OCCT) reads 1 closed body, volume 10482.80 mm3, bbox 205.50 x 80.29 x 3.80; the exporter compares that bbox to the model and fails on a mismatch.
+
+Manual check, PENDING OWNER: open one exported STL in a slicer (Bambu Studio) and confirm it shows as a single part measuring about 100 x 30 x 3.8 mm for the HO 100 mm straight. Not done by the agent. RailWaffle only exports files (D-18).

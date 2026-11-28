@@ -142,9 +142,31 @@ def generate(reg, raw: dict) -> dict:
     footprint = left + right[::-1]
     xs, ys = [q[0] for q in footprint], [q[1] for q in footprint]
 
-    def bbox(ztop):
+    def bbox(ztop, xs=xs, ys=ys):
         lo, hi = [min(xs), min(ys), 0.0], [max(xs), max(ys), ztop]
         return {"min": lo, "max": hi, "size": [hi[i] - lo[i] for i in range(3)]}
+
+    # The footprint is the envelope of the piece. The printed solid can be smaller: on a curve the
+    # first and last sleepers are inset from the joint faces, so sleepers wider than the base leave
+    # the envelope's end corners empty. printed_bbox is measured on the solid's own corners.
+    bw = p["base_width_mm"]
+    pts = []
+    for q in poses:
+        for da in (-w / 2, w / 2):
+            for dc in (-p["sleeper_length_mm"] / 2, p["sleeper_length_mm"] / 2):
+                pts.append((q.x + da * math.cos(q.heading) - dc * math.sin(q.heading),
+                            q.y + da * math.sin(q.heading) + dc * math.cos(q.heading)))
+    if p["kind"] == "straight":
+        pts += [(x, y) for x in (0.0, L) for y in (-bw / 2, bw / 2)]
+    else:
+        sign = 1.0 if path.angle >= 0 else -1.0
+        a0 = -sign * math.pi / 2
+        angles = [a0, a0 + path.angle]
+        angles += [k * math.pi / 2 for k in range(-8, 9)
+                   if min(a0, a0 + path.angle) < k * math.pi / 2 < max(a0, a0 + path.angle)]
+        for r in (path.radius - bw / 2, path.radius + bw / 2):
+            pts += [(r * math.cos(t), sign * path.radius + r * math.sin(t)) for t in angles]
+    solid_bbox = bbox(z_printed, [q[0] for q in pts], [q[1] for q in pts])
 
     end = path.pose_at(L)
     left_len, right_len = path.offset_length(+G / 2), path.offset_length(-G / 2)
@@ -175,7 +197,7 @@ def generate(reg, raw: dict) -> dict:
         ],
         "z": {"base_top": z_base, "sleeper_top": z_sleeper, "rail_top": z_rail, "printed_top": z_printed},
         "footprint": [list(q) for q in footprint],
-        "printed_bbox": bbox(z_printed),
+        "printed_bbox": solid_bbox,
         "assembly_bbox": bbox(z_rail),
         "seats": {"rail_centre_offset_mm": rail_centre,
                   "shoulder_inner_gap_mm": rail["foot_width_mm"] + 2 * p["seat_clearance_mm"],

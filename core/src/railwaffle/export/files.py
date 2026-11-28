@@ -1,0 +1,111 @@
+import json
+import subprocess
+from pathlib import Path
+
+from railwaffle.cad import build
+from railwaffle.logs import get_logger, log_event
+
+_log = get_logger("export")
+BBOX_TOL_MM = 0.05
+VOLUME_TOL = 0.005
+SOLIDCRAFT = Path(r"F:\SolidCraft\SolidCraft\solidcraft-cli.exe")
+
+
+def _bbox_errors(size, expected):
+    return [f"bbox axis {i}: got {size[i]:.4f}, expected {expected['size'][i]:.4f}"
+            for i in range(3) if abs(size[i] - expected["size"][i]) > BBOX_TOL_MM]
+
+
+def _finish(res: dict, path: Path) -> dict:
+    res["ok"] = not res["errors"]
+    if not res["ok"] and path.exists():
+        path.unlink()
+    log_event(_log, "export", **{k: res[k] for k in ("format", "path", "backend", "ok")}, errors=res["errors"])
+    return res
+
+
+def export_stl(prims, expected_bbox: dict, path) -> dict:
+    import numpy as np
+    import trimesh
+    path = Path(path)
+    res = {"format": "stl", "path": str(path), "backend": build.STL_BACKEND, "checks": {}, "errors": []}
+    try:
+        if build.STL_BACKEND == "manifold":
+            m = build.to_manifold(prims)
+            mesh = m.to_mesh()
+            trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3],
+                            faces=np.asarray(mesh.tri_verts)).export(path)
+            res["checks"]["writer_volume"] = m.volume()
+        else:
+            from build123d import export_stl as b_export
+            part = build.to_build123d(prims)
+            b_export(part, str(path), tolerance=0.01)
+            res["checks"]["writer_volume"] = part.volume
+        back = trimesh.load(path, force="mesh")
+        res["checks"].update({"reader": "trimesh", "watertight": bool(back.is_watertight),
+                              "volume": float(back.volume), "bbox": [float(v) for v in back.extents]})
+        if not back.is_watertight:
+            res["errors"].append("mesh is not watertight")
+        if back.volume <= 0:
+            res["errors"].append("mesh volume is not positive")
+        wv = res["checks"]["writer_volume"]
+        if abs(back.volume - wv) > VOLUME_TOL * wv:
+            res["errors"].append("reopened volume differs from written volume by more than 0.5%")
+        res["errors"] += _bbox_errors(back.extents, expected_bbox)
+        # Cross-stack check: the mesh stack must agree with the B-rep stack when both are available.
+        try:
+            v_brep = build.to_build123d(prims).volume
+        except ImportError:
+            v_brep = None
+        if v_brep is not None:
+            res["checks"]["brep_volume"] = v_brep
+            if abs(back.volume - v_brep) > VOLUME_TOL * v_brep:
+                res["errors"].append("mesh volume differs from build123d B-rep volume by more than 0.5%")
+    except Exception as e:  # any failure is a failed export, never a success
+        res["errors"].append(f"exception: {e!r}")
+    return _finish(res, path)
+
+
+def _solidcraft_check(path: Path, bbox_size, res: dict) -> None:
+    """Second opinion from a non-OCCT reader; a mismatch or unreadable output is an error, not hidden."""
+    r = subprocess.run([str(SOLIDCRAFT), "eval", str(path)], capture_output=True, text=True, timeout=120)
+    info = {"tool": "solidcraft-cli eval", "exit": r.returncode}
+    try:
+        bodies = json.loads(r.stdout)["bodies"]
+        bb = bodies[0]["bbox"]
+        size = [bb["max"][i] - bb["min"][i] for i in range(3)]
+        info.update({"body_count": len(bodies), "bbox": size, "closed": bodies[0].get("closed"),
+                     "volume_mm3": bodies[0].get("volume_mm3")})
+        if r.returncode != 0 or len(bodies) != 1:
+            res["errors"].append(f"independent reader: exit {r.returncode}, {len(bodies)} bodies")
+        res["errors"] += [f"independent reader {e}" for e in _bbox_errors(size, {"size": bbox_size})]
+    except Exception as e:
+        info["parse_error"] = repr(e)
+        info["stdout_head"] = r.stdout[:1500]
+        res["errors"].append(f"independent reader output not understood: {e!r}")
+    res["checks"]["independent_reader"] = info
+
+
+def export_step(prims, expected_bbox: dict, path) -> dict:
+    from build123d import export_step as b_export, import_step
+    path = Path(path)
+    res = {"format": "step", "path": str(path), "backend": "build123d", "checks": {}, "errors": []}
+    try:
+        part = build.to_build123d(prims)
+        b_export(part, str(path))
+        back = import_step(str(path))
+        solids = back.solids()
+        bb = back.bounding_box()
+        res["checks"].update({"reader": "build123d (same OCCT kernel; not independent)", "solids": len(solids),
+                              "valid": all(s.is_valid for s in solids), "volume": back.volume,
+                              "bbox": [bb.size.X, bb.size.Y, bb.size.Z]})
+        if len(solids) != 1:
+            res["errors"].append(f"expected 1 solid, found {len(solids)}")
+        if not res["checks"]["valid"]:
+            res["errors"].append("reimported solid is not valid")
+        res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox)
+        if SOLIDCRAFT.exists():
+            _solidcraft_check(path, expected_bbox["size"], res)
+    except Exception as e:
+        res["errors"].append(f"exception: {e!r}")
+    return _finish(res, path)
