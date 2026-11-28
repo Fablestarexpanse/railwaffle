@@ -8,7 +8,7 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 ## Status
 
-Milestone 0 (foundation and feasibility) is complete: see [docs/Milestones/M0.md](docs/Milestones/M0.md). Milestone 1 (First functional Track Workshop) is in progress. Nothing in this repository has been physically validated yet: no printed part has been measured against a real wheel, gauge or printer. The app is not runnable yet. Anything the software produces is unverified until measured.
+Milestone 0 (foundation and feasibility) is complete. Milestone 1 (First functional Track Workshop) is in progress. The [desktop shell](apps/desktop/README.md) runs and can call the Python core. The Track Workshop interface is next. Software outputs are unverified until measured on physical parts.
 
 ## Planned architecture
 

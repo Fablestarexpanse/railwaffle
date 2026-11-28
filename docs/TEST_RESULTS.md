@@ -73,3 +73,9 @@ Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`.
 - Core suite from `core` using `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`. All 137 passed, including seven calibration tests.
 - `rw calibration --scale nmra-ho --printer db:bambu-lab-a1-mini --out <project>/out/calibration` produced kit `86a303f5c9d7`. All three parts fit. Seat ladder measured 50 × 40 × 3.80 mm, gauge 50 × 29.07 × 7 mm, and the 15° curve 94.99 × 40.86 × 3.80 mm by file bounds. Trimesh found each STL watertight. The STEP files reopened in build123d, and SolidCraft independently reported one closed body per part.
 - Bambu Studio's command-line slicer arranged and sliced the three STLs on one A1 mini plate using 0.4 mm nozzle, 0.20 mm Standard, and Bambu PLA Basic profiles. Inspecting its generated extrusion paths at 1.2 and 3.0 mm showed readable `-10`, `-05`, `+00`, `+05`, `+10`, `GO 16.48`, and `NO 17.07` labels. Physical printing and measurements remain pending.
+
+## 2026-11-28, Task 13 (Tauri desktop shell and RPC relay)
+
+- `cargo test --locked --manifest-path src-tauri/Cargo.toml` from `apps/desktop`. All three relay tests passed, covering one-line exchange, rejection of carriage returns and newlines before writes, and EOF or an interrupted reply.
+- `npm run build` from `apps/desktop` compiled TypeScript and built the frontend with Vite.
+- `npm run tauri dev` opened the RailWaffle window with the 1440 × 900 configuration. A temporary smoke view displayed `Core 0.1.0 · railwaffle.rpc/1 · HO 100 mm · not_found` from the real Python core. Chromium at `http://localhost:1420` displayed the same values and issued the three requests via HTTP. Removed the temporary view after verification.
