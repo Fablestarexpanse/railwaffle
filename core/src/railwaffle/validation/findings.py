@@ -31,8 +31,12 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
     if rs:
         rules = reg.track_rules(rs)
         for sc in rules.values():
-            if "flangeway_depth" in sc and sc["track_gauge"]["mm"].get("max", 0) >= model["gauge_mm"] >= sc["track_gauge"]["mm"].get("min", 0) - 0.05:
-                h = sc["flangeway_depth"]
+            fw = sc.get("flangeway_depth")
+            tg = (sc.get("track_gauge") or {}).get("mm") or {}
+            if not fw or "min" not in ((fw.get("mm")) or {}) or "min" not in tg or "max" not in tg:
+                continue  # row lacks usable mm values: skip rather than fail
+            if tg["max"] >= model["gauge_mm"] >= tg["min"] - 0.05:
+                h = fw
                 break
     if h is not None:
         clear = rail["height_mm"] - p["shoulder_height_mm"]
@@ -67,6 +71,10 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
                       f"Shoulder width {p['shoulder_width_mm']:g} mm is narrower than the {printer['nozzle_mm']:g} mm nozzle.",
                       "A wall narrower than the nozzle cannot be extruded reliably.", "Widen the shoulder.", False,
                       p["shoulder_width_mm"], printer["nozzle_mm"]))
+    if printer and fit is None:
+        out.append(_f("MFG-000", "informational", "Printer fit was not checked.",
+                      "No footprint fit result was supplied, so RailWaffle cannot say whether the part fits.",
+                      "Generate with a printer selected to run the fit check.", False))
     if printer:
         out.append(_f("MFG-003", "informational", "Minimum printable feature is not calibrated for this printer and material.",
                       "Feature limits come from the thin-wall calibration, not from scale assumptions (research §13).",
@@ -83,6 +91,14 @@ def apply_overrides(findings: list[dict], overrides: list[dict]):
             rejected.append({**o, "rejected_because": "unknown rule" if f is None else
                              ("not overridable" if not f["overridable"] else "reason required")})
             continue
+        missing = [k for k in ("requested", "component", "scope")
+                   if k not in o or (k != "requested" and not str(o.get(k) or "").strip())]
+        if missing:
+            rejected.append({**o, "rejected_because": "incomplete: missing " + ", ".join(missing)})
+            continue
+        if f["override"] is not None:
+            rejected.append({**o, "rejected_because": "duplicate override"})
+            continue
         f["override"] = {**o, "recommended": f["limit"], "date": today, "asset_revision": None,
                          "consequences": f["why"]}
     return findings, rejected
@@ -97,6 +113,8 @@ def statuses(findings: list[dict], printer_selected: bool, calibrated: bool = Fa
         mfg = "no_printer"
     elif any(f["cls"] == "manufacturing_limitation" for f in findings):
         mfg = "not_ready"
+    elif any(f["rule_id"] == "MFG-000" for f in findings):
+        mfg = "fit_unknown"
     else:
         mfg = "ready" if calibrated else "fits_uncalibrated"
     if any(f["cls"] == "confirmed_incompatibility" for f in live):
