@@ -11,9 +11,14 @@ VOLUME_TOL = 0.005
 SOLIDCRAFT = Path(r"F:\SolidCraft\SolidCraft\solidcraft-cli.exe")
 
 
-def _bbox_errors(size, expected):
-    return [f"bbox axis {i}: got {size[i]:.4f}, expected {expected['size'][i]:.4f}"
+def _bbox_errors(size, expected, lo=None):
+    """Compare size always; compare min as well when `lo` (the actual min corner) is known."""
+    errs = [f"bbox axis {i}: got {size[i]:.4f}, expected {expected['size'][i]:.4f}"
             for i in range(3) if abs(size[i] - expected["size"][i]) > BBOX_TOL_MM]
+    if lo is not None and "min" in expected:
+        errs += [f"bbox min axis {i}: got {lo[i]:.4f}, expected {expected['min'][i]:.4f}"
+                 for i in range(3) if abs(lo[i] - expected["min"][i]) > BBOX_TOL_MM]
+    return errs
 
 
 def _finish(res: dict, path: Path) -> dict:
@@ -51,7 +56,7 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
         wv = res["checks"]["writer_volume"]
         if abs(back.volume - wv) > VOLUME_TOL * wv:
             res["errors"].append("reopened volume differs from written volume by more than 0.5%")
-        res["errors"] += _bbox_errors(back.extents, expected_bbox)
+        res["errors"] += _bbox_errors(back.extents, expected_bbox, back.bounds[0])
         # Cross-stack check: the mesh stack must agree with the B-rep stack when both are available.
         try:
             v_brep = build.to_build123d(prims).volume
@@ -66,7 +71,7 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
     return _finish(res, path)
 
 
-def _solidcraft_check(path: Path, bbox_size, res: dict) -> None:
+def _solidcraft_check(path: Path, expected: dict, res: dict) -> None:
     """Second opinion from a non-OCCT reader; a mismatch or unreadable output is an error, not hidden."""
     r = subprocess.run([str(SOLIDCRAFT), "eval", str(path)], capture_output=True, text=True, timeout=120)
     info = {"tool": "solidcraft-cli eval", "exit": r.returncode}
@@ -78,7 +83,7 @@ def _solidcraft_check(path: Path, bbox_size, res: dict) -> None:
                      "volume_mm3": bodies[0].get("volume_mm3")})
         if r.returncode != 0 or len(bodies) != 1:
             res["errors"].append(f"independent reader: exit {r.returncode}, {len(bodies)} bodies")
-        res["errors"] += [f"independent reader {e}" for e in _bbox_errors(size, {"size": bbox_size})]
+        res["errors"] += [f"independent reader {e}" for e in _bbox_errors(size, expected, bb["min"])]
     except Exception as e:
         info["parse_error"] = repr(e)
         info["stdout_head"] = r.stdout[:1500]
@@ -103,9 +108,9 @@ def export_step(prims, expected_bbox: dict, path) -> dict:
             res["errors"].append(f"expected 1 solid, found {len(solids)}")
         if not res["checks"]["valid"]:
             res["errors"].append("reimported solid is not valid")
-        res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox)
+        res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox, [bb.min.X, bb.min.Y, bb.min.Z])
         if SOLIDCRAFT.exists():
-            _solidcraft_check(path, expected_bbox["size"], res)
+            _solidcraft_check(path, expected_bbox, res)
     except Exception as e:
         res["errors"].append(f"exception: {e!r}")
     return _finish(res, path)

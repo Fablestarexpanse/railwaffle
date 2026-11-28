@@ -58,3 +58,20 @@ def test_backends_agree_on_volume(reg):
     v_b = build.to_build123d(prims).volume
     v_m = build.to_manifold(prims).volume()
     assert v_m == pytest.approx(v_b, rel=5e-3)
+
+
+def test_step_bad_bbox_fails_and_removes_file(reg, tmp_path):
+    m = generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100})
+    wrong = {**m["printed_bbox"], "size": [101, 30, 3.8]}
+    res = export_step(from_model(m), wrong, tmp_path / "bad.step")
+    assert res["ok"] is False and not (tmp_path / "bad.step").exists()
+    assert any("bbox" in e for e in res["errors"])
+
+
+def test_translated_solid_fails_bbox(reg, tmp_path):
+    m = generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100})
+    bb = m["printed_bbox"]
+    shifted = {"min": [v + 5 for v in bb["min"]], "max": [v + 5 for v in bb["max"]], "size": bb["size"]}
+    res = export_stl(from_model(m), shifted, tmp_path / "shift.stl")
+    assert res["ok"] is False and not (tmp_path / "shift.stl").exists()
+    assert any("bbox min" in e for e in res["errors"])

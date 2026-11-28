@@ -153,3 +153,18 @@ def test_default_rail_comes_from_scale_defaults(reg):
     explicit = generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100,
                               "rail_profile_id": "nmra-rp15.1-code83"})
     assert "rail_profile_id" not in explicit["params"]["experimental_fields"]
+
+
+def test_curve_printed_bbox_is_the_solid_extent(reg):
+    # HO R400, -30 deg: the printed solid reaches x = (R + base_width/2) * sin(30) at the base end
+    # corner, and starts at the joint face x = 0. The footprint envelope would say 207.5 here.
+    from railwaffle.cad import build
+    from railwaffle.cad.primitives import from_model
+    m = generate(reg, {"scale_id": "nmra-ho", "kind": "curve", "radius_mm": 400, "angle_deg": -30})
+    bb = m["printed_bbox"]
+    assert bb["min"][0] == pytest.approx(0, abs=1e-9)
+    assert bb["max"][0] == pytest.approx((400 + m["params"]["base_width_mm"] / 2) * math.sin(math.radians(30)), abs=1e-9)
+    b = build.to_build123d(from_model(m)).bounding_box()
+    got = [b.min.X, b.min.Y, b.min.Z, b.max.X, b.max.Y, b.max.Z]
+    want = bb["min"] + bb["max"]
+    assert got == pytest.approx(want, abs=1e-6)

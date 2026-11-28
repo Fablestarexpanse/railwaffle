@@ -60,3 +60,8 @@ D-11 rule applied: Manifold is at least 5x faster (0.4 ms vs 555.2 ms) and both 
 ## Next action
 
 Task 9 consumes `STL_BACKEND = "manifold"`; STEP export uses build123d. Revisit if curved geometry makes Manifold slower or a Manifold STL fails watertight checks. Do not add CadQuery.
+
+## Later API notes (Task 9)
+
+- build123d 0.13: `Solid.is_valid` is a property, not a method.
+- Building the solid by folding `part + s` over every primitive re-fuses a growing solid each time. One n-ary `fuse(*rest).clean()` replaced it: 0.7 s against 39 s on an HO R457.2 45 deg curve, same volume (17993.8187 mm3), one solid.

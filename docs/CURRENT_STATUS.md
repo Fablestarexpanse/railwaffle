@@ -1,4 +1,4 @@
-NEXT: Task 9 — CAD primitives, solid builders, and exports verified by reopening. Check: cd core; uv run pytest (73 passed).
+NEXT: Task 9 done (CAD primitives, solid builders, STL/STEP export verified by reopening). Next: Task 10. Check: cd core; uv run pytest (83 passed).
 
 # Current status
 - M0 complete (tasks 1-5, acceptance evidence in docs/Milestones/M0.md). Owner checkpoint reported; M1 starts at Task 6.
