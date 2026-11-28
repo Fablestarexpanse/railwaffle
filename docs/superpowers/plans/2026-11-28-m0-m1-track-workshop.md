@@ -23,6 +23,7 @@
 - Three independent statuses on every generated result: `geometry`, `manufacturing`, `operating`.
 - Only `invalid_geometry` blocks generation; all other constraint classes are reported and overridable with a recorded reason. Overrides never change `invalid_geometry` or printer fit.
 - "Never report a successful export if the generated geometry cannot be reopened or is invalid."
+- RailWaffle contains no slicer and never drives a printer (owner ruling 2026-11-28, D-18). It exports standard files (STL now, STEP for CAD, 3MF later) that the user opens in the slicer of their choice. Any slicer-specific reading is optional and limited to bed-size data.
 - Do not vendor slicer profiles (AGPL). Read the user's installed Bambu Studio profiles at runtime only; store references + user overrides.
 - File writes from RPC/CLI exports are restricted to the configured project root (`RW_PROJECT_ROOT`, default `%USERPROFILE%\Documents\RailWaffle`).
 - "Do not create misleading placeholder buttons." UI shows only working generators; unavailable manufacturing modes are visibly disabled with the reason.
@@ -2161,7 +2162,7 @@ def export_step(prims, expected_bbox: dict, path) -> dict:
 
 The independent-reader block runs whenever SolidCraft is installed. Once Task 4 shows which keys `eval` prints, add a bbox comparison against them and make a mismatch an error.
 
-- [ ] **Step 7: Run, expect PASS:** `uv run pytest tests/manufacturing/test_export.py -v`. Then open one exported STL in Bambu Studio by hand and confirm it shows as a single part measuring about 100 × 30 × 3.8 mm. Record the result in `TEST_RESULTS.md` as a manual check.
+- [ ] **Step 7: Run, expect PASS:** `uv run pytest tests/manufacturing/test_export.py -v`. Then open one exported STL in a slicer (whichever is installed; Bambu Studio is on the dev machine) by hand and confirm it shows as a single part measuring about 100 × 30 × 3.8 mm. Record the result in `TEST_RESULTS.md` as a manual check.
 
 - [ ] **Step 8: Commit**
 
@@ -3456,7 +3457,7 @@ def _instructions(kit) -> str:
 
 Status: **unverified until measured.** Nothing here is physically validated yet.
 
-1. Open the three `.stl` files in Bambu Studio. Print flat, in PLA, with your normal 0.4 mm nozzle profile.
+1. Open the three `.stl` files in your slicer (Bambu Studio, PrusaSlicer, OrcaSlicer, Cura or any other). Print flat, in PLA, with your normal 0.4 mm nozzle profile.
    Write the printer, filament, lot, slicer version and process preset into `MEASUREMENTS_TEMPLATE.json`.
 2. SEAT: slide your {m['rail']} rail (foot width used: {m['foot_width_mm']:.3f} mm, letter B, semantics unverified)
    into each right-hand seat. Record which gaps (`-10` … `+10` hundredths of a mm) accept the rail by hand without it rotating.
@@ -3486,7 +3487,7 @@ METHODS["calibration.export"] = _calibration_export
 uv run rw calibration --scale nmra-ho --printer db:bambu-lab-a1-mini --out "$env:USERPROFILE\Documents\RailWaffle\calibration"
 ```
 
-Open the three STLs in Bambu Studio and check that the engraved labels are legible in the preview. Record this in `TEST_RESULTS.md`, and add a KANBAN card "M5: owner prints and measures calibration kit <kit_id>" with status Blocked (waiting on owner).
+Open the three STLs in a slicer and check that the engraved labels are legible in the preview. Record this in `TEST_RESULTS.md`, and add a KANBAN card "M5: owner prints and measures calibration kit <kit_id>" with status Blocked (waiting on owner).
 
 - [ ] **Step 6: Commit**
 
@@ -4239,7 +4240,7 @@ export default function App() {
         <button className={params.kind === "curve" ? "gen active" : "gen"} onClick={() => setParams({ ...params, kind: "curve", radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 })}>Circular curve</button>
         <h2>Test prints</h2>
         <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
-        <p className="hint">New here? Pick a scale, choose Straight track, then Export… and open the STL in Bambu Studio. Rails are metal rail you slide into the printed seats.</p>
+        <p className="hint">New here? Pick a scale, choose Straight track, then Export… and open the STL in your slicer. Rails are metal rail you slide into the printed seats.</p>
       </nav>
       <main className="center">
         <div className="views">{(["3d", "top", "side"] as View[]).map((v) => <button key={v} className={view === v ? "active" : ""} onClick={() => setView(v)}>{v === "3d" ? "3D" : v[0].toUpperCase() + v.slice(1)}</button>)}</div>
@@ -4495,7 +4496,7 @@ M1 is now gated by browser E2E that drives the real Python core: invalid geometr
 printer misfit cannot be overridden, and every export is reopened before it is reported as saved."
 ```
 
-**Checkpoint:** show the owner the running app, the exported STL in Bambu Studio and the calibration kit folder. Physical results come only from the owner's measurements (Milestone 5).
+**Checkpoint:** show the owner the running app, the exported STL opened in a slicer, and the calibration kit folder. Physical results come only from the owner's measurements (Milestone 5).
 
 ---
 
