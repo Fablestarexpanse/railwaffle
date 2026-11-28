@@ -11,3 +11,4 @@ Rows are filled in Task 2 and Task 13 from installed metadata (never from memory
 | jsonschema | 4.26.0 | MIT | Engineering-data schema validation | Python dependency, not vendored |
 | numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (wheel metadata) | Numerics | Python dependency, not vendored |
 | pytest (dev) | 9.2.0 | MIT | Test runner | Dev-only |
+| SolidCraft | 0.47.0 | MIT OR Apache-2.0 (LICENSE-MIT header and `solidcraft-cli licences`) | Optional external CAD app: second-opinion STEP measurement, later CAD round-trip | External tool, not bundled or redistributed; the user installs it. See docs/CAD_Integration/SolidCraft-0.47.md |

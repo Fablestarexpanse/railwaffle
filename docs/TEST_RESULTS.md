@@ -16,3 +16,12 @@ Output (verbatim):
 ```
 
 Only the known RT-001 discrepancy is reported; no data was edited to silence it.
+
+## 2026-11-28, Task 5 (M0 close)
+
+Command: `cd core; uv run pytest -q`
+Result: 13 passed in 0.18s (9 registry tests from Task 2, 4 compatibility tests from Task 3).
+
+Command: `cd core; uv run python scripts/probe_solidcraft_mcp.py`
+Result: initialize answered with protocolVersion 2025-06-18 (offered 2026-07-28), serverInfo solidcraft 0.47.0, 23 tools listed.
+
