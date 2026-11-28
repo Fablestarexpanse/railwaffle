@@ -3,6 +3,9 @@ import math
 import os
 from pathlib import Path
 
+from railwaffle.cad.print_bounds import convex_hull, rotation_angles
+from railwaffle.manufacturing.bed import resolve_bed
+
 DEFAULT_MARGIN_MM = 5.0
 
 
@@ -77,70 +80,22 @@ def custom_profile(x_mm, y_mm, z_mm, nozzle_mm, margin_mm=DEFAULT_MARGIN_MM) -> 
             "margin_mm": float(margin_mm), "margin_provenance": "user", "verification": "user_defined"}
 
 
-def _bbox(poly):
-    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
-    return min(xs), min(ys), max(xs), max(ys)
-
-
 def usable_rects(profile: dict) -> list[tuple]:
-    m = profile["margin_mm"]
-    bed = profile["bed"]
-    if bed.get("shape") == "circle":
-        half = bed["diameter_mm"] / (2 * math.sqrt(2))
-        x0, y0, x1, y1 = -half, -half, half, half
-    else:
-        x0, y0, x1, y1 = _bbox(bed["polygon_mm"])
-    rects = [(x0 + m, y0 + m, x1 - m, y1 - m)]
-    if rects[0][2] <= rects[0][0] or rects[0][3] <= rects[0][1]:
-        return []  # margin consumes the whole bed
-    for region in bed["excluded_regions"]:
-        ex0, ey0, ex1, ey1 = _bbox(region)
-        ex0, ey0, ex1, ey1 = ex0 - m, ey0 - m, ex1 + m, ey1 + m
-        nxt = []
-        for a0, b0, a1, b1 in rects:
-            if ex1 <= a0 or ex0 >= a1 or ey1 <= b0 or ey0 >= b1:
-                nxt.append((a0, b0, a1, b1))
-                continue
-            for r in ((a0, b0, ex0, b1), (ex1, b0, a1, b1), (a0, b0, a1, ey0), (a0, ey1, a1, b1)):
-                if r[2] - r[0] > 0 and r[3] - r[1] > 0:
-                    nxt.append(r)
-        rects = nxt
-    return rects
-
-
-def _hull(pts):
-    pts = sorted(set(map(tuple, pts)))
-    if len(pts) <= 2:
-        return pts
-    def cross(o, a, b):
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    lower, upper = [], []
-    for p in pts:
-        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
-            lower.pop()
-        lower.append(p)
-    for p in reversed(pts):
-        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
-            upper.pop()
-        upper.append(p)
-    return lower[:-1] + upper[:-1]
+    return list(resolve_bed(profile).usable_rects)
 
 
 def fit(footprint, printed_height: float, profile: dict) -> dict:
     if len(footprint) == 0:
         raise ValueError("empty footprint")
-    zmax = profile["bed"]["max_z_mm"]
+    bed = resolve_bed(profile)
+    zmax = bed.max_z_mm
     if printed_height > zmax:
         return {"fits": False, "rotation_deg": None, "needed_mm": printed_height, "available_mm": zmax,
                 "reason": f"Part height {printed_height:.1f} mm exceeds the printer's max height {zmax:.1f} mm.", "rect": None}
-    hull = _hull(footprint)
-    angles = [i * 0.5 for i in range(360)]
-    for i in range(len(hull)):
-        (ax, ay), (bx, by) = hull[i], hull[(i + 1) % len(hull)]
-        angles.append(-math.degrees(math.atan2(by - ay, bx - ax)) % 180)
-    rects = usable_rects(profile)
+    hull = convex_hull(footprint)
+    rects = bed.usable_rects
     best = None
-    for deg in angles:
+    for deg in rotation_angles(hull):
         t = math.radians(deg)
         c, s = math.cos(t), math.sin(t)
         xs = [x * c - y * s for x, y in hull]
@@ -155,5 +110,6 @@ def fit(footprint, printed_height: float, profile: dict) -> dict:
     biggest = max(rects, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]), default=None)
     return {"fits": False, "rotation_deg": None, "needed_mm": [best[1], best[2]],
             "available_mm": None if biggest is None else [biggest[2] - biggest[0], biggest[3] - biggest[1]],
-            "reason": f"Footprint {best[1]:.1f} × {best[2]:.1f} mm does not fit any usable bed area at any rotation.",
+            "reason": f"Footprint {best[1]:.1f} × {best[2]:.1f} mm did not fit the usable bed area at the tested rotations. "
+                      f"{bed.description}.",
             "rect": None}

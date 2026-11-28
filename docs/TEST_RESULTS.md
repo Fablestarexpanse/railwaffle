@@ -109,3 +109,9 @@ The Playwright user simulation adds reaction and click time, types at 90 ms per 
 | Find the A1 mini in the catalog and check fit | 4.427 | 3 | 10 |
 
 Physical print and measurement results are pending for kit `86a303f5c9d7`.
+
+## 2026-11-28, Task 16 (usable bed and rotated bounds)
+
+- From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 152 tests in 21.96 s. The 15 new cases check bed validation, clearance, and analytical bounds against independently rotated CAD solids.
+- The 160 × 160 mm square still fits on the rectangular 180 × 180 mm profile with a 5 mm margin. The former false fit on the triangle `(0,0), (180,0), (0,180)` is now refused. The triangle produced 20 safe rectangles and found a 0° placement for a 40 × 20 mm part with 2 mm allowance on each XY side.
+- All 65 installed Bambu profiles resolved. 44 were rectangular beds with edge margin and 21 also had excluded regions.

@@ -4,6 +4,8 @@ The bundled catalog is available to the Python core without a slicer installatio
 
 ## Usable area
 
+For an imported convex bed with a nonrectangular outline, RailWaffle fits within safe rectangles contained in the outline after margin. This can miss some valid placements. Concave or malformed outlines must be replaced with a measured rectangular profile before fit can run.
+
 The fit check subtracts the margin and accounts for bed exclusions. For a circular bed, it uses a centered inscribed square with a usable side of diameter divided by √2, minus twice the margin. This conservative calculation can refuse a part that would fit nearer the perimeter. The X1 Carbon entry also records the excluded corner observed in the local Bambu Studio profile on 2026-11-28. In that installed preset, Z is 250 mm. The catalog lists the manufacturer’s nominal 256 mm.
 
 ## Add or edit a printer
