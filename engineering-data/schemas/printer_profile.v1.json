@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railwaffle/printer_profile.v1",
+  "type": "object",
+  "required": ["id", "source", "process", "bed", "nozzle_mm", "margin_mm"],
+  "properties": {
+    "id": {"type": "string"},
+    "name": {"type": "string"},
+    "source": {"enum": ["slicer_import", "user", "database"]},
+    "source_ref": {},
+    "process": {"enum": ["fdm", "msla", "sls", "belt"]},
+    "bed": {
+      "type": "object",
+      "required": ["shape", "polygon_mm", "max_z_mm"],
+      "properties": {
+        "shape": {"enum": ["polygon", "rect", "circle"]},
+        "polygon_mm": {"type": "array", "minItems": 3, "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}},
+        "diameter_mm": {"type": ["number", "null"]},
+        "max_z_mm": {"type": "number", "exclusiveMinimum": 0},
+        "excluded_regions": {"type": "array", "items": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}}
+      }
+    },
+    "nozzle_mm": {"type": "number", "exclusiveMinimum": 0},
+    "margin_mm": {"type": "number", "minimum": 0},
+    "margin_provenance": {"enum": ["experimental_user_default", "user"]},
+    "verification": {"type": "string"}
+  }
+}

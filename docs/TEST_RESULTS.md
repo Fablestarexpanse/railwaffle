@@ -43,3 +43,13 @@ Result: 80 passed in 13.4s (7 new in `tests/manufacturing/test_export.py`).
 Independent readers on a curve piece (HO, R400, -30 deg): STL reopened with trimesh is watertight, volume 10482.63 mm3, bbox 205.5 x 80.29 x 3.80. STEP reimported with build123d (same OCCT kernel, not independent) is 1 valid solid, volume 10482.80 mm3. `solidcraft-cli eval` (independent, non-OCCT) reads 1 closed body, volume 10482.80 mm3, bbox 205.50 x 80.29 x 3.80; the exporter compares that bbox to the model and fails on a mismatch.
 
 Manual check, PENDING OWNER: open one exported STL in a slicer (Bambu Studio) and confirm it shows as a single part measuring about 100 x 30 x 3.8 mm for the HO 100 mm straight. Not done by the agent. RailWaffle only exports files (D-18).
+
+## 2026-11-28, Task 10 (printer profiles, Bambu Studio runtime import, rotated footprint fit)
+
+Command: `cd core; uv run pytest tests/manufacturing/test_printers.py -v`
+Result: 8 passed. Full suite: 91 passed.
+
+Real Bambu Studio install (read at runtime, nothing copied, D-05/D-18): 65 machines listed with a resolved printable area and height. `bambu_profile(root, 'Bambu Lab A1 mini 0.4 nozzle')['bed']` is
+`{'shape': 'polygon', 'polygon_mm': [[0.0, 0.0], [180.0, 0.0], [180.0, 180.0], [0.0, 180.0]], 'max_z_mm': 180.0, 'excluded_regions': []}`.
+
+Fit check: an HO 300 mm straight on a 256 x 256 custom bed (5 mm margin) fits at 41.5 deg, needing 244.6 x 221.3 mm inside the 246 x 246 usable square. The brief's hand figure (233.3 per axis at 45 deg) is the symmetric case; the search returns the first angle in 0.5 deg steps that fits, which is 41.5.
