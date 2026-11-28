@@ -1,0 +1,15 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# Project build, environment and log output
+.superpowers/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+apps/desktop/src-tauri/target/
+logs/
+out/
+*.log

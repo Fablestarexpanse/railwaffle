@@ -1,0 +1,12 @@
+# Decision register
+
+| ID | Decision | Basis | Status | Date |
+|---|---|---|---|---|
+| D-00 | Research report kept unchanged at references/RailWaffle Engineering Foundation (Nov 2026).md; SHA-256 9A4EA42CAF2880F2CE80A311BE186FE5707CD5DD3037698CFB62759EF5075A31 | Spec §4 | Adopted | 2026-11-28 |
+| D-01..D-06 | As in research report §00 | Report | Inherited, D-03/D-06 pending verification | 2026-11-28 |
+| D-07 | One Python package `railwaffle` with subpackages instead of many packages/* | Spec §32 "do not prematurely create dozens of empty packages" | Adopted | 2026-11-28 |
+| D-08 | Python tests live in core/tests (not root tests/) so `uv run pytest` works from core/ | Tooling simplicity | Adopted | 2026-11-28 |
+| D-09 | Browser E2E talks to the real Python core over localhost HTTP; Tauri talks over stdio; same RPC envelope | Real end-to-end without driving the native window | Adopted | 2026-11-28 |
+| D-14 | .gitignore keeps the pre-existing `/graft/` line and comment; the plan's entries and `.superpowers/` are appended. The existing `.ignore` file is kept and committed unchanged | Owner ruling; graft cache stays ignored but greppable | Adopted | 2026-11-28 |
+| D-15 | The repository is public. No personal home path (`C:\Users\<name>\...`) is written into any committed file; use `%USERPROFILE%` or `$env:USERPROFILE` | Owner ruling; privacy | Adopted | 2026-11-28 |
+| D-16 | Licence is MIT, "Copyright (c) 2026 RailWaffle contributors" (`LICENSE` at repo root) | Owner ruling | Adopted | 2026-11-28 |
