@@ -13,3 +13,6 @@ apps/desktop/src-tauri/target/
 logs/
 out/
 *.log
+
+# Local printer settings can include user-defined names and measurements.
+/printers.user.json

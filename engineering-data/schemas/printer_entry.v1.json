@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railwaffle/printer_entry.v1",
+  "type": "object",
+  "required": ["id", "manufacturer", "model", "process", "bed", "nozzle_mm_default", "source", "verification", "confidence"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "manufacturer": {"type": "string"},
+    "model": {"type": "string", "minLength": 1},
+    "aliases": {"type": "array", "items": {"type": "string"}},
+    "process": {"enum": ["fdm", "msla", "sls", "belt"]},
+    "bed": {
+      "type": "object",
+      "required": ["shape", "max_z_mm"],
+      "additionalProperties": false,
+      "properties": {
+        "shape": {"enum": ["rect", "circle"]},
+        "x_mm": {"$ref": "#/$defs/positive"},
+        "y_mm": {"$ref": "#/$defs/positive"},
+        "diameter_mm": {"$ref": "#/$defs/positive"},
+        "max_z_mm": {"$ref": "#/$defs/positive"},
+        "excluded_regions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+          }
+        }
+      },
+      "if": {"properties": {"shape": {"const": "rect"}}},
+      "then": {"required": ["x_mm", "y_mm"], "properties": {"diameter_mm": false}},
+      "else": {"required": ["diameter_mm"], "properties": {"x_mm": false, "y_mm": false}}
+    },
+    "nozzle_mm_default": {"$ref": "#/$defs/positive"},
+    "source": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["manufacturer_spec", "slicer_install_observation", "user", "memory_unverified"]},
+        "url": {"type": ["string", "null"]},
+        "locator": {"type": ["string", "null"]},
+        "date_verified": {"type": ["string", "null"]}
+      }
+    },
+    "values_as_published": {"type": ["string", "null"]},
+    "verification": {"enum": ["verified_manufacturer", "unverified", "user_defined"]},
+    "confidence": {"enum": ["H", "M", "L"]},
+    "notes": {"type": "string"}
+  },
+  "if": {"properties": {"verification": {"const": "verified_manufacturer"}}},
+  "then": {
+    "required": ["values_as_published"],
+    "properties": {
+      "values_as_published": {"type": "string", "pattern": "\\S"},
+      "source": {
+        "required": ["url", "locator", "date_verified"],
+        "properties": {
+          "type": {"const": "manufacturer_spec"},
+          "url": {"type": "string", "format": "uri"},
+          "locator": {"type": "string", "pattern": "\\S"},
+          "date_verified": {"type": "string", "format": "date"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "positive": {"type": "number", "exclusiveMinimum": 0}
+  }
+}

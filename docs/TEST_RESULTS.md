@@ -53,3 +53,9 @@ Real Bambu Studio install (read at runtime, nothing copied, D-05/D-18): 65 machi
 `{'shape': 'polygon', 'polygon_mm': [[0.0, 0.0], [180.0, 0.0], [180.0, 180.0], [0.0, 180.0]], 'max_z_mm': 180.0, 'excluded_regions': []}`.
 
 Fit check: an HO 300 mm straight on a 256 x 256 custom bed (5 mm margin) fits at 41.5 deg, needing 244.6 x 221.3 mm inside the 246 x 246 usable square. The brief's hand figure (233.3 per axis at 45 deg) is the symmetric case; the search returns the first angle in 0.5 deg steps that fits, which is 41.5.
+
+## 2026-11-28, Task 10b (printer database and saved profiles)
+
+Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`. All 108 passed in 16.16 s, including 10 catalog tests.
+
+A direct core run loaded 23 sourced nominal volumes, found the A1 mini with `bambu mini`, and fit a generated HO 160 mm straight at 0° in the 170 × 170 mm usable area. The V400 yielded a 202.13 × 202.13 mm conservative usable square at a 5 mm margin. The run saved a 150 mm Z user copy of the A1 mini, refused a negative Z edit, reloaded the saved copy, and checked the shipped Z was still 180 mm.
