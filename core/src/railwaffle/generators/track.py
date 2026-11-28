@@ -29,7 +29,10 @@ def _scale(reg, raw: dict) -> dict:
                 "model_gauge_mm": float(cs["model_gauge_mm"]), "prototype_gauge_mm": cs.get("prototype_gauge_mm"),
                 "track_rule_set": None, "wheel_rule_set": None, "min_radius_floor_mm": None,
                 "experimental_defaults": {}, "provenance": {"all": "user_defined"}}
-    return reg.scales[raw["scale_id"]]
+    try:
+        return reg.scales[raw["scale_id"]]
+    except KeyError:
+        raise ValueError(f"unknown scale {raw.get('scale_id')!r}") from None
 
 
 def _rail(reg, rail_id: str, raw: dict) -> dict:
@@ -39,7 +42,26 @@ def _rail(reg, rail_id: str, raw: dict) -> dict:
         if missing:
             raise ValueError(f"custom rail needs: {', '.join(missing)}")
         return {"id": "custom", "kind": "user_measured", "foot_width_semantics_confidence": "user", **cr}
-    return reg.rail_profiles[rail_id]
+    try:
+        return reg.rail_profiles[rail_id]
+    except KeyError:
+        raise ValueError(f"unknown rail profile {rail_id!r}") from None
+
+
+POSITIVE_KEYS = ("sleeper_length_mm", "sleeper_width_mm", "sleeper_thickness_mm", "sleeper_spacing_mm",
+                 "base_thickness_mm", "base_width_mm", "shoulder_height_mm", "shoulder_width_mm")
+
+
+def _check_dimensions(p: dict) -> None:
+    for k in POSITIVE_KEYS:
+        if p[k] <= 0:
+            raise GeometryInvalid("GEO-004", f"{k} must be greater than zero (got {p[k]:g}).",
+                                  "A zero or negative dimension cannot be built or spaced out.",
+                                  f"Enter a positive value for {k}.")
+    if p["seat_clearance_mm"] < 0:
+        raise GeometryInvalid("GEO-004", f"seat_clearance_mm must not be negative (got {p['seat_clearance_mm']:g}).",
+                              "A negative clearance would make the rail foot overlap the shoulders.",
+                              "Enter zero or a positive seat_clearance_mm.")
 
 
 def resolve_params(reg, raw: dict) -> tuple[dict, dict, dict]:
@@ -56,9 +78,10 @@ def resolve_params(reg, raw: dict) -> tuple[dict, dict, dict]:
             raise ValueError(f"custom scale needs: {', '.join(missing)}")
     if p["manufacturing_mode"] not in MODES:
         raise ValueError(f"manufacturing_mode {p['manufacturing_mode']!r} is not available in this release")
-    p["experimental_fields"] = sorted(k for k in EXPERIMENTAL_KEYS if k in defaults and k not in raw)
+    p["experimental_fields"] = sorted(k for k in EXPERIMENTAL_KEYS if k in defaults and raw.get(k) is None)
     if raw.get("rail_profile_id") is None and scale["id"] != "custom":
         p["experimental_fields"].append("rail_profile_id")
+    _check_dimensions(p)
     return p, scale, _rail(reg, p["rail_profile_id"], raw)
 
 

@@ -89,13 +89,51 @@ def test_deterministic(reg):
     assert generate(reg, raw)["param_hash"] != generate(reg, {**raw, "angle_deg": 30})["param_hash"]
 
 
-def test_curve_sleeper_corners_stay_behind_end_faces(reg):
-    m = generate(reg, {"scale_id": "nmra-ho", "kind": "curve", "radius_mm": 120, "angle_deg": 20})
+@pytest.mark.parametrize("angle", [19.9, -19.9, 16.72, -16.72])
+def test_curve_sleeper_corners_stay_behind_end_faces(reg, angle):
+    # HO R120 with 30 mm sleepers: at these sweeps the widened end allowance (w_end) drops one sleeper
+    # (e.g. 7 -> 6 at 19.9 deg); with plain w the outermost sleeper's inner corner crosses a joint face
+    # by about 0.08-0.15 mm (checked by calculation).
+    m = generate(reg, {"scale_id": "nmra-ho", "kind": "curve", "radius_mm": 120, "angle_deg": angle})
     length, width = m["sleepers"]["size_mm"][:2]
-    x, y, h = m["sleepers"]["poses"][0]
-    # inner (left) back corner of the first sleeper; the start face is the plane x = 0
-    cx = x - (width / 2) * math.cos(h) - (length / 2) * math.sin(h)
-    assert cx >= -1e-9
+    end = m["endpoints"][1]
+    ex, ey = end["position"][:2]
+    eh = math.atan2(end["tangent"][1], end["tangent"][0])
+    for x, y, h in (m["sleepers"]["poses"][0], m["sleepers"]["poses"][-1]):
+        for da in (-1, 1):
+            for dl in (-1, 1):
+                cx = x + da * width / 2 * math.cos(h) - dl * length / 2 * math.sin(h)
+                cy = y + da * width / 2 * math.sin(h) + dl * length / 2 * math.cos(h)
+                assert cx >= -1e-9  # start face is the plane x = 0
+                assert (cx - ex) * math.cos(eh) + (cy - ey) * math.sin(eh) <= 1e-9  # end face
+
+
+def test_null_dimension_keeps_experimental_provenance(reg):
+    m = generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100,
+                       "sleeper_length_mm": None, "rail_profile_id": None})
+    assert "sleeper_length_mm" in m["params"]["experimental_fields"]
+    assert "rail_profile_id" in m["params"]["experimental_fields"]
+    assert m["params"]["sleeper_length_mm"] == 30.0
+
+
+@pytest.mark.parametrize("key,val", [("sleeper_spacing_mm", 0), ("sleeper_width_mm", -1), ("sleeper_length_mm", 0),
+                                     ("sleeper_thickness_mm", 0), ("base_thickness_mm", -0.1), ("base_width_mm", 0),
+                                     ("shoulder_width_mm", 0), ("shoulder_height_mm", -1), ("seat_clearance_mm", -0.01)])
+def test_non_positive_dimensions_refuse(reg, key, val):
+    with pytest.raises(GeometryInvalid) as e:
+        generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100, key: val})
+    assert e.value.rule_id == "GEO-004" and key in e.value.what
+
+
+def test_zero_seat_clearance_is_allowed(reg):
+    generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100, "seat_clearance_mm": 0})
+
+
+def test_unknown_ids_raise_value_error(reg):
+    with pytest.raises(ValueError, match="unknown scale"):
+        generate(reg, {"scale_id": "nope", "kind": "straight", "length_mm": 100})
+    with pytest.raises(ValueError, match="unknown rail profile"):
+        generate(reg, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": 100, "rail_profile_id": "nope"})
 
 
 def test_seats_straddle_rail_foot(reg):
