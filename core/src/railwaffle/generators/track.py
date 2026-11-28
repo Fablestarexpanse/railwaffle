@@ -1,0 +1,164 @@
+import hashlib
+import json
+import math
+
+from railwaffle import GENERATOR_VERSION
+from railwaffle.geometry.path import Arc, Line, offset_point
+
+MODEL_SCHEMA = "railwaffle/track_model.v1"
+INNER_RADIUS_MARGIN_MM = 1.0  # D-12: software sanity margin, not an engineering datum
+EXPERIMENTAL_KEYS = ("sleeper_length_mm", "sleeper_width_mm", "sleeper_thickness_mm", "sleeper_spacing_mm",
+                     "base_thickness_mm", "base_width_mm", "seat_clearance_mm", "shoulder_height_mm",
+                     "shoulder_width_mm")
+MODES = ("hybrid_metal_rail",)
+
+
+class GeometryInvalid(Exception):
+    def __init__(self, rule_id: str, what: str, why: str, action: str):
+        super().__init__(f"{rule_id}: {what}")
+        self.rule_id, self.what, self.why, self.action = rule_id, what, why, action
+
+
+def _scale(reg, raw: dict) -> dict:
+    if raw.get("scale_id") == "custom":
+        cs = raw.get("custom_scale") or {}
+        missing = [k for k in ("label", "ratio", "model_gauge_mm") if k not in cs]
+        if missing:
+            raise ValueError(f"custom scale needs: {', '.join(missing)}")
+        return {"id": "custom", "label": cs["label"], "body": "user", "ratio": float(cs["ratio"]),
+                "model_gauge_mm": float(cs["model_gauge_mm"]), "prototype_gauge_mm": cs.get("prototype_gauge_mm"),
+                "track_rule_set": None, "wheel_rule_set": None, "min_radius_floor_mm": None,
+                "experimental_defaults": {}, "provenance": {"all": "user_defined"}}
+    return reg.scales[raw["scale_id"]]
+
+
+def _rail(reg, rail_id: str, raw: dict) -> dict:
+    if rail_id == "custom":
+        cr = raw.get("custom_rail") or {}
+        missing = [k for k in ("height_mm", "head_width_mm", "foot_width_mm") if k not in cr]
+        if missing:
+            raise ValueError(f"custom rail needs: {', '.join(missing)}")
+        return {"id": "custom", "kind": "user_measured", "foot_width_semantics_confidence": "user", **cr}
+    return reg.rail_profiles[rail_id]
+
+
+def resolve_params(reg, raw: dict) -> tuple[dict, dict, dict]:
+    scale = _scale(reg, raw)
+    defaults = dict(scale["experimental_defaults"])
+    # Scale data stores the default rail under "rail_profile"; params call it "rail_profile_id".
+    if "rail_profile" in defaults:
+        defaults["rail_profile_id"] = defaults.pop("rail_profile")
+    p = {**defaults, **{k: v for k, v in raw.items() if v is not None}}
+    p.setdefault("manufacturing_mode", "hybrid_metal_rail")
+    if scale["id"] == "custom":
+        missing = [k for k in EXPERIMENTAL_KEYS + ("rail_profile_id",) if k not in p]
+        if missing:
+            raise ValueError(f"custom scale needs: {', '.join(missing)}")
+    if p["manufacturing_mode"] not in MODES:
+        raise ValueError(f"manufacturing_mode {p['manufacturing_mode']!r} is not available in this release")
+    p["experimental_fields"] = sorted(k for k in EXPERIMENTAL_KEYS if k in defaults and k not in raw)
+    if raw.get("rail_profile_id") is None and scale["id"] != "custom":
+        p["experimental_fields"].append("rail_profile_id")
+    return p, scale, _rail(reg, p["rail_profile_id"], raw)
+
+
+def _path(p: dict):
+    if p["kind"] == "straight":
+        if not p.get("length_mm") or p["length_mm"] <= 0:
+            raise GeometryInvalid("GEO-004", "Length must be greater than zero.",
+                                  "A track piece needs a positive length.", "Enter a length in millimetres.")
+        return Line(float(p["length_mm"]))
+    r, a = p.get("radius_mm"), p.get("angle_deg")
+    if not r or r <= 0 or not a:
+        raise GeometryInvalid("GEO-004", "Radius and angle must be non-zero.",
+                              "A curve needs a positive radius and a non-zero angle.", "Enter both values.")
+    if abs(a) >= 360:
+        raise GeometryInvalid("GEO-003", f"Angle {a}° overlaps itself.",
+                              "A curve of 360° or more crosses its own start.", "Use less than 360°, or split it into pieces.")
+    return Arc(float(r), math.radians(a))
+
+
+def generate(reg, raw: dict) -> dict:
+    p, scale, rail = resolve_params(reg, raw)
+    path = _path(p)
+    G = scale["model_gauge_mm"]
+    half = max(p["sleeper_length_mm"], p["base_width_mm"]) / 2
+    if not path.offset_valid(half, INNER_RADIUS_MARGIN_MM):
+        raise GeometryInvalid(
+            "GEO-001", f"Radius {path.radius:g} mm is too tight for a {2 * half:g} mm wide track.",
+            "The inner edge of the sleepers/base would fold over itself, so no solid can be made.",
+            f"Use a radius above {half + INNER_RADIUS_MARGIN_MM:g} mm, or narrower sleepers and base.")
+    L, w, sp = path.length, p["sleeper_width_mm"], p["sleeper_spacing_mm"]
+    # On a curve a radial sleeper's inner corners sweep a wider angle than its centre; widen the
+    # end allowance so no corner pokes through the joint face of the piece.
+    w_end = w if p["kind"] == "straight" else w * path.radius / (path.radius - p["sleeper_length_mm"] / 2)
+    n = int(math.floor((L - w_end) / sp + 1e-9)) + 1 if L >= w_end else 0
+    if n < 1:
+        raise GeometryInvalid("GEO-002", f"Length {L:g} mm is shorter than one sleeper ({w:g} mm).",
+                              "A section with no sleepers has nothing to print.", "Increase the length.")
+    rail_centre = G / 2 + rail["head_width_mm"] / 2
+    seat_outer = rail_centre + (rail["foot_width_mm"] + 2 * p["seat_clearance_mm"]) / 2 + p["shoulder_width_mm"]
+    if seat_outer > p["sleeper_length_mm"] / 2:
+        raise GeometryInvalid(
+            "GEO-005", f"Rail seats reach {seat_outer:.2f} mm from centre but sleepers end at {p['sleeper_length_mm'] / 2:.2f} mm.",
+            "The outer shoulders would hang off the sleeper ends with nothing under them.",
+            f"Use sleepers at least {2 * seat_outer:.1f} mm long, or a narrower gauge/seat.")
+    s0 = (L - (n - 1) * sp) / 2
+    stations = [s0 + i * sp for i in range(n)]
+    poses = [path.pose_at(s) for s in stations]
+
+    z_base = p["base_thickness_mm"]
+    z_sleeper = z_base + p["sleeper_thickness_mm"]
+    z_rail = z_sleeper + rail["height_mm"]
+    z_printed = z_sleeper + p["shoulder_height_mm"]
+
+    samples = max(2, math.ceil(L / 2.0) + 1)
+    cl = [path.pose_at(L * i / (samples - 1)) for i in range(samples)]
+    left = [offset_point(q, +half) for q in cl]
+    right = [offset_point(q, -half) for q in cl]
+    footprint = left + right[::-1]
+    xs, ys = [q[0] for q in footprint], [q[1] for q in footprint]
+
+    def bbox(ztop):
+        lo, hi = [min(xs), min(ys), 0.0], [max(xs), max(ys), ztop]
+        return {"min": lo, "max": hi, "size": [hi[i] - lo[i] for i in range(3)]}
+
+    end = path.pose_at(L)
+    left_len, right_len = path.offset_length(+G / 2), path.offset_length(-G / 2)
+    params_out = {k: v for k, v in p.items()}
+    model = {
+        "schema": MODEL_SCHEMA,
+        "generator": GENERATOR_VERSION,
+        "params": params_out,
+        "scale": {k: scale[k] for k in ("id", "label", "body", "ratio", "model_gauge_mm", "track_rule_set",
+                                         "wheel_rule_set", "min_radius_floor_mm")},
+        "rail": {k: rail[k] for k in ("id", "kind", "height_mm", "head_width_mm", "foot_width_mm",
+                                       "foot_width_semantics_confidence") if k in rail},
+        "gauge_mm": G,
+        "centerline": {"kind": p["kind"], "length_mm": L, "radius_mm": getattr(path, "radius", None),
+                       "angle_rad": getattr(path, "angle", 0.0), "curvature": path.curvature,
+                       "chord_mm": path.chord, "sagitta_mm": path.sagitta},
+        "rails": {"left_gauge_line_mm": left_len, "right_gauge_line_mm": right_len,
+                  "inner_gauge_line_mm": min(left_len, right_len), "outer_gauge_line_mm": max(left_len, right_len),
+                  "note": "Gauge-line lengths (inner edge of railhead); cut metal rail with a margin."},
+        "sleepers": {"count": n, "spacing_mm": sp, "stations_mm": stations,
+                     "poses": [[q.x, q.y, q.heading] for q in poses],
+                     "size_mm": [p["sleeper_length_mm"], w, p["sleeper_thickness_mm"]]},
+        "endpoints": [
+            {"id": "A", "position": [0.0, 0.0, z_rail], "tangent": [-1.0, 0.0, 0.0], "curvature": path.curvature,
+             "rail_top_z": z_rail, "gauge_mm": G, "rail_profile_id": rail["id"]},
+            {"id": "B", "position": [end.x, end.y, z_rail], "tangent": [math.cos(end.heading), math.sin(end.heading), 0.0],
+             "curvature": path.curvature, "rail_top_z": z_rail, "gauge_mm": G, "rail_profile_id": rail["id"]},
+        ],
+        "z": {"base_top": z_base, "sleeper_top": z_sleeper, "rail_top": z_rail, "printed_top": z_printed},
+        "footprint": [list(q) for q in footprint],
+        "printed_bbox": bbox(z_printed),
+        "assembly_bbox": bbox(z_rail),
+        "seats": {"rail_centre_offset_mm": rail_centre,
+                  "shoulder_inner_gap_mm": rail["foot_width_mm"] + 2 * p["seat_clearance_mm"],
+                  "shoulder_width_mm": p["shoulder_width_mm"], "shoulder_height_mm": p["shoulder_height_mm"]},
+    }
+    canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
+                       sort_keys=True, default=str)
+    model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()
+    return model
