@@ -1,6 +1,6 @@
 # Development roadmap
 
-The [Milestone 1 acceptance record](Milestones/M1.md) covers the first Track Workshop. The next planning step is M2. Detailed requirements are in [the product specification](PRODUCT_SPEC.md).
+The [Milestone 1 acceptance record](Milestones/M1.md) covers the first Track Workshop. The [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md) starts with usable-bed geometry. Detailed requirements are in [the product specification](PRODUCT_SPEC.md).
 
 | Milestone | Scope | Completion check |
 |---|---|---|

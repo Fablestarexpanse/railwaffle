@@ -1,4 +1,4 @@
-NEXT: Milestone 1 software acceptance is complete. Write the M2 printer-aware manufacturing plan. See [Development roadmap](DEVELOPMENT_ROADMAP.md).
+NEXT: Start M2 Task 16, usable bed and rotated bounds. See the [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md).
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).

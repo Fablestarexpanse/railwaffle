@@ -15,7 +15,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M1-T13 Desktop shell and RPC relay | Complete | Real Python version and HO geometry through native and browser RPC |
 | M1-T14 Track Workshop | Complete | Native preview, editing, findings, printer fit, and verified track and calibration exports |
 | M1-T15 End-to-end acceptance | Complete | Eight browser scenarios passed against the real core and the first usability baseline was recorded |
-| M2 Printer-aware manufacturing plan | Ready | Define verified boundaries for segmentation, connectors, and packing |
+| M2 Printer-aware manufacturing plan | Complete | Implementation tasks 16–21, with measured M1 baselines |
+| M2-T16 Usable bed and rotated bounds | Ready | Refuse false fits on nonrectangular beds |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |
