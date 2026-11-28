@@ -1,0 +1,10 @@
+{
+  "rule_set": {"id": "secondary.nem110.n", "kind": "track", "body": "MOROP (via secondary)", "source_id": "secondary.modelbaneteknik.n"},
+  "datums": [
+    {"id": "nem110sec.n.gauge", "quantity": "track_gauge", "applies_to": {"scale": "N", "gauge_mm": 9}, "source_id": "secondary.modelbaneteknik.n", "locator": "N track table, G", "original_units": "mm", "original": {"min": 9.0, "max": 9.3}, "mm": {"min": 9.0, "max": 9.3}, "confidence": "M", "verification": "secondary", "date_verified": null, "notes": "RT-005"},
+    {"id": "nem110sec.n.check_gauge", "quantity": "check_gauge", "applies_to": {"scale": "N", "gauge_mm": 9}, "source_id": "secondary.modelbaneteknik.n", "locator": "N track table, C", "original_units": "mm", "original": {"min": 8.1}, "mm": {"min": 8.1}, "confidence": "M", "verification": "secondary", "date_verified": null},
+    {"id": "nem110sec.n.span", "quantity": "span", "applies_to": {"scale": "N", "gauge_mm": 9}, "source_id": "secondary.modelbaneteknik.n", "locator": "N track table, S", "original_units": "mm", "original": {"max": 7.3}, "mm": {"max": 7.3}, "confidence": "M", "verification": "secondary", "date_verified": null},
+    {"id": "nem110sec.n.flangeway", "quantity": "flangeway_width", "applies_to": {"scale": "N", "gauge_mm": 9}, "source_id": "secondary.modelbaneteknik.n", "locator": "N track table, F", "original_units": "mm", "original": {"max": 1.0}, "mm": {"max": 1.0}, "confidence": "M", "verification": "secondary", "date_verified": null},
+    {"id": "nem110sec.n.flangeway_depth", "quantity": "flangeway_depth", "applies_to": {"scale": "N", "gauge_mm": 9}, "source_id": "secondary.modelbaneteknik.n", "locator": "N track table, H", "original_units": "mm", "original": {"min": 0.9}, "mm": {"min": 0.9}, "confidence": "M", "verification": "secondary", "date_verified": null}
+  ]
+}

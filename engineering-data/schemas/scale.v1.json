@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railwaffle/scale.v1",
+  "type": "object",
+  "required": ["id", "label", "body", "ratio", "model_gauge_mm", "prototype_gauge_mm", "track_rule_set", "provenance"],
+  "properties": {
+    "id": {"type": "string"}, "label": {"type": "string"}, "body": {"type": "string"},
+    "ratio": {"type": "number", "exclusiveMinimum": 1},
+    "model_gauge_mm": {"type": "number", "exclusiveMinimum": 0},
+    "prototype_gauge_mm": {"type": ["number", "null"]},
+    "track_rule_set": {"type": ["string", "null"]},
+    "wheel_rule_set": {"type": ["string", "null"]},
+    "min_radius_floor_mm": {"type": ["number", "null"]},
+    "experimental_defaults": {"type": "object"},
+    "provenance": {"type": "object", "required": ["ratio", "model_gauge", "prototype_gauge"]}
+  }
+}

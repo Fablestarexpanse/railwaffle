@@ -1,0 +1,17 @@
+{
+  "rule_set": {"id": "nmra.rp-15.1", "kind": "rail_profile", "body": "NMRA", "source_id": "nmra.rp-15.1"},
+  "letter_semantics": {"A": {"meaning": "rail height", "confidence": "H"}, "C": {"meaning": "railhead width", "confidence": "H"},
+                       "B": {"meaning": "unverified (assumed foot width)", "confidence": "M"},
+                       "D": {"meaning": "unverified", "confidence": "M"}, "F": {"meaning": "unverified", "confidence": "M"},
+                       "H": {"meaning": "unverified", "confidence": "M"}, "R": {"meaning": "unverified", "confidence": "M"}},
+  "profiles": [
+    {"id": "nmra-rp15.1-code100", "code": 100, "in": {"A": 0.100, "B": 0.090, "C": 0.045, "D": 0.018, "F": 0.030, "H": 0.023, "R": 0.006}},
+    {"id": "nmra-rp15.1-code83",  "code": 83,  "in": {"A": 0.083, "B": 0.080, "C": 0.040, "D": 0.016, "F": 0.027, "H": 0.020, "R": 0.005}},
+    {"id": "nmra-rp15.1-code70",  "code": 70,  "in": {"A": 0.070, "B": 0.070, "C": 0.035, "D": 0.014, "F": 0.023, "H": 0.017, "R": 0.004}},
+    {"id": "nmra-rp15.1-code55",  "code": 55,  "in": {"A": 0.055, "B": 0.055, "C": 0.028, "D": 0.011, "F": 0.018, "H": 0.014, "R": 0.004}},
+    {"id": "nmra-rp15.1-code40",  "code": 40,  "in": {"A": 0.040, "B": 0.040, "C": 0.020, "D": 0.008, "F": 0.013, "H": 0.010, "R": 0.003}}
+  ],
+  "locator": "Table 1 (nominal dimensions only; no web thickness)",
+  "confidence_values": "H",
+  "verification": "extracted_unverified"
+}

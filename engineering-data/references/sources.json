@@ -1,0 +1,15 @@
+{
+  "nmra.s-3.2.web2014": {"org": "NMRA", "doc": "S-3.2 Standard Scale Trackwork", "revision": "web edition posted 2014-06-09",
+    "url": "https://www.nmra.org/s-32-standard-scale-trackwork", "license": "NMRA standard; numeric values cited for interoperability, text not redistributed"},
+  "nmra.rp-15.1": {"org": "NMRA", "doc": "RP-15.1 Rail", "revision": "as published at URL (revision not stated in research; pin on verification)",
+    "url": "https://www.nmra.org/rp-151-rail", "license": "NMRA recommended practice; values cited"},
+  "nmra.s-1.2": {"org": "NMRA", "doc": "S-1.2 Scales (via research report §01)", "revision": "unpinned",
+    "url": "https://en.wikipedia.org/wiki/HO_scale", "license": "secondary citation"},
+  "morop.nem010.2011": {"org": "MOROP", "doc": "NEM 010 Scales, Nominal Sizes, Gauges", "revision": "2011 (first English edition)",
+    "url": "https://www.morop.org/images/NEM_register/NEM_E/nem010_en_2011.pdf", "license": "MOROP standard; values cited"},
+  "morop.nem310.2009": {"org": "MOROP", "doc": "NEM 310 Wheel Sets", "revision": "2009, English 20111116",
+    "url": "https://www.morop.org/images/NEM_register/NEM_E/nem310_en_2009_20111116.pdf", "license": "MOROP standard; values cited"},
+  "secondary.modelbaneteknik.n": {"org": "modelbaneteknik.dk (secondary)", "doc": "Track and wheel standards in N scale", "revision": "unknown",
+    "url": "http://modelbaneteknik.dk/n-scale/stnd/stnd1-e.htm", "license": "secondary web page; values cited"},
+  "unsourced.common-knowledge": {"org": "none", "doc": "No primary source recorded yet", "revision": "n/a", "url": "", "license": "n/a"}
+}

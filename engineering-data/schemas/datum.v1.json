@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "railwaffle/datum.v1",
+  "type": "object",
+  "required": ["id", "quantity", "applies_to", "source_id", "locator", "original_units",
+               "original", "mm", "confidence", "verification", "date_verified"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]+$"},
+    "quantity": {"type": "string"},
+    "applies_to": {"type": "object", "required": ["scale"],
+                   "properties": {"scale": {"type": "string"}, "gauge_mm": {"type": "number"}}},
+    "source_id": {"type": "string"},
+    "locator": {"type": "string"},
+    "original_units": {"enum": ["in", "mm", "ratio", "deg"]},
+    "original": {"$ref": "#/$defs/range"},
+    "published_mm": {"$ref": "#/$defs/range"},
+    "mm": {"$ref": "#/$defs/range"},
+    "confidence": {"enum": ["H", "M", "L"]},
+    "verification": {"enum": ["verified_primary", "extracted_unverified", "secondary", "unverified", "user_defined"]},
+    "date_verified": {"type": ["string", "null"]},
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "range": {"type": "object", "minProperties": 1, "additionalProperties": false,
+              "properties": {"min": {"type": "number"}, "nominal": {"type": "number"}, "max": {"type": "number"}}}
+  }
+}

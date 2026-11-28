@@ -1,0 +1,18 @@
+[
+  {"id": "nmra-ho", "label": "HO (NMRA, 1:87.1)", "body": "NMRA", "ratio": 87.0857, "model_gauge_mm": 16.5, "prototype_gauge_mm": 1435,
+   "track_rule_set": "nmra.s-3.2.web2014", "wheel_rule_set": null, "min_radius_floor_mm": 356,
+   "experimental_defaults": {"sleeper_length_mm": 30.0, "sleeper_width_mm": 2.5, "sleeper_thickness_mm": 2.0, "sleeper_spacing_mm": 6.5, "base_thickness_mm": 1.2, "base_width_mm": 22.0, "rail_profile": "nmra-rp15.1-code83", "seat_clearance_mm": 0.10, "shoulder_height_mm": 0.6, "shoulder_width_mm": 0.8},
+   "provenance": {"ratio": "nmra.s-1.2 (3.5 mm/ft = 1:87.0857), conf M", "model_gauge": "nmra.s-3.2.web2014 G min published 16.5", "prototype_gauge": "unsourced.common-knowledge (RT-007)", "min_radius_floor": "RP-11 smallest HO class 356 mm via research §06, conf M (RT-008)"}},
+  {"id": "nem-h0", "label": "H0 (NEM, 1:87)", "body": "MOROP", "ratio": 87, "model_gauge_mm": 16.5, "prototype_gauge_mm": 1435,
+   "track_rule_set": null, "wheel_rule_set": "morop.nem310.2009", "min_radius_floor_mm": null,
+   "experimental_defaults": {"sleeper_length_mm": 30.0, "sleeper_width_mm": 2.5, "sleeper_thickness_mm": 2.0, "sleeper_spacing_mm": 6.5, "base_thickness_mm": 1.2, "base_width_mm": 22.0, "rail_profile": "nmra-rp15.1-code83", "seat_clearance_mm": 0.10, "shoulder_height_mm": 0.6, "shoulder_width_mm": 0.8},
+   "provenance": {"ratio": "morop.nem010.2011 conf H", "model_gauge": "morop.nem010.2011 conf H", "prototype_gauge": "unsourced.common-knowledge (RT-007)", "track_rules": "NEM 110 H0 row unresolved (research §04) → none loaded"}},
+  {"id": "nmra-n", "label": "N (NMRA, 1:160)", "body": "NMRA", "ratio": 160, "model_gauge_mm": 9.0, "prototype_gauge_mm": 1435,
+   "track_rule_set": "nmra.s-3.2.web2014", "wheel_rule_set": null, "min_radius_floor_mm": 191,
+   "experimental_defaults": {"sleeper_length_mm": 16.0, "sleeper_width_mm": 1.6, "sleeper_thickness_mm": 1.5, "sleeper_spacing_mm": 3.8, "base_thickness_mm": 1.0, "base_width_mm": 12.0, "rail_profile": "nmra-rp15.1-code55", "seat_clearance_mm": 0.10, "shoulder_height_mm": 0.45, "shoulder_width_mm": 0.7},
+   "provenance": {"ratio": "RP-15.1 Table 2 header via research §01, conf H", "model_gauge": "nominal 9 mm; S-3.2 G min is 8.97 (published)", "prototype_gauge": "unsourced.common-knowledge (RT-007)", "min_radius_floor": "RP-11 N range floor 191 mm via research §06, conf M (RT-008)"}},
+  {"id": "nem-n", "label": "N (NEM, 1:160)", "body": "MOROP", "ratio": 160, "model_gauge_mm": 9.0, "prototype_gauge_mm": 1435,
+   "track_rule_set": "secondary.nem110.n", "wheel_rule_set": "morop.nem310.2009", "min_radius_floor_mm": null,
+   "experimental_defaults": {"sleeper_length_mm": 16.0, "sleeper_width_mm": 1.6, "sleeper_thickness_mm": 1.5, "sleeper_spacing_mm": 3.8, "base_thickness_mm": 1.0, "base_width_mm": 12.0, "rail_profile": "nmra-rp15.1-code55", "seat_clearance_mm": 0.10, "shoulder_height_mm": 0.45, "shoulder_width_mm": 0.7},
+   "provenance": {"ratio": "morop.nem010.2011 conf H", "model_gauge": "morop.nem010.2011 conf H", "prototype_gauge": "unsourced.common-knowledge (RT-007)"}}
+]
