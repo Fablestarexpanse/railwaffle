@@ -14,7 +14,15 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M1-T12 Hybrid calibration kit | Complete | CLI produced three parts, verified both formats, and checked the lettering in sliced toolpaths |
 | M1-T13 Desktop shell and RPC relay | Complete | Real Python version and HO geometry through native and browser RPC |
 | M1-T14 Track Workshop | Complete | Native preview, editing, findings, printer fit, and verified track and calibration exports |
-| M1-T15 End-to-end acceptance | Backlog | Browser suite and usability baseline against the real core |
+| M1-T15 End-to-end acceptance | Complete | Eight browser scenarios passed against the real core and the first usability baseline was recorded |
+| M2 Printer-aware manufacturing plan | Ready | Define verified boundaries for segmentation, connectors, and packing |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
+| Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
+| Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |
+| Print-footprint overlay | Backlog | Show the usable bed, margins, and exclusions |
+| Presets and favourites | Backlog | Save and find commonly reused inputs |
+| Home workspace | Backlog | Open and resume projects |
+| Diagnostics panel | Backlog | Inspect core, toolchain, and integration status |
+| Light theme | Backlog | Provide an accessible light appearance |
 | M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

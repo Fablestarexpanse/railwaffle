@@ -4,7 +4,7 @@
 
 RailWaffle is a local-first, procedural model-railroad track engineering and 3D-print manufacturing application. It generates track components from sourced engineering data, checks them, and exports printable geometry. No LLM is needed.
 
-**Status:** Milestone 0 is complete and Milestone 1 (Track Workshop) is in progress. Nothing is physically validated yet, and the app is not runnable yet.
+Foundation and Track Workshop software acceptance are complete. The desktop app runs from a checkout. Physical measurements are pending.
 
 ## Pages
 

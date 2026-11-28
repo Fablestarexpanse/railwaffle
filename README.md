@@ -8,7 +8,7 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 ## Status
 
-Milestone 0 (foundation and feasibility) is complete. The [desktop Track Workshop](apps/desktop/README.md) can generate, preview, check, and export straight and curved track. Milestone 1 end-to-end acceptance is next. Software outputs are unverified until measured on physical parts.
+Milestones 0 and 1 are complete. The [desktop Track Workshop](apps/desktop/README.md) can generate, preview, check, and export straight and curved track. See the [software acceptance results](docs/Milestones/M1.md) and the [development roadmap](docs/DEVELOPMENT_ROADMAP.md). Physical measurements are pending.
 
 ## Planned architecture
 

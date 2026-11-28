@@ -87,3 +87,25 @@ Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`.
 - A 300 mm-radius HO curve produced `OPS-001`; adding a reason recorded the override. Searching for `a1 mini` and selecting the database printer displayed the 180 × 180 × 180 mm nominal volume. The curve fit the usable area. The [native screenshot](Milestones/M1-workshop.png) shows the curve and recommendation before override.
 - The curve's STL and STEP and all six calibration files reopened successfully. A 10 mm radius reported invalid geometry and disabled track export.
 - Chromium against the local Python HTTP server reported a 200 mm straight too large for a 100 × 100 mm printer. The misfit could not be overridden. A saved printer reappeared after reload. A 28.7 mm custom gauge triggered `GEO-005` with the starting sleepers, then generated successfully after the sleeper, base, and measured rail inputs were changed.
+
+## 2026-11-28, Task 15 (Milestone 1 software acceptance)
+
+| Check | Result |
+|---|---|
+| Installed Python environment, `python -m pytest -q -p no:cacheprovider` | 137 passed in 32.18 s |
+| Desktop `npx vitest run` | Four passed across three files |
+| Desktop `npm run build` | TypeScript and Vite build passed |
+| Desktop `cargo test --locked --offline --manifest-path src-tauri/Cargo.toml` | Three passed |
+| Desktop `npx playwright test` | Eight passed in 50.4 s against Vite and the real Python HTTP core |
+| Exported straight in Bambu Studio | One watertight STL at 120 × 30 × 3.80 mm. Bambu Studio sliced it into one A1 mini plate with 522,119 bytes of G-code. |
+
+The Playwright user simulation adds reaction and click time, types at 90 ms per character, and pauses for reading where specified. The result includes loading, checks, and export time. Click totals count each simulated action, including selecting a dropdown choice. Keystrokes count entered characters.
+
+| Simulated workflow | Seconds | Clicks | Keystrokes |
+|---|---:|---:|---:|
+| First straight, inspect, and export STL and STEP | 14.083 | 5 | 3 |
+| Tight radius and reasoned operating override | 7.518 | 4 | 30 |
+| Detect an oversized part on a small printer | 4.889 | 4 | 9 |
+| Find the A1 mini in the catalog and check fit | 4.427 | 3 | 10 |
+
+Physical print and measurement results are pending for kit `86a303f5c9d7`.

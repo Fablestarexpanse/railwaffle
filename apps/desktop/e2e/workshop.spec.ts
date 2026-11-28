@@ -1,0 +1,113 @@
+import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { Human } from "./human";
+
+const results: object[] = [];
+test.afterAll(() => {
+  fs.mkdirSync("test-results", { recursive: true });
+  fs.writeFileSync(path.join("test-results", "usability.json"), JSON.stringify(results, null, 2));
+});
+
+test("beginner: first straight section, inspect, export STL+STEP", async ({ page }) => {
+  const h = new Human(page);
+  await page.goto("/");
+  await h.select(page.getByLabel("Scale"), { label: "HO (NMRA, 1:87.1)" });
+  await h.click(page.getByRole("button", { name: "Straight track" }));
+  await h.type(page.getByLabel("Length (mm)"), "120");
+  await expect(page.getByTestId("sleeper-count")).toHaveText("19");
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
+  await h.read(200);
+  await h.click(page.getByRole("button", { name: "Export…" }));
+  await h.click(page.getByRole("button", { name: "Export now" }));
+  await expect(page.getByTestId("export-results")).toContainText("✓ STL saved and verified", { timeout: 60_000 });
+  await expect(page.getByTestId("export-results")).toContainText("✓ STEP saved and verified");
+  results.push(h.report("beginner-first-straight"));
+});
+
+test("experienced: custom radius below recommendation shows reasoned warning and accepts an override", async ({ page }) => {
+  const h = new Human(page);
+  await page.goto("/");
+  await h.click(page.getByRole("button", { name: "Circular curve" }));
+  await h.type(page.getByLabel("Radius (mm)"), "300");
+  const findings = page.getByTestId("findings");
+  await expect(findings).toContainText("OPS-001");
+  await expect(findings).toContainText("Why it matters");
+  await expect(page.getByTestId("status-operating")).toHaveText("Operating: risk");
+  await h.type(page.getByLabel("Override reason for OPS-001"), "Short four-wheel stock only");
+  await h.click(page.getByRole("button", { name: "Record override for OPS-001" }));
+  await expect(findings).toContainText("Overridden");
+  await expect(page.getByTestId("status-operating")).toHaveText("Operating: unverified");
+  results.push(h.report("experienced-tight-radius-override"));
+});
+
+test("small printer: oversize part is reported and cannot be overridden", async ({ page }) => {
+  const h = new Human(page);
+  await page.goto("/");
+  await h.select(page.getByLabel("Printer", { exact: true }), { label: "Custom printer…" });
+  await h.type(page.getByLabel("Bed X"), "100");
+  await h.type(page.getByLabel("Bed Y"), "100");
+  await h.type(page.getByLabel("Length (mm)"), "200");
+  await expect(page.getByTestId("findings")).toContainText("MFG-001");
+  await expect(page.getByTestId("status-manufacturing")).toHaveText("Manufacturing: not_ready");
+  await expect(page.getByTestId("findings")).toContainText("Cannot be overridden");
+  results.push(h.report("small-printer"));
+});
+
+test("printer database: find a printer by search and get its bed size without any slicer", async ({ page }) => {
+  const h = new Human(page);
+  await page.goto("/");
+  await h.type(page.getByLabel("Search printers"), "a1 mini");
+  await h.select(page.getByLabel("Printer", { exact: true }), { value: "db:bambu-lab-a1-mini" });
+  await expect(page.getByTestId("printer-bed")).toHaveText("180 × 180 × 180 mm nominal");
+  await h.type(page.getByLabel("Length (mm)"), "240");
+  await expect(page.getByTestId("findings")).toContainText("MFG-001");
+  results.push(h.report("printer-database-search"));
+});
+
+test("user saves their own printer and it is offered next time", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Printer", { exact: true }).selectOption({ label: "Custom printer…" });
+  await page.getByLabel("Bed X").fill("400");
+  await page.getByLabel("Bed Y").fill("400");
+  await page.getByLabel("Name").fill("Garage big box");
+  await page.getByRole("button", { name: "Save as my printer" }).click();
+  await expect(page.getByLabel("Printer", { exact: true })).toHaveValue(/^user:/);
+  await page.reload();
+  await expect(page.getByLabel("Printer", { exact: true }).locator("option", { hasText: "Garage big box" })).toHaveCount(1);
+});
+
+test("impossible radius is invalid geometry and export is disabled", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await page.getByLabel("Radius (mm)").fill("10");
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: invalid");
+  await expect(page.getByRole("button", { name: "Export…" })).toBeDisabled();
+});
+
+test("custom scale and measured rail generate without borrowed standards", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Scale").selectOption({ label: "Custom scale and gauge…" });
+  await page.getByLabel("Model gauge (mm)").fill("28.7");
+  // HO sleepers copied as a starting point are too short for 28.7 mm gauge: the core must say so (GEO-005)
+  await expect(page.getByTestId("findings")).toContainText("GEO-005");
+  await page.getByLabel("Advanced").check();
+  await page.getByLabel("Sleeper length (mm)").fill("50");
+  await page.getByLabel("Base width (mm)").fill("40");
+  await page.getByLabel("Rail profile").selectOption("custom");
+  await page.getByLabel("Rail height (mm)").fill("2.5");
+  await page.getByLabel("Head width (mm)").fill("1.2");
+  await page.getByLabel("Foot width (mm)").fill("2.4");
+  await expect(page.getByTestId("findings")).toContainText("DATA-003");
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
+});
+
+test("calibration kit exports verified files", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Calibration kit…" }).click();
+  await page.getByRole("button", { name: "Export now" }).click();
+  const r = page.getByTestId("export-results");
+  await expect(r).toContainText("unverified until measured", { timeout: 90_000 });
+  await expect(r.locator("li").filter({ hasText: "saved and verified" })).toHaveCount(6);
+  await expect(r).not.toContainText("✗");
+});

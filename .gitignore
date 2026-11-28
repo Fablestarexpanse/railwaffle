@@ -10,6 +10,9 @@ __pycache__/
 node_modules/
 dist/
 apps/desktop/src-tauri/target/
+apps/desktop/e2e-out/
+apps/desktop/test-results/
+apps/desktop/playwright-report/
 logs/
 out/
 *.log
