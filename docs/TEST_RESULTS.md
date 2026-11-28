@@ -17,6 +17,15 @@ Output (verbatim):
 
 Only the known RT-001 discrepancy is reported; no data was edited to silence it.
 
+## 2026-11-28, Task 3 (wheel/track compatibility rules R1-R5)
+
+Command: `cd core; uv run pytest tests/unit -v`
+Result: 4 passed (compatibility tests). With the 9 registry tests, 13 in total (`cd core; uv run pytest -q`).
+
+## 2026-11-28, Task 4 (EXP-001 geometry stack)
+
+Result: measurements, method and limitations are in `docs/Experiments/EXP-001-geometry-stack.md`; raw numbers in `docs/Experiments/EXP-001-results.json`. Script: `core/bench/geometry_stack.py`. Feeds D-11.
+
 ## 2026-11-28, Task 5 (M0 close)
 
 Command: `cd core; uv run pytest -q`

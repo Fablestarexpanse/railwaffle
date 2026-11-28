@@ -13,3 +13,4 @@
 | D-15 | The repository is public. No personal home path (`C:\Users\<name>\...`) is written into any committed file; use `%USERPROFILE%` or `$env:USERPROFILE` | Owner ruling; privacy | Adopted | 2026-11-28 |
 | D-16 | Licence is MIT, "Copyright (c) 2026 RailWaffle contributors" (`LICENSE` at repo root) | Owner ruling | Adopted | 2026-11-28 |
 | D-17 | Datum id pattern in `datum.v1.json` is `^[A-Za-z0-9_.:-]+$` (plan said lowercase only) because the plan's own NEM 310 ids carry the column letter in capitals (`nem310.g16_5.K`); ids kept as planned | Plan internal conflict found by the first registry load | Adopted | 2026-11-28 |
+| D-18 | RailWaffle contains no slicer and never drives a printer. It exports STL and STEP (3MF later) for the slicer the user chooses; any slicer-specific reading is optional and limited to bed-size data | Owner ruling 2026-11-28; plan amendment 365a378 | Adopted | 2026-11-28 |

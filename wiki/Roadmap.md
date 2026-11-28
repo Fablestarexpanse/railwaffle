@@ -4,8 +4,8 @@ Milestones from the product specification (section 33).
 
 | Milestone | Name | State |
 |---|---|---|
-| M0 | Foundation and feasibility | in progress |
-| M1 | First functional Track Workshop | planned |
+| M0 | Foundation and feasibility | complete |
+| M1 | First functional Track Workshop | in progress |
 | M2 | Printer-aware manufacturing | planned |
 | M3 | Asset catalog and repeat printing | planned |
 | M4 | SolidCraft round-trip and MCP | planned |
