@@ -1,0 +1,78 @@
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from railwaffle import rpc
+
+
+def _printer(arg: str | None):
+    if not arg:
+        return None
+    if arg.startswith("custom:"):
+        x, y, z = (float(v) for v in arg.split(":", 1)[1].split("x"))
+        return {"id": "custom", "x_mm": x, "y_mm": y, "z_mm": z, "nozzle_mm": 0.4, "margin_mm": 5}
+    return {"id": arg}
+
+
+def _params(a) -> dict:
+    p = json.loads(Path(a.params).read_text(encoding="utf-8-sig")) if a.params else {}
+    if not isinstance(p, dict):
+        raise ValueError("the track parameters file must contain a JSON object")
+    for k in ("scale_id", "kind", "length_mm", "radius_mm", "angle_deg", "rail_profile_id"):
+        v = getattr(a, k, None)
+        if v is not None:
+            p[k] = v
+    return p
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="rw", description="RailWaffle core CLI (no desktop or LLM needed)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("version")
+    sub.add_parser("scales")
+    sub.add_parser("printers")
+    for name in ("generate", "export"):
+        s = sub.add_parser(name)
+        s.add_argument("--params", help="JSON file with track params")
+        s.add_argument("--scale", dest="scale_id")
+        s.add_argument("--kind", choices=["straight", "curve"])
+        s.add_argument("--length", dest="length_mm", type=float)
+        s.add_argument("--radius", dest="radius_mm", type=float)
+        s.add_argument("--angle", dest="angle_deg", type=float)
+        s.add_argument("--rail", dest="rail_profile_id")
+        s.add_argument("--printer", help="db:<id>, user:<id>, bambu:<machine name>, or custom:XxYxZ")
+        if name == "export":
+            s.add_argument("--out", required=True)
+            s.add_argument("--format", action="append", choices=["stl", "step"])
+    r = sub.add_parser("rpc")
+    r.add_argument("--http", type=int)
+    a = ap.parse_args(argv)
+
+    if a.cmd == "rpc":
+        if a.http is not None and not 0 <= a.http <= 65535:
+            r.error("--http must be a port from 0 to 65535")
+        rpc.serve_http(a.http) if a.http is not None else rpc.serve_stdio()
+        return 0
+    method = {"version": "meta.version", "scales": "scale.list", "printers": "printer.list",
+              "generate": "track.generate", "export": "track.export"}[a.cmd]
+    try:
+        params = {}
+        if a.cmd in ("generate", "export"):
+            params = {"params": _params(a), "printer": _printer(a.printer)}
+        if a.cmd == "export":
+            params.update(formats=a.format or ["stl", "step"], out_dir=a.out)
+        resp = rpc.handle({"id": "cli", "method": method, "params": params})
+    except (OSError, ValueError) as error:
+        resp = rpc.error_response("cli", "invalid_params", str(error))
+    if a.cmd == "generate" and resp.get("ok"):
+        resp["result"]["preview"] = "(omitted in CLI output)"
+    json.dump(resp, sys.stdout, indent=2, allow_nan=False)
+    print()
+    if not resp["ok"] or (a.cmd == "export" and any(not report["ok"] for report in resp["result"]["exports"])):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

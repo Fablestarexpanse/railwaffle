@@ -1,0 +1,148 @@
+import json
+import sys
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from railwaffle import service
+from railwaffle.logs import get_logger, log_event
+
+_log = get_logger("rpc")
+_DEV_ORIGIN = "http://localhost:1420"
+_MAX_HTTP_BYTES = 1024 * 1024
+
+
+def _track_export(**params):
+    params.setdefault("formats", ["stl"])
+    return service.track_export(**params)
+
+METHODS = {
+    "meta.version": lambda p: service.meta(**p),
+    "scale.list": lambda p: service.scale_list(**p),
+    "rail_profile.list": lambda p: service.rail_profile_list(**p),
+    "printer.list": lambda p: service.printer_list(**p),
+    "printer.get": lambda p: service.printer_get(**p),
+    "printer.save_user": lambda p: service.printer_save_user(**p),
+    "track.generate": lambda p: service.track_generate(**p),
+    "track.export": lambda p: _track_export(**p),
+}
+
+
+def register(name, fn):
+    METHODS[name] = fn
+
+
+def error_response(rid: str | None, code: str, message: str) -> dict:
+    return {"id": rid, "ok": False, "error": {"code": code, "message": message, "details": None}}
+
+
+def handle(req: dict) -> dict:
+    if not isinstance(req, dict) or not isinstance(req.get("id"), str):
+        return error_response(None, "invalid_params", "request must be an object with a string id")
+    rid, method, params = req["id"], req.get("method"), req.get("params", {})
+    if not isinstance(method, str) or not method or not isinstance(params, dict):
+        return error_response(rid, "invalid_params", "request needs a method name and object params")
+    fn = METHODS.get(method)
+    if fn is None:
+        return error_response(rid, "not_found", f"unknown method {method}")
+    try:
+        return {"id": rid, "ok": True, "result": fn(params)}
+    except PermissionError as e:
+        code, msg = "forbidden", str(e)
+    except KeyError as e:
+        code, msg = "not_found", f"not found: {e}"
+    except (ValueError, TypeError, OverflowError) as e:
+        code, msg = "invalid_params", str(e)
+    except Exception:
+        log_event(_log, "rpc_internal_error", method=method, exc=traceback.format_exc())
+        code, msg = "internal", "RailWaffle could not complete the request"
+    log_event(_log, "rpc_error", method=method, code=code, message=msg)
+    return error_response(rid, code, msg)
+
+
+def _reject_constant(value: str):
+    raise ValueError(f"invalid JSON number {value}")
+
+
+def _handle_json(body: str | bytes) -> str:
+    try:
+        request = json.loads(body, parse_constant=_reject_constant)
+    except (ValueError, RecursionError):
+        return json.dumps(error_response(None, "invalid_params", "request is not valid JSON"))
+    result = handle(request)
+    try:
+        return json.dumps(result, allow_nan=False)
+    except (ValueError, TypeError, RecursionError):
+        return json.dumps(error_response(result["id"], "invalid_params", "request or response has invalid JSON values"))
+
+
+def serve_stdio() -> None:
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        sys.stdout.write(_handle_json(line) + "\n")
+        sys.stdout.flush()
+
+
+def serve_http(port: int = 8765) -> None:
+    class H(BaseHTTPRequestHandler):
+        def _cors(self):
+            self.send_header("Access-Control-Allow-Origin", _DEV_ORIGIN)
+            self.send_header("Access-Control-Allow-Headers", "content-type")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+
+        def _allowed(self):
+            host = self.headers.get("Host", "").lower()
+            origin = self.headers.get("Origin")
+            port = self.server.server_port
+            return host in {f"127.0.0.1:{port}", f"localhost:{port}"} and origin in (None, _DEV_ORIGIN)
+
+        def _reply(self, status, body=None):
+            self.send_response(status)
+            if self._allowed():
+                self._cors()
+            if body is not None:
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if body is not None:
+                self.wfile.write(body)
+
+        def _rpc_route(self):
+            if self.path != "/rpc":
+                self._reply(404)
+                return False
+            if not self._allowed():
+                body = error_response(None, "forbidden", "RPC requires a local host and an allowed origin")
+                self._reply(403, json.dumps(body).encode("utf-8"))
+                return False
+            return True
+
+        def do_OPTIONS(self):
+            if self._rpc_route():
+                self._reply(204)
+
+        def do_POST(self):
+            if not self._rpc_route():
+                return
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                length = 0
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= _MAX_HTTP_BYTES:
+                body = error_response(None, "invalid_params", "expected a JSON body of up to 1 MiB")
+                self._reply(400, json.dumps(body).encode("utf-8"))
+                return
+            self.connection.settimeout(10)
+            try:
+                body = self.rfile.read(length)
+            except TimeoutError:
+                self._reply(408)
+                return
+            self._reply(200, _handle_json(body).encode("utf-8"))
+
+        def log_message(self, *a):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", port), H) as server:
+        server.serve_forever()

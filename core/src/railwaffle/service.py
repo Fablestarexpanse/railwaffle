@@ -1,0 +1,228 @@
+import math
+import os
+import platform
+import uuid
+from functools import lru_cache
+from importlib.metadata import version as _v
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from railwaffle import GENERATOR_VERSION, __version__
+from railwaffle.cad.primitives import AnnularSector, from_model
+from railwaffle.data.registry import Registry
+from railwaffle.export.files import export_step, export_stl
+from railwaffle.generators.track import EXPERIMENTAL_KEYS, GeometryInvalid, generate
+from railwaffle.geometry.path import Arc, Line, offset_point
+from railwaffle.logs import get_logger, log_event
+from railwaffle.manufacturing import printer_db, printers
+from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
+
+_log = get_logger("service")
+
+
+@lru_cache(maxsize=1)
+def registry() -> Registry:
+    return Registry.load()
+
+
+def project_root() -> Path:
+    return Path(os.environ.get("RW_PROJECT_ROOT", Path.home() / "Documents" / "RailWaffle")).resolve()
+
+
+def safe_out_dir(out_dir: str) -> Path:
+    if not isinstance(out_dir, str) or not out_dir.strip():
+        raise ValueError("out_dir must be a non-empty path")
+    root, target = project_root(), Path(out_dir).resolve()
+    if target != root and root not in target.parents:
+        raise PermissionError(f"{target} is outside the project folder {root}")
+    target.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def meta() -> dict:
+    return {"version": __version__, "generator": GENERATOR_VERSION, "rpc": "railwaffle.rpc/1",
+            "python": platform.python_version(),
+            "deps": {d: _v(d) for d in ("build123d", "manifold3d", "trimesh")}, "project_root": str(project_root())}
+
+
+def scale_list() -> list:
+    return list(registry().scales.values())
+
+
+def rail_profile_list() -> list:
+    return list(registry().rail_profiles.values())
+
+
+def _user_printers_path() -> Path:
+    return project_root() / "printers.user.json"
+
+
+def _summary(e: dict) -> str:
+    b = e["bed"]
+    size = f"{b['x_mm']:g} × {b['y_mm']:g}" if b["shape"] == "rect" else f"Ø{b['diameter_mm']:g}"
+    return f"{size} × {b['max_z_mm']:g} mm"
+
+
+def printer_list() -> list:
+    """Database printers first, then the user's saved printers, then the local Bambu Studio presets, then custom."""
+    out = [{"id": f"db:{e['id']}", "name": f"{e['manufacturer']} {e['model']}", "manufacturer": e["manufacturer"],
+            "aliases": e.get("aliases", []), "bed": _summary(e), "verification": e["verification"], "source": "database"}
+           for e in printer_db.load()]
+    out += [{"id": f"user:{e['id']}", "name": f"{e['manufacturer']} {e['model']}", "manufacturer": e["manufacturer"],
+             "aliases": [], "bed": _summary(e), "verification": "user_defined", "source": "user"}
+            for e in printer_db.load_user(_user_printers_path())]
+    root = printers.bambu_root()
+    if root:
+        out += [{**m, "manufacturer": "From your Bambu Studio", "aliases": [], "bed": "",
+                 "verification": "slicer_import_unverified", "source": "slicer_import"}
+                for m in printers.list_bambu_machines(root)]
+    out.append({"id": "custom", "name": "Custom printer…", "manufacturer": "", "aliases": [], "bed": "",
+                "verification": "user_defined", "source": "user"})
+    return out
+
+
+def printer_save_user(entry: dict) -> dict:
+    if not isinstance(entry, dict):
+        raise ValueError("entry must be an object")
+    path = _user_printers_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return printer_db.save_user(path, entry)
+
+
+def _number(value, name: str) -> float:
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number")
+    return float(value)
+
+
+def printer_get(printer: dict | None) -> dict | None:
+    if printer is None:
+        return None
+    if not isinstance(printer, dict) or not isinstance(printer.get("id"), str) or not printer["id"]:
+        raise ValueError("printer must be an object with an id")
+    pid = printer["id"]
+    margin = printer.get("margin_mm")
+    if margin is not None:
+        margin = _number(margin, "margin_mm")
+        if margin < 0:
+            raise ValueError("margin_mm must be non-negative")
+    if pid.startswith(("db:", "user:")):
+        kind, key = pid.split(":", 1)
+        pool = printer_db.load() if kind == "db" else printer_db.load_user(_user_printers_path())
+        entry = next((e for e in pool if e["id"] == key), None)
+        if entry is None:
+            raise KeyError(f"unknown printer {pid}")
+        return printer_db.to_profile(entry, margin)
+    if pid == "custom":
+        fields = ("x_mm", "y_mm", "z_mm", "nozzle_mm")
+        dimensions = [_number(printer.get(name), name) for name in fields]
+        if any(value <= 0 for value in dimensions):
+            raise ValueError("custom printer dimensions and nozzle diameter must be positive")
+        profile = printers.custom_profile(*dimensions)
+        profile["margin_provenance"] = "experimental_user_default"
+        return _with_margin(profile, margin)
+    if pid.startswith("bambu:"):
+        root = printers.bambu_root()
+        if root is None:
+            raise KeyError("Bambu Studio profiles not found on this computer")
+        try:
+            profile = printers.bambu_profile(root, pid.split(":", 1)[1])
+        except ValueError as error:
+            raise KeyError(f"Bambu Studio profile unavailable: {pid}") from error
+        return _with_margin(profile, margin)
+    raise KeyError(f"unknown printer {pid}")
+
+
+def _with_margin(profile: dict, margin: float | None) -> dict:
+    if margin is not None:
+        profile.update(margin_mm=margin, margin_provenance="user")
+    return profile
+
+
+def _preview(model: dict) -> dict:
+    prims = []
+    for p in from_model(model):
+        d = {"type": "sector" if isinstance(p, AnnularSector) else "box", **p.__dict__}
+        prims.append(d)
+    cl, rail = model["centerline"], model["rail"]
+    path = Line(cl["length_mm"]) if cl["kind"] == "straight" else Arc(cl["radius_mm"], cl["angle_rad"])
+    n = max(2, int(cl["length_mm"] // 2) + 2)
+    rails = []
+    for side, sgn in (("left", 1), ("right", -1)):
+        d = sgn * model["seats"]["rail_centre_offset_mm"]
+        pts = [[*offset_point(path.pose_at(cl["length_mm"] * i / (n - 1)), d), model["z"]["sleeper_top"]] for i in range(n)]
+        rails.append({"side": side, "points": pts, "head_width_mm": rail["head_width_mm"],
+                      "height_mm": rail["height_mm"], "preview_only": True})
+    return {"primitives": prims, "rails": rails}
+
+
+def track_generate(params: dict, printer: dict | None = None, overrides: list | None = None) -> dict:
+    if not isinstance(params, dict) or params.get("kind") not in ("straight", "curve"):
+        raise ValueError("params must specify kind as straight or curve")
+    for name in (*EXPERIMENTAL_KEYS, "length_mm", "radius_mm", "angle_deg"):
+        if params.get(name) is not None:
+            _number(params[name], name)
+    for group, required, optional in (
+        ("custom_scale", ("ratio", "model_gauge_mm"), ("prototype_gauge_mm",)),
+        ("custom_rail", ("height_mm", "head_width_mm", "foot_width_mm"), ()),
+    ):
+        custom = params.get(group)
+        if custom is None:
+            continue
+        if not isinstance(custom, dict):
+            raise ValueError(f"{group} must be an object")
+        for name in (*required, *optional):
+            if name in optional and custom.get(name) is None:
+                continue
+            if _number(custom.get(name), f"{group}.{name}") <= 0:
+                raise ValueError(f"{group}.{name} must be positive")
+    if overrides is not None and (not isinstance(overrides, list) or any(
+        not isinstance(override, dict) or
+        not isinstance(override.get("rule_id", ""), str) or
+        not isinstance(override.get("reason") or "", str)
+        for override in overrides
+    )):
+        raise ValueError("overrides must be an array of objects with string rule IDs and reasons")
+    job = uuid.uuid4().hex[:12]
+    reg = registry()
+    prof = printer_get(printer)
+    try:
+        model = generate(reg, params)
+    except GeometryInvalid as e:
+        f = [from_invalid(e)]
+        log_event(_log, "generate_invalid", job_id=job, rule=e.rule_id)
+        return {"model": None, "findings": f, "statuses": statuses(f, prof is not None), "fit": None,
+                "preview": None, "overrides_rejected": []}
+    fit = printers.fit(model["footprint"], model["printed_bbox"]["size"][2], prof) if prof else None
+    findings = evaluate(reg, model, {"nozzle_mm": prof["nozzle_mm"]} if prof else None, fit)
+    findings, rejected = apply_overrides(findings, overrides or [])
+    st = statuses(findings, prof is not None)
+    log_event(_log, "generate", job_id=job, param_hash=model["param_hash"], statuses=st)
+    return {"model": model, "findings": findings, "statuses": st, "fit": fit, "preview": _preview(model),
+            "overrides_rejected": rejected}
+
+
+def track_export(params: dict, formats: list[str], out_dir: str, printer: dict | None = None) -> dict:
+    exporters = {"stl": export_stl, "step": export_step}
+    if not isinstance(formats, list) or not formats or any(fmt not in ("stl", "step") for fmt in formats):
+        raise ValueError("formats must be a non-empty array of stl or step")
+    if len(formats) != len(set(formats)):
+        raise ValueError("formats must be unique")
+    res = track_generate(params, printer)
+    if res["model"] is None:
+        raise ValueError("geometry is invalid: " + res["findings"][0]["what"])
+    m = res["model"]
+    target = safe_out_dir(out_dir)
+    prims = from_model(m)
+    stem = f"rw_{m['scale']['id']}_{m['centerline']['kind']}_{m['param_hash'][:8]}"
+    exports = []
+    with TemporaryDirectory(dir=target) as staging:
+        for fmt in formats:
+            destination = target / f"{stem}.{fmt}"
+            temporary_path = Path(staging) / destination.name
+            report = exporters[fmt](prims, m["printed_bbox"], temporary_path)
+            if report["ok"]:
+                temporary_path.replace(destination)
+            report["path"] = str(destination)
+            exports.append(report)
+    return {"exports": exports, "statuses": res["statuses"], "param_hash": m["param_hash"]}

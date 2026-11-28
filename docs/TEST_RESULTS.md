@@ -59,3 +59,11 @@ Fit check: an HO 300 mm straight on a 256 x 256 custom bed (5 mm margin) fits at
 Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`. All 108 passed in 16.16 s, including 10 catalog tests.
 
 A direct core run loaded 23 sourced nominal volumes, found the A1 mini with `bambu mini`, and fit a generated HO 160 mm straight at 0° in the 170 × 170 mm usable area. The V400 yielded a 202.13 × 202.13 mm conservative usable square at a 5 mm margin. The run saved a 150 mm Z user copy of the A1 mini, refused a negative Z edit, reloaded the saved copy, and checked the shipped Z was still 180 mm.
+
+## 2026-11-28, Task 11 (shared service, CLI, and RPC)
+
+Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`. All 130 passed in 16.39 s, including 22 service and RPC tests.
+
+- `rw generate --scale nmra-ho --kind curve --radius 457.2 --angle 45 --printer custom:256x256x250` returned valid geometry, manufacturing `not_ready`, and operating `unverified`. No rotation fit within the 246 × 246 mm usable area.
+- `rw export --scale nmra-ho --kind straight --length 120 --out <project>/exports` created an STL and STEP. Trimesh and build123d reopened them at approximately 120 × 30 × 3.8 mm. The same command with an output directory outside `RW_PROJECT_ROOT` returned `forbidden` and created no directory.
+- `rw rpc` continued with the next valid request after malformed JSON. `rw rpc --http <port>` on loopback returned the same four scale records as stdio, answered the local browser preflight with 204, and refused an unapproved origin and host with 403.
