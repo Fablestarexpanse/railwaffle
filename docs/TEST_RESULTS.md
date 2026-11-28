@@ -79,3 +79,11 @@ Run from `core` with `.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider`.
 - `cargo test --locked --manifest-path src-tauri/Cargo.toml` from `apps/desktop`. All three relay tests passed, covering one-line exchange, rejection of carriage returns and newlines before writes, and EOF or an interrupted reply.
 - `npm run build` from `apps/desktop` compiled TypeScript and built the frontend with Vite.
 - `npm run tauri dev` opened the RailWaffle window with the 1440 × 900 configuration. A temporary smoke view displayed `Core 0.1.0 · railwaffle.rpc/1 · HO 100 mm · not_found` from the real Python core. Chromium at `http://localhost:1420` displayed the same values and issued the three requests via HTTP. Removed the temporary view after verification.
+
+## 2026-11-28, Task 14 (Track Workshop)
+
+- `npx tsc --noEmit` and `npm run build` passed. All four Vitest tests passed across three files.
+- Native Workshop run over Tauri IPC. The default 120 mm HO straight measured 19 sleepers. Changing sleeper spacing to 7 mm produced 17, and Reset restored 19. The Top and 3D camera controls switched correctly.
+- A 300 mm-radius HO curve produced `OPS-001`; adding a reason recorded the override. Searching for `a1 mini` and selecting the database printer displayed the 180 × 180 × 180 mm nominal volume. The curve fit the usable area. The [native screenshot](Milestones/M1-workshop.png) shows the curve and recommendation before override.
+- The curve's STL and STEP and all six calibration files reopened successfully. A 10 mm radius reported invalid geometry and disabled track export.
+- Chromium against the local Python HTTP server reported a 200 mm straight too large for a 100 × 100 mm printer. The misfit could not be overridden. A saved printer reappeared after reload. A 28.7 mm custom gauge triggered `GEO-005` with the starting sleepers, then generated successfully after the sleeper, base, and measured rail inputs were changed.

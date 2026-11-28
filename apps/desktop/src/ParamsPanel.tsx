@@ -1,0 +1,99 @@
+import { useState } from "react";
+import type { RailProfile, Scale } from "./types";
+
+type P = Record<string, unknown>;
+export const EXPERIMENTAL_TOOLTIP = "No verified standard supplies this value (RT-004)";
+const GEOMETRY: Record<string, [string, string][]> = {
+  straight: [["length_mm", "Length (mm)"]],
+  curve: [["radius_mm", "Radius (mm)"], ["angle_deg", "Angle (°, + left)"]],
+};
+const ADVANCED: [string, string, [string, string][]][] = [
+  ["sleepers", "Sleepers", [["sleeper_length_mm", "Sleeper length (mm)"], ["sleeper_width_mm", "Sleeper width (mm)"],
+    ["sleeper_thickness_mm", "Sleeper thickness (mm)"], ["sleeper_spacing_mm", "Sleeper spacing (mm)"]]],
+  ["seat", "Rail seat", [["seat_clearance_mm", "Seat clearance per side (mm)"], ["shoulder_height_mm", "Shoulder height (mm)"],
+    ["shoulder_width_mm", "Shoulder width (mm)"]]],
+  ["base", "Base", [["base_width_mm", "Base width (mm)"], ["base_thickness_mm", "Base thickness (mm)"]]],
+];
+
+function NumberField({ k, label, params, scale, setParams, copied = false }: {
+  k: string; label: string; params: P; scale?: Scale; setParams: (p: P) => void; copied?: boolean;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const isDefault = copied || (params[k] === undefined && scale?.experimental_defaults[k] !== undefined);
+  const value = (params[k] ?? scale?.experimental_defaults[k] ?? "") as number | string;
+  return (
+    <div className="field">
+      <label htmlFor={k}>{label}</label>
+      <input id={k} type="number" step="any" value={draft ?? value} onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setParams({ ...params, [k]: e.target.value === "" ? undefined : e.target.valueAsNumber });
+        }} />
+      {isDefault && <span className="badge exp" title={EXPERIMENTAL_TOOLTIP}>experimental</span>}
+      {params[k] !== undefined && scale?.experimental_defaults[k] !== undefined &&
+        <button className="link" title={`Restore the default for ${label}`} onClick={() => { const n = { ...params }; delete n[k]; setParams(n); }}>Reset</button>}
+    </div>
+  );
+}
+
+export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scales: Scale[]; rails: RailProfile[];
+  copiedDefaults: string[]; advanced: boolean; setAdvanced: (b: boolean) => void }) {
+  const { params, setParams, scales, rails, copiedDefaults, advanced, setAdvanced } = props;
+  const scale = scales.find((s) => s.id === params.scale_id);
+  const kind = (params.kind as string) ?? "straight";
+  const custom = params.scale_id === "custom";
+  const cs = (params.custom_scale ?? {}) as Record<string, unknown>;
+  const cr = (params.custom_rail ?? {}) as Record<string, unknown>;
+  const railId = (params.rail_profile_id as string) ?? (scale?.experimental_defaults.rail_profile as string) ?? "custom";
+  return (
+    <aside className="panel right">
+      <h2>Geometry</h2>
+      {GEOMETRY[kind].map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} />)}
+      {custom && (
+        <fieldset>
+          <legend>Custom scale</legend>
+          {(["label", "ratio", "model_gauge_mm"] as const).map((k) => (
+            <div className="field" key={k}>
+              <label htmlFor={`cs_${k}`}>{{ label: "Name", ratio: "Ratio 1:", model_gauge_mm: "Model gauge (mm)" }[k]}</label>
+              <input id={`cs_${k}`} type={k === "label" ? "text" : "number"} step="any" value={(cs[k] as string) ?? ""}
+                onChange={(e) => setParams({ ...params, custom_scale: { ...cs, [k]: k === "label" ? e.target.value : e.target.value === "" ? undefined : e.target.valueAsNumber } })} />
+            </div>))}
+        </fieldset>)}
+      <h2>Rail</h2>
+      <div className="field">
+        <label htmlFor="rail_profile_id">Rail profile</label>
+        <select id="rail_profile_id" value={railId}
+          onChange={(e) => {
+            const next = { ...params, rail_profile_id: e.target.value };
+            if (e.target.value !== "custom") delete (next as P).custom_rail;
+            setParams(next);
+          }}>
+          {rails.map((r) => <option key={r.id} value={r.id}>NMRA RP-15.1 Code {r.code}</option>)}
+          <option value="custom">Measured rail</option>
+        </select>
+        {(copiedDefaults.includes("rail_profile_id") || (!params.rail_profile_id && scale?.experimental_defaults.rail_profile)) &&
+          <span className="badge exp" title={EXPERIMENTAL_TOOLTIP}>experimental</span>}
+      </div>
+      {railId === "custom" && (["height_mm", "head_width_mm", "foot_width_mm"] as const).map((k) => (
+        <div className="field" key={k}>
+          <label htmlFor={`cr_${k}`}>{{ height_mm: "Rail height (mm)", head_width_mm: "Head width (mm)", foot_width_mm: "Foot width (mm)" }[k]}</label>
+          <input id={`cr_${k}`} type="number" step="any" value={(cr[k] as number) ?? ""}
+            onChange={(e) => setParams({ ...params, custom_rail: { ...cr, [k]: e.target.value === "" ? undefined : e.target.valueAsNumber } })} />
+        </div>))}
+      <h2>Manufacturing</h2>
+      <div className="field">
+        <label htmlFor="manufacturing_mode">Manufacturing mode</label>
+        <select id="manufacturing_mode" value="hybrid_metal_rail" onChange={() => undefined}>
+          <option value="hybrid_metal_rail">Hybrid: printed base, your metal rail</option>
+          <option value="fully_printed" disabled title="Not available in this release">Fully printed (not available in this release)</option>
+          <option value="conventional" disabled title="Not available in this release">Conventional track integration (not available in this release)</option>
+        </select>
+      </div>
+      <label className="toggle"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced</label>
+      {advanced && ADVANCED.map(([id, title, fields]) => (
+        <fieldset key={id}><legend>{title}</legend>
+          {fields.map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} copied={copiedDefaults.includes(k)} />)}
+        </fieldset>))}
+    </aside>
+  );
+}

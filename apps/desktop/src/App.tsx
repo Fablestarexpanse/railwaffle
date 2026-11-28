@@ -1,9 +1,141 @@
+import { useEffect, useState } from "react";
 import "./App.css";
+import { ExportPanel } from "./ExportPanel";
+import { ParamsPanel } from "./ParamsPanel";
+import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
+import { rpc } from "./rpc";
+import { StatusBar } from "./StatusBar";
+import type { Finding, Meta, PrinterRef, PrinterSummary, RailProfile, Scale } from "./types";
+import { useGenerate } from "./useGenerate";
+import { Viewport, type View } from "./Viewport";
+
+const INITIAL_PARAMS = { scale_id: "nmra-ho", kind: "straight", length_mm: 120 };
+const VIEWS: Record<View, string> = { "3d": "3D", top: "Top", side: "Side" };
+
+type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
+type Dialog = "track" | "calibration";
 
 export default function App() {
-  return (
-    <main>
-      <h1>RailWaffle</h1>
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [generationAttempt, setGenerationAttempt] = useState(0);
+  const [params, setParams] = useState<Record<string, unknown>>(INITIAL_PARAMS);
+  const [copiedDefaults, setCopiedDefaults] = useState<string[]>([]);
+  const [printerId, setPrinterId] = useState("");
+  const [custom, setCustom] = useState<CustomPrinter>({ x_mm: 256, y_mm: 256, z_mm: 250, nozzle_mm: 0.4, margin_mm: 5 });
+  const [overrides, setOverrides] = useState<object[]>([]);
+  const [advanced, setAdvanced] = useState(false);
+  const [view, setView] = useState<View>("3d");
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    Promise.all([rpc<Meta>("meta.version"), rpc<Scale[]>("scale.list"), rpc<RailProfile[]>("rail_profile.list"),
+      rpc<PrinterSummary[]>("printer.list")])
+      .then(([meta, scales, rails, printers]) => { if (current) setCatalog({ meta, scales, rails, printers }); })
+      .catch((error: unknown) => { if (current) setLoadError(error instanceof Error ? error.message : String(error)); });
+    return () => { current = false; };
+  }, [loadAttempt]);
+
+  const printer: PrinterRef | null = printerId === "" ? null : printerId === "custom" ? { id: "custom", ...custom } : { id: printerId };
+  const state = useGenerate(params, printer, overrides, catalog !== null, generationAttempt);
+  const scale = catalog?.scales.find((entry) => entry.id === params.scale_id);
+
+  function editParams(next: Record<string, unknown>) {
+    setParams(next);
+    setCopiedDefaults((defaults) => defaults.filter((key) => Object.is(params[key], next[key])));
+    setOverrides([]);
+  }
+
+  function chooseScale(id: string) {
+    if (id === "custom" && scale) {
+      const { rail_profile, ...defaults } = scale.experimental_defaults;
+      const source = { ...defaults, rail_profile_id: rail_profile };
+      setCopiedDefaults(Object.keys(source).filter((key) => params[key] === undefined));
+      setParams({
+        ...Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)),
+        ...Object.fromEntries(Object.entries(source).filter(([key]) => params[key] === undefined)),
+        scale_id: id,
+        custom_scale: { label: "My scale", ratio: scale.ratio, model_gauge_mm: scale.model_gauge_mm },
+      });
+    } else {
+      setParams({ ...Object.fromEntries(Object.entries(params).filter(([key]) => key !== "custom_scale" && !copiedDefaults.includes(key))), scale_id: id });
+      setCopiedDefaults([]);
+    }
+    setOverrides([]);
+  }
+
+  function chooseGenerator(kind: "straight" | "curve") {
+    if (params.kind === kind) return;
+    editParams(kind === "straight"
+      ? { ...params, kind, length_mm: params.length_mm ?? 120 }
+      : { ...params, kind, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
+  }
+
+  async function printerSaved(id: string) {
+    const printers = await rpc<PrinterSummary[]>("printer.list");
+    setCatalog((current) => current && { ...current, printers });
+    setPrinterId(id);
+  }
+
+  function recordOverride(rule_id: string, reason: string, requested: Finding["value"]) {
+    setOverrides((current) => [...current, { rule_id, reason, requested, component: params.kind, scope: "this design" }]);
+  }
+
+  if (!catalog) return (
+    <main className="startup">
+      <h1>Track Workshop</h1>
+      {loadError ? <>
+        <p role="alert">RailWaffle could not reach the geometry core. {loadError}</p>
+        <button onClick={() => { setLoadError(null); setLoadAttempt((attempt) => attempt + 1); }}>Retry</button>
+      </> : <p role="status">Connecting to the geometry core…</p>}
     </main>
+  );
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="identity"><span className="rail-mark" aria-hidden="true" /><span className="brand">RailWaffle</span></div>
+        <h1>Track Workshop</h1>
+        <div className="top-controls">
+          <label htmlFor="scale">Scale</label>
+          <select id="scale" value={params.scale_id as string} onChange={(event) => chooseScale(event.target.value)}>
+            {catalog.scales.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+            <option value="custom">Custom scale and gauge…</option>
+          </select>
+          <button className="primary" disabled={state.busy || !state.result?.model} onClick={() => setDialog("track")}>Export…</button>
+        </div>
+      </header>
+      <aside className="panel left">
+        <nav aria-label="Track generators">
+          <h2>Track generators</h2>
+          <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
+          <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
+          <h2>Test prints</h2>
+          <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
+        </nav>
+        <section className="printer-section" aria-labelledby="printer-heading">
+          <h2 id="printer-heading">Print setup</h2>
+          <PrinterPicker printers={catalog.printers} printerId={printerId} setPrinterId={setPrinterId}
+            custom={custom} setCustom={setCustom} onSaved={printerSaved} />
+        </section>
+        <p className="engine">Core {catalog.meta.version} · mm</p>
+      </aside>
+      <main className="center" aria-label="Track preview">
+        <div className="viewport-toolbar">
+          <h2>Preview</h2>
+          <div className="views" role="group" aria-label="Camera view">
+            {(Object.keys(VIEWS) as View[]).map((key) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEWS[key]}</button>)}
+          </div>
+        </div>
+        <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />
+        {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />Metal rails · preview only</div>}
+      </main>
+      <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
+        copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />
+      <StatusBar state={state} onOverride={recordOverride} onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
+      {dialog && <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
+    </div>
   );
 }
