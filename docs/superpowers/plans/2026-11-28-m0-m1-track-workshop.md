@@ -1109,11 +1109,11 @@ Reference values were recomputed independently for this plan (spec §4). They ag
 |---|---|---|
 | R315, 45° length | 315·π/4 | 247.4004 |
 | chord | 2·315·sin 22.5° | 241.0906 |
-| tangent length | 315·tan 22.5° | 130.4783 |
-| sagitta of a 248 chord at R315 | 315 − √(315² − 124²) | 25.4336 |
+| tangent length | 315·tan 22.5° | 130.4773 |
+| sagitta of a 248 chord at R315 | 315 − √(315² − 124²) | 25.4331 |
 | HO R457.2, 90°: centreline | 457.2·π/2 | 718.1680 |
-| inner gauge line (d = 8.25) | 448.95·π/2 | 705.2091 |
-| outer gauge line | 465.45·π/2 | 731.1269 |
+| inner gauge line (d = 8.25) | 448.95·π/2 | 705.2090 |
+| outer gauge line | 465.45·π/2 | 731.1272 |
 | outer − inner | 16.5·π/2 | 25.9181 |
 
 The research table rounds 705.21 to "705.22" and 731.13 to "731.14". Tests use the recomputed values at 1e-3 and assert the report's figures only to ±0.02 mm. Note the discrepancy in `KNOWN_ISSUES.md`.
@@ -1122,8 +1122,8 @@ The research table rounds 705.21 to "705.22" and 731.13 to "731.14". Tests use t
 
 ```json
 [
-  {"id": "kato-r315-45", "radius": 315, "angle_deg": 45, "length": 247.4004, "chord": 241.0906, "tangent_length": 130.4783, "report": {"length": 247.40, "chord": 241.09, "tangent_length": 130.48}},
-  {"id": "ho-457.2-90", "radius": 457.2, "angle_deg": 90, "gauge": 16.5, "length": 718.1680, "inner": 705.2091, "outer": 731.1269, "diff": 25.9181, "report": {"length": 718.18, "inner": 705.22, "outer": 731.14, "diff": 25.92}}
+  {"id": "kato-r315-45", "radius": 315, "angle_deg": 45, "length": 247.4004, "chord": 241.0906, "tangent_length": 130.4773, "report": {"length": 247.40, "chord": 241.09, "tangent_length": 130.48}},
+  {"id": "ho-457.2-90", "radius": 457.2, "angle_deg": 90, "gauge": 16.5, "length": 718.1680, "inner": 705.2090, "outer": 731.1272, "diff": 25.9181, "report": {"length": 718.18, "inner": 705.22, "outer": 731.14, "diff": 25.92}}
 ]
 ```
 
@@ -1153,7 +1153,7 @@ def test_kato_r315_45():
 
 def test_sagitta_and_caliper_radius_round_trip():
     s = sagitta_from_chord(315, 248)
-    assert s == pytest.approx(25.4336, abs=1e-3)
+    assert s == pytest.approx(25.4331, abs=1e-3)
     assert radius_from_chord_sagitta(248, s) == pytest.approx(315, abs=1e-9)
 
 
@@ -1358,8 +1358,8 @@ def test_straight_ho_100(reg):
 
 def test_curve_ho_457_90_left(reg):
     m = generate(reg, {"scale_id": "nmra-ho", "kind": "curve", "radius_mm": 457.2, "angle_deg": 90})
-    assert m["rails"]["inner_gauge_line_mm"] == pytest.approx(705.2091, abs=1e-3)
-    assert m["rails"]["outer_gauge_line_mm"] == pytest.approx(731.1269, abs=1e-3)
+    assert m["rails"]["inner_gauge_line_mm"] == pytest.approx(705.2090, abs=1e-3)
+    assert m["rails"]["outer_gauge_line_mm"] == pytest.approx(731.1272, abs=1e-3)
     e1 = m["endpoints"][1]
     assert e1["position"][:2] == pytest.approx([457.2, 457.2], abs=1e-6)
     assert e1["tangent"] == pytest.approx([0, 1, 0], abs=1e-9)

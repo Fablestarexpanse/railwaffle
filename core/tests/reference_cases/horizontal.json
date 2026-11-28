@@ -1,4 +1,4 @@
 [
   {"id": "kato-r315-45", "radius": 315, "angle_deg": 45, "length": 247.4004, "chord": 241.0906, "tangent_length": 130.4773, "report": {"length": 247.40, "chord": 241.09, "tangent_length": 130.48}},
-  {"id": "ho-457.2-90", "radius": 457.2, "angle_deg": 90, "gauge": 16.5, "length": 718.1680, "inner": 705.2091, "outer": 731.1269, "diff": 25.9181, "report": {"length": 718.18, "inner": 705.22, "outer": 731.14, "diff": 25.92}}
+  {"id": "ho-457.2-90", "radius": 457.2, "angle_deg": 90, "gauge": 16.5, "length": 718.1680, "inner": 705.2090, "outer": 731.1272, "diff": 25.9181, "report": {"length": 718.18, "inner": 705.22, "outer": 731.14, "diff": 25.92}}
 ]
