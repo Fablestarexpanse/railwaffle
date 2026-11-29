@@ -637,6 +637,8 @@ Cosmetic details should not change functional dimensions or interfere with rolli
 Automatically identify details below the calibrated printer capability.
 
 ## 12. Manufacturing modes
+
+Track parts must print flat on the build plate in their intended orientation, without overhangs or bridges that leave material unsupported. This applies to the track base, sleepers, rail seats, and every connector feature. Verify the finished geometry in its intended orientation with slicer supports disabled. Bed fit and successful file export alone do not establish support-free printability.
 Support three primary manufacturing modes.
 
 ### Fully printed

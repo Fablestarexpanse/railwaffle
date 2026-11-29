@@ -1,4 +1,4 @@
-NEXT: M3 Task 24. Build repeat-print orders and batch export from saved geometry. [M3 implementation plan](superpowers/plans/2026-11-28-m3-asset-catalog.md)
+NEXT: M3 Task 24. Build repeat-print orders and batch export from saved geometry, with flat, support-free track printing as a requirement. [M3 implementation plan](superpowers/plans/2026-11-28-m3-asset-catalog.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
