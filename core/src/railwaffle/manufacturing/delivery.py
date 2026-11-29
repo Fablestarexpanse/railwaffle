@@ -13,7 +13,7 @@ from railwaffle.cad.primitives import primitive_payload
 from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid, needs_flat_check
 from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
 from railwaffle.manufacturing.connectors import (
-    ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
+    DEFAULT_JOINER_CLEARANCE_MM, ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
     finite_number, validate_connector,
 )
 from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
@@ -49,6 +49,8 @@ def _millimetres(value):
 
 def _connector(raw: dict) -> ConnectorSpec:
     fields = _object(raw, "connector")
+    if fields.get("style") == "top_slot":
+        fields.setdefault("clearance_mm", DEFAULT_JOINER_CLEARANCE_MM)
     if fields.get("provenance") is not None:
         provenance = _object(fields["provenance"], "connector provenance")
         if provenance.get("nozzle_mm") is not None:

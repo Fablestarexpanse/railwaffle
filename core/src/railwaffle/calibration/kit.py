@@ -91,7 +91,7 @@ def build_kit(reg, raw: dict) -> dict:
                     if key not in {"kind", "length_mm", "radius_mm", "angle_deg", "seat_calibration",
                                    "tie_plates", "fastener_style", "detail_width_mm", "mounting_holes",
                                    "mounting_hole_mm", "mounting_pair_interval_ties", "mounting_pair_count",
-                                   "end_joiner", "joiner_clearance_mm",
+                                   "end_joiner", "joiner_clearance_mm", "joiner_style",
                                    "tie_style", "irregular_ties", "skew_ties", "tie_seed"}
                     and (key != "manufacturing_mode" or value != "fully_printed")}
     model = generate(reg, {**track_params, "kind": "straight", "length_mm": len(DELTAS) * PITCH})

@@ -65,7 +65,7 @@ def test_slotted_package_keeps_the_flat_support_check(tmp_path, monkeypatch):
                "printer": {"id": "db:bambu-lab-a1-mini"},
                "options": {"mode": "manual", "cut_stations_mm": [150],
                            "connector": {"style": "top_slot", "tongue_width_mm": 5, "tongue_length_mm": 1,
-                                         "height_mm": 0.9, "clearance_mm": 0.2,
+                                         "height_mm": 0.9, "clearance_mm": 0.4,
                                          "provenance": {"kind": "user_experimental"}}}}
     plan = result("manufacturing.plan", **request)
     assert plan["plan_id"], plan["findings"]

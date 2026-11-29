@@ -185,13 +185,23 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
             <option value="tongue">Tongue B only</option>
           </select>
         </div>}
-        {kind === "straight" && typeof params.end_joiner === "string" && params.end_joiner !== "none" &&
+        {kind === "straight" && typeof params.end_joiner === "string" && params.end_joiner !== "none" && <>
+          <div className="field">
+            <label htmlFor="joiner_style">Joiner style</label>
+            <select id="joiner_style" value={(params.joiner_style as string | undefined) ?? "straight"}
+              onChange={(event) => setParams({ ...params, joiner_style: event.target.value })}>
+              <option value="straight">Straight tongue</option>
+              <option value="dovetail">Drop-in dovetail</option>
+            </select>
+            {params.joiner_style === "dovetail" && <span>Lower the tab into the socket. Lift to release.</span>}
+          </div>
           <div className="field">
             <label htmlFor="joiner_clearance_mm">Joiner clearance (mm)</label>
-            <input id="joiner_clearance_mm" type="number" step="any" placeholder="0.20"
+            <input id="joiner_clearance_mm" type="number" min={0.3} step="any" placeholder="0.40"
               value={(params.joiner_clearance_mm as number | undefined) ?? ""}
               onChange={(event) => setParams({ ...params, joiner_clearance_mm: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
-          </div>}
+          </div>
+        </>}
         <label className="toggle"><input type="checkbox" checked={params.mounting_holes === true}
           onChange={(event) => setParams({ ...params, mounting_holes: event.target.checked })}/> Mounting holes</label>
         {params.mounting_holes === true && <>

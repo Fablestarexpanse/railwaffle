@@ -6,13 +6,19 @@ RailWaffle is a local-first, procedural model-railroad track engineering and 3D-
 
 RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice or control printers.
 
+![RailWaffle Workshop showing a fully printed straight with dovetail ends and paired mounting holes](docs/Workshop.png)
+
+On Windows, clone or download the repository and run `startup.bat`. Run `upgrade.bat` to update a Git clone. [Download and setup instructions](docs/INSTALL_WINDOWS.md)
+
 ## Status
 
-Milestones 0 through 4 are complete. The desktop Workshop generates and verifies track, plans cuts and print plates, exports repeat orders, and receives edited STEP as new catalog revisions. The optional SolidCraft integration supports local MCP file transfer. Physical measurements are pending. [Track Workshop](apps/desktop/README.md) · [Manufacturing acceptance](docs/Milestones/M2.md) · [Catalog and repeat-print acceptance](docs/Milestones/M3.md) · [SolidCraft and MCP acceptance](docs/Milestones/M4.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+The Workshop generates straights, circular curves, and whole transition curves. Drag the free endpoint to resize the default preview or use the dimension fields. Track options include integral rails on whole straights, timber and concrete tie presets, seeded irregular sleepers, optional details, paired mounting holes, and drop-in dovetail joiners. [Track Workshop guide](apps/desktop/README.md)
 
-## Planned architecture
+Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. M6 planar transition generation and endpoint alignment are in place. Multi-piece layout editing is next. [Current status](docs/CURRENT_STATUS.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 
-A Python core (`railwaffle`) holds every engineering rule, geometry calculation, generator, validator and exporter. Geometry uses build123d (OpenCASCADE) for B-rep and STEP, and Manifold for print meshes. A Tauri 2 + React desktop app renders what the core returns and computes no engineering values itself. The same core is driven from the command line as `rw`.
+## Architecture
+
+The Python core owns generation, validation, manufacturing plans, and exports. The Tauri and React Workshop uses the same core as the `rw` CLI. build123d and OpenCASCADE provide STEP and detailed solids. Manifold supplies hybrid straight and circular print meshes. The optional SolidCraft adapter verifies STEP and supports local MCP exchange. [SolidCraft and MCP acceptance](docs/Milestones/M4.md)
 
 ## Documentation
 

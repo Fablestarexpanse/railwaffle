@@ -245,3 +245,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 283 core tests and 18 real-core Playwright scenarios passed. The browser set spacing to four ties, saw a refusal for 99 pairs, changed the count to two, and exported the part. The desktop production build and four Vitest cases passed.
 - The installed CLI exported a 120 mm HO straight with three pin pairs, every four ties. STL sections at two heights measured six 1.20 mm bores at stations 34, 60, and 86 mm. Both holes at each station cleared the sleepers and rails.
 - Both exports passed the flat-support check, and SolidCraft reopened the STEP as one closed body. Bambu Studio sliced the STL with supports disabled and generated no bridge, overhang-wall, or support toolpaths. The slicer also labeled some paths `Floating vertical shell`. The part, top-view render and slice are under `out/paired-holes-s5htpwp3.rii/`.
+
+## 2026-11-29, drop-in dovetail
+
+- All 288 core tests, 18 real-core Playwright scenarios, four Vitest cases and the desktop production build passed. Coverage includes refusing new straight, dovetail and cut joints below 0.30 mm.
+- The CLI exported a flat, single-body 120 mm fully printed HO straight with dovetail ends. STL sections measured 0.400 mm normal to the dovetail flanks and 0.400 mm at the socket back. Two STEP copies had zero volume overlap when seated, midway through insertion or lifted 1.3 mm. A 2 mm straight pull at bed level produced 1.549 mm³ of interference.
+- Bambu Studio sliced the STL with supports disabled and generated 706,725 G-code bytes, with no bridge, overhang-wall or support toolpaths. The slicer labeled some paths `Floating vertical shell`. The verified exports and slice are under `out/dovetail-release-jjmza25b.ui4/`. Printed fit and repeated assembly are pending.

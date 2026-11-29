@@ -35,7 +35,10 @@ export function dragTrackEnd(point: Point2, model: TrackModel, params: Params): 
   const restricted = params.manufacturing_mode === "fully_printed" ||
     (typeof params.end_joiner === "string" && params.end_joiner !== "none");
   if (line.kind === "straight" && (restricted || Math.abs(y) < model.gauge_mm / 3)) {
-    return { ...params, length_mm: round(Math.max(sleeperWidth + (restricted ? 8 : 1), x)) };
+    const socket = params.end_joiner === "both" || params.end_joiner === "socket";
+    const joinerLength = params.joiner_style === "dovetail" ? 4 : 3;
+    const endReserve = socket ? 2 * (joinerLength + Number(params.joiner_clearance_mm ?? 0.4) + 0.25) : 0;
+    return { ...params, length_mm: round(Math.max(sleeperWidth + Math.max(1, endReserve + 0.1), x)) };
   }
   const lateral = Math.abs(y) > 0.001 ? y : (Math.sign(line.angle_rad) || 1) * 0.001;
   const sweep = 2 * Math.atan2(lateral, x);

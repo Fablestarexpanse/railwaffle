@@ -8,6 +8,9 @@ from railwaffle.cad.build import ARC_CHORD_TOL_MM
 from railwaffle.cad.print_bounds import convex_hull
 from railwaffle.geometry.path import Arc, Line, offset_point, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
+from railwaffle.manufacturing.connectors import (
+    DEFAULT_JOINER_CLEARANCE_MM, MIN_JOINER_CLEARANCE_MM, dovetail_socket_offset,
+)
 
 MODEL_SCHEMA = "railwaffle/track_model.v1"
 INNER_RADIUS_MARGIN_MM = 1.0  # D-12: software sanity margin, not an engineering datum
@@ -160,17 +163,31 @@ def _joiner(params: dict) -> dict | None:
     if mode == "none":
         params.pop("end_joiner", None)
         params.pop("joiner_clearance_mm", None)
+        params.pop("joiner_style", None)
         return None
     if params["kind"] != "straight":
         raise ValueError("whole-part end joiners are currently available for straight track")
-    clearance = params.get("joiner_clearance_mm", 0.2)
-    if type(clearance) not in (int, float) or not math.isfinite(clearance) or not 0 < clearance <= 1:
-        raise ValueError("joiner_clearance_mm must be positive and at most 1 mm")
-    if params["base_width_mm"] < 5 + 2 * clearance + 0.5:
+    style = params.get("joiner_style", "straight")
+    if style not in ("straight", "dovetail"):
+        raise ValueError("joiner_style must be straight or dovetail")
+    if style == "straight":
+        params.pop("joiner_style", None)
+    clearance = params.setdefault("joiner_clearance_mm", DEFAULT_JOINER_CLEARANCE_MM)
+    if type(clearance) not in (int, float) or not math.isfinite(clearance) or not MIN_JOINER_CLEARANCE_MM <= clearance <= 1:
+        raise ValueError("joiner_clearance_mm must be between 0.30 and 1 mm")
+    width, length = (6, 4) if style == "dovetail" else (5, 3)
+    socket_width = width + 2 * clearance
+    if style == "dovetail":
+        slope, offset = dovetail_socket_offset(width, 3, length, clearance)
+        socket_width = width + 2 * (offset + slope * clearance)
+    if params["base_width_mm"] < socket_width + 0.5:
         raise GeometryInvalid("GEO-010", "The base is too narrow for the end joiner.",
                               "The open slot needs solid walls on both sides.", "Widen the base or turn off the joiner.")
-    return {"mode": mode, "tongue_width_mm": 5, "tongue_length_mm": 3,
-            "height_mm": params["base_thickness_mm"], "clearance_mm": clearance}
+    joiner = {"mode": mode, "tongue_width_mm": width, "tongue_length_mm": length,
+              "height_mm": params["base_thickness_mm"], "clearance_mm": clearance}
+    if style == "dovetail":
+        joiner.update(style=style, neck_width_mm=3)
+    return joiner
 
 
 def _planar_distance(point: tuple, pose, half_width: float, half_length: float) -> float:
@@ -360,7 +377,8 @@ def generate(reg, raw: dict) -> dict:
     elif p["kind"] == "straight":
         pts += [(x, y) for x in (0.0, L) for y in (-bw / 2, bw / 2)]
         if joiner and joiner["mode"] in ("both", "tongue"):
-            pts.extend((L + joiner["tongue_length_mm"], y) for y in (-2.5, 2.5))
+            half_tongue = joiner["tongue_width_mm"] / 2
+            pts.extend((L + joiner["tongue_length_mm"], y) for y in (-half_tongue, half_tongue))
             footprint = convex_hull(pts)
             xs, ys = zip(*footprint)
     else:

@@ -20,7 +20,7 @@ def _model(registry, length=300):
     return generate(registry, {"scale_id": "nmra-ho", "kind": "straight", "length_mm": length})
 
 
-def _spec(clearance=0.2):
+def _spec(clearance=0.4):
     return ConnectorSpec("top_slot", 5, 1, 0.9, clearance, ConnectorProvenance("user_experimental"))
 
 
@@ -71,8 +71,8 @@ def test_connected_parts_reopen_and_assemble_with_clearance(registry, tmp_path):
     inter = lsolid & (Pos(150, 0, 0) * rsolid)
     assert inter is None or sum(solid.volume for solid in inter.solids()) == pytest.approx(0, abs=1e-7)
     slot, = right.geometry.slots
-    assert slot.width == pytest.approx(5.4)
-    assert slot.x + slot.length / 2 == pytest.approx(1.2)
+    assert slot.width == pytest.approx(5.8)
+    assert slot.x + slot.length / 2 == pytest.approx(1.4)
     assert result == plan_segmentation(model, _bed(), options)
     revised = plan_segmentation(model, _bed(), replace(options, connector=_spec(0.3)))
     assert [p.id for p in revised.candidates[0].parts] != [left.id, right.id]
@@ -96,6 +96,7 @@ def test_manual_station_violates_protected_interval(registry):
     (_bed(z=2), SegmentationOptions(), "no_solution"),
     (_bed(), SegmentationOptions(protected_intervals_mm=((0, 300),)), "no_solution"),
     (_bed(), SegmentationOptions(connector=ConnectorSpec("top_slot", 5, 1, 0.9, float("nan"))), "invalid_options"),
+    (_bed(), SegmentationOptions(connector=_spec(0.29)), "invalid_options"),
 ])
 def test_no_solution_reports_alternatives(registry, bed, options, code):
     result = plan_segmentation(_model(registry), bed, options)

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from railwaffle.cad.build import to_build123d
-from railwaffle.cad.primitives import AnnularSector, Bore, Box
+from railwaffle.cad.primitives import AnnularSector, Bore, Box, PolygonPrism
 from railwaffle.cad.print_bounds import Bounds, Primitive, rotated_bounds
 from railwaffle.manufacturing.bed import Bed, Placement
 from railwaffle.manufacturing.segments import Endpoint, Segment, slice_track
@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
 _OVERRUN_MM = 0.01
 _EPSILON_MM = 1e-6
+MIN_JOINER_CLEARANCE_MM = 0.30
+DEFAULT_JOINER_CLEARANCE_MM = 0.40
 
 
 @dataclass(frozen=True)
@@ -41,13 +43,13 @@ class ConnectorSpec:
 class EndConnector:
     endpoint_id: str
     role: str
-    geometry: Box
+    geometry: Box | PolygonPrism
 
 
 @dataclass(frozen=True)
 class PrintableGeometry:
     positives: tuple[Primitive, ...]
-    slots: tuple[Box | Bore, ...]
+    slots: tuple[Box | Bore | PolygonPrism, ...]
     expected_bounds: Bounds
     requires_flat: bool = False
 
@@ -55,8 +57,8 @@ class PrintableGeometry:
         part = to_build123d(self.positives)
         if len(part.solids()) != 1 or not part.is_valid or part.volume <= 0:
             raise ValueError("connector did not fuse to one valid solid")
-        for box in self.slots:
-            cut = part - to_build123d([box])
+        for cutter in self.slots:
+            cut = part - to_build123d([cutter])
             if cut is None or len(cut.solids()) != 1 or not cut.is_valid or not 0 < cut.volume < part.volume:
                 raise ValueError("cut must remove material without detaching or invalidating the base")
             part = cut
@@ -81,8 +83,10 @@ def _dimensions(spec: ConnectorSpec) -> tuple[float, float, float, float]:
     if not all(finite_number(value) for value in values):
         raise ValueError("connector width, length, height, and clearance must be finite numbers")
     width, length, height, clearance = (float(value) for value in values)
-    if min(width, length, height) <= 0 or clearance < 0:
-        raise ValueError("connector dimensions must be positive and clearance must be non-negative")
+    if min(width, length, height) <= 0:
+        raise ValueError("connector dimensions must be positive")
+    if clearance < MIN_JOINER_CLEARANCE_MM:
+        raise ValueError("connector clearance must be at least 0.30 mm per side and at the back")
     return width, length, height, clearance
 
 
@@ -169,12 +173,53 @@ def fastened_track(model: dict) -> SegmentGeometry:
     joiner = model.get("end_joiner")
     if joiner is None:
         part = apply_connectors(segment, ConnectorSpec(), (False, False))
+    elif joiner.get("style") == "dovetail":
+        return _dovetail(segment, joiner)
     else:
         spec = ConnectorSpec("top_slot", joiner["tongue_width_mm"], joiner["tongue_length_mm"],
                              joiner["height_mm"], joiner["clearance_mm"], ConnectorProvenance("user_experimental"))
         mode = joiner["mode"]
         part = apply_connectors(segment, spec, (mode in ("both", "socket"), mode in ("both", "tongue")))
     return replace(part, geometry=replace(part.geometry, requires_flat=True))
+
+
+def _symmetric_outline(stations: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
+    return tuple((x, -width) for x, width in stations) + tuple(reversed(stations))
+
+
+def dovetail_socket_offset(width: float, neck: float, length: float, clearance: float) -> tuple[float, float]:
+    """Convert perpendicular flank clearance to a transverse XY offset."""
+    slope = (width - neck) / (2 * length)
+    return slope, clearance * math.hypot(1, slope)
+
+
+def _dovetail(segment: Segment, joiner: dict) -> SegmentGeometry:
+    length = joiner["tongue_length_mm"]
+    height = joiner["height_mm"]
+    tip = joiner["tongue_width_mm"] / 2
+    neck = joiner["neck_width_mm"] / 2
+    clearance = joiner["clearance_mm"]
+    positives = segment.primitives
+    slots = segment.holes
+    ends = []
+    first, last = segment.endpoints
+    if joiner["mode"] in ("both", "socket"):
+        # Open through the base so the tab can drop in vertically and both
+        # parts print with their profile walls vertical.
+        slope, offset = dovetail_socket_offset(2 * tip, 2 * neck, length, clearance)
+        outline = _symmetric_outline(((-_OVERRUN_MM, neck + offset - slope * _OVERRUN_MM),
+                                      (length + clearance, tip + offset + slope * clearance)))
+        socket = PolygonPrism(outline, -_OVERRUN_MM, height + 2 * _OVERRUN_MM, "slot")
+        slots = (*slots, socket)
+        ends.append(EndConnector(first.id, "slot", socket))
+    if joiner["mode"] in ("both", "tongue"):
+        x = last.position[0]
+        outline = _symmetric_outline(((x - min(1, x / 2), neck), (x, neck), (x + length, tip)))
+        tongue = PolygonPrism(outline, 0.0, height, "tongue")
+        positives = (*positives, tongue)
+        ends.append(EndConnector(last.id, "tongue", tongue))
+    return SegmentGeometry(segment.id, segment, PrintableGeometry(positives, slots, rotated_bounds(positives, 0), True),
+                           tuple(ends))
 
 
 def build_connector_coupon(spec: ConnectorSpec) -> dict[str, PrintableGeometry]:

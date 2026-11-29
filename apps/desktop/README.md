@@ -24,6 +24,8 @@ The timber preset uses the 8 ft 6 in, 7 × 9 in example. The concrete preset use
 
 Under **Fastening**, select **Socket A and tongue B** on straight pieces to repeat the same part. The tongue drops into the open socket on the next part. Each single-ended option leaves a plain end for a terminal piece. The joiner aligns and supports the pieces for gluing or baseboard mounting. Fit-test a short print before committing to a layout.
 
+Choose **Drop-in dovetail** under **Joiner style** for a flared tab that resists pulling the pieces straight apart. Use the same style and clearance on both pieces. Lower the tab vertically into the socket and lift it to release. The baseboard, track pins, or glue can hold the pieces down when a permanent installation is desired. **Joiner clearance** defaults to 0.40 mm on each side and at the back. New joints and cut connectors require at least 0.30 mm. Check a short print before choosing between 0.30 and 0.50 mm for your filament and printer.
+
 Turn on **Mounting holes** to bore two side-by-side holes through the base at each selected gap. Set **Ties between pairs** to control spacing, and either enter a **Number of pairs** or leave it empty to fit as many as possible at that interval. The default interval is six ties. Patterns are centered as closely as the available gaps allow. If you use irregular ties, gaps are counted by tie rather than by millimeters.
 
 The hole diameter is editable. Online suppliers list 0.55 mm shanks for PECO SL-14 and 0.95 mm shanks for ST-280. The matching suggested CAD holes are 0.80 and 1.20 mm, with 1.20 mm as the default. Check the specific nail, hole, and head clearance on a trial print. [Squires track pins](https://www.squirestools.com/wp-content/uploads/S26-Fittings.pdf)

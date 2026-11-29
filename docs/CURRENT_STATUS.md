@@ -1,4 +1,4 @@
-NEXT: M6 assembled layouts. Use compatible endpoint frames to place multiple track pieces in the Workshop. Physical measurements for kit `86a303f5c9d7` are pending. [M6 plan](superpowers/plans/2026-11-29-m6-advanced-trackwork.md)
+NEXT: Build multi-piece placement and endpoint alignment into the Workshop. Physical printer, connector and wheel-fit checks are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -31,4 +31,5 @@ NEXT: M6 assembled layouts. Use compatible endpoint frames to place multiple tra
 - Optional tie plates, spike heads, and clip blocks can be switched off or resized. The default HO examples sliced with supports disabled, and the nozzle-width finding followed the selected printer. [Workshop guide](../apps/desktop/README.md#printed-details)
 - The Workshop supports optional base holes and straight-track joiners, visual sizing from a fixed endpoint, timber/concrete tie presets, and seeded irregular spacing and skew. A joined HO reference passed independent STEP and slicer checks. [Test results](TEST_RESULTS.md)
 - Mounting holes are paired across the base. Choose the interval in ties and an exact or automatic number of pairs. [Workshop guide](../apps/desktop/README.md#joining-and-mounting-track)
+- Whole straights offer a drop-in dovetail with 0.40 mm clearance per flank and at the back by default. New end and cut joints refuse clearance below 0.30 mm. A fully printed HO dovetail exported flat, seated and lifted clear in CAD, and sliced with supports disabled. [Test results](TEST_RESULTS.md)
 - Hybrid straight and circular track STL use Manifold. Transition STL, integral rail STL, STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

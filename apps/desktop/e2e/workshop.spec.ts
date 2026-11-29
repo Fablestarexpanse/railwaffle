@@ -237,6 +237,8 @@ test("choose concrete, irregular ties, a joiner and base holes and export", asyn
   await page.getByLabel("Slightly skewed ties").check();
   await page.getByLabel("Pattern seed").fill("7");
   await page.getByLabel("End joiner").selectOption("both");
+  await page.getByLabel("Joiner style").selectOption("dovetail");
+  await expect(page.getByText("Lower the tab into the socket. Lift to release.")).toBeVisible();
   await page.getByLabel("Mounting holes").check();
   await expect(page.getByLabel("Hole diameter (mm)")).toBeVisible();
   await page.getByLabel("Ties between pairs").fill("4");

@@ -63,7 +63,7 @@ test("manual plan verifies a coupon, accepts a move, refuses overlap, and export
   await page.getByLabel("Cut stations (mm)").fill("150");
   await page.getByLabel("Connector style").selectOption("top_slot");
   for (const [label, value] of [["Tongue width (mm)", "5"], ["Tongue length (mm)", "1"],
-    ["Connector height (mm)", "0.9"], ["Connector clearance (mm)", "0.2"]]) {
+    ["Connector height (mm)", "0.9"], ["Connector clearance (mm)", "0.4"]]) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }
   await expect(page.getByText("Experimental dimensions · unverified until measured")).toBeVisible();

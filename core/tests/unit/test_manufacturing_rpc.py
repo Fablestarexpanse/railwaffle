@@ -13,7 +13,7 @@ CONNECTOR = {
     "tongue_width_mm": 5,
     "tongue_length_mm": 1,
     "height_mm": 0.9,
-    "clearance_mm": 0.2,
+    "clearance_mm": 0.4,
     "provenance": {"kind": "user_experimental"},
 }
 

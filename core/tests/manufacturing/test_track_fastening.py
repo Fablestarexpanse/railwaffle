@@ -68,3 +68,39 @@ def test_joiner_reopens_as_flat_and_checks_whole_printer_fit(tmp_path, monkeypat
 def test_impossible_holes_refuse_instead_of_cutting_sleepers():
     track = result("track.generate", params=dict(TRACK, mounting_holes=True, mounting_hole_mm=10))
     assert track["model"] is None and track["findings"][0]["rule_id"] == "GEO-009"
+
+
+def test_dovetail_drops_in_but_blocks_a_straight_pull(tmp_path, monkeypatch):
+    from build123d import Pos, import_step
+
+    monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))
+    params = dict(TRACK, end_joiner="both", joiner_style="dovetail", mounting_holes=True)
+    files = result("track.export", params=params, formats=["stl", "step"], out_dir=str(tmp_path))["exports"]
+    assert all(file["ok"] and file["checks"]["flat_support"] for file in files), files
+    assert load_flat_stl(Path(files[0]["path"]).read_bytes()).bounds[1][0] == pytest.approx(124)
+    part = import_step(files[1]["path"])
+    def overlap(x, z):
+        common = part.intersect(Pos(x, 0, z) * part)
+        return sum(piece.volume for piece in common or [])
+    assert overlap(120, 0) == pytest.approx(0, abs=1e-8)
+    assert overlap(120, 0.6) == pytest.approx(0, abs=1e-8)
+    assert overlap(122, 0) > 0.1
+    assert overlap(122, 1.3) == pytest.approx(0, abs=1e-8)
+
+
+def test_dovetail_modes_and_style_validation():
+    socket = result("track.generate", params=dict(TRACK, end_joiner="socket", joiner_style="dovetail"))["model"]
+    tongue = result("track.generate", params=dict(TRACK, end_joiner="tongue", joiner_style="dovetail"))["model"]
+    assert socket["printed_bbox"]["max"][0] == 120
+    assert tongue["printed_bbox"]["max"][0] == 124
+    assert socket["end_joiner"]["clearance_mm"] == 0.4
+    assert call("track.generate", params=dict(TRACK, end_joiner="both", joiner_style="other"))["error"]["code"] == "invalid_params"
+
+
+@pytest.mark.parametrize("style", ["straight", "dovetail"])
+def test_joiner_clearance_floor(style):
+    params = dict(TRACK, end_joiner="both", joiner_style=style)
+    refused = call("track.generate", params=dict(params, joiner_clearance_mm=0.29))
+    assert refused["error"]["code"] == "invalid_params"
+    accepted = result("track.generate", params=dict(params, joiner_clearance_mm=0.30))
+    assert accepted["model"]["end_joiner"]["clearance_mm"] == 0.30

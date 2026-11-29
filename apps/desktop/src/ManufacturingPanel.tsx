@@ -10,7 +10,7 @@ import type {
 const initial = {
   mode: "auto" as ManufacturingOptions["mode"], cuts: "", preferred: "", protected: "", min: "", max: "",
   allowance: "0", priority: "fewest_joints" as ManufacturingOptions["priority"], style: "none" as Connector["style"],
-  width: "", length: "", height: "", clearance: "", provenance: "user_experimental" as "user_experimental" | "measured",
+  width: "", length: "", height: "", clearance: "0.40", provenance: "user_experimental" as "user_experimental" | "measured",
   nozzle: "", material: "", reference: "",
 };
 type Draft = typeof initial;

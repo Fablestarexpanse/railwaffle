@@ -95,7 +95,9 @@ The visual options represent tie plates with spikes and simplified clips seen on
 
 ## Track fastening and ties
 
-On a whole straight, set `end_joiner` to `"both"`, `"socket"`, or `"tongue"` to add the open slot at A, the tab at B, or both. The tab is 5 mm wide and extends 3 mm beyond the nominal joint. `joiner_clearance_mm` defaults to 0.2 mm, with clearance on each side and at the back of the slot. The rail endpoints stay at their nominal stations.
+On a whole straight, set `end_joiner` to `"both"`, `"socket"`, or `"tongue"` to add the open slot at A, the tab at B, or both. The straight tab is 5 mm wide and extends 3 mm beyond the nominal joint. `joiner_clearance_mm` defaults to 0.40 mm, with clearance on each side and at the back. Cut connectors also default to 0.40 mm. New joints and cut connectors require at least 0.30 mm. The rail endpoints stay at their nominal stations.
+
+Set `joiner_style: "dovetail"` to use a 4 mm projecting tab that flares from 3 to 6 mm wide. The matching socket is open vertically and narrows at the joint. At the nominal joint the tab fits without solid overlap. A straight pull meets the sloped socket walls, and lifting the tab above the socket releases it.
 
 Set `mounting_holes: true` for two vertical bores side by side in each chosen sleeper gap. The diameter `mounting_hole_mm` defaults to 1.2 mm. Set `mounting_pair_interval_ties` to a positive integer to change the six-tie default. Omit `mounting_pair_count` for automatic fit, or supply a positive integer for an exact count. Each requested row must fit as a pair. Manufacturing requires the piece to fit without segmentation.
 

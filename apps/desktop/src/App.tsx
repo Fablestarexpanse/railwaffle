@@ -98,6 +98,7 @@ export default function App() {
     if (kind !== "straight") {
       delete next.end_joiner;
       delete next.joiner_clearance_mm;
+      delete next.joiner_style;
     }
     if (kind === "curve") {
       editParams({ ...next, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });

@@ -27,7 +27,7 @@ def test_finished_track_stl_prints_flat_without_unsupported_faces(track, tmp_pat
 
 def test_connector_parts_stay_grounded(tmp_path):
     model = generate(Registry.load(), {"kind": "straight", "scale_id": "nmra-ho", "length_mm": 300})
-    spec = ConnectorSpec("top_slot", 5, 1, 0.9, 0.2, ConnectorProvenance("user_experimental"))
+    spec = ConnectorSpec("top_slot", 5, 1, 0.9, 0.4, ConnectorProvenance("user_experimental"))
     bed = resolve_bed(custom_profile(180, 180, 180, 0.4))
     result = plan_segmentation(model, bed, SegmentationOptions("manual", (150,), connector=spec))
     assert result.candidates, result.findings
