@@ -132,3 +132,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 
 - Extracted a fresh source ZIP to a workspace folder containing spaces. `startup.bat --prepare` created the Python 3.12 environment and installed the locked desktop dependencies. `startup.bat` then launched Tauri and generated the default straight through the extracted Python core. The smoke copy used port 1428 because the existing Workshop already occupied 1420.
 - With a disposable local Git remote, `upgrade.bat` fast-forwarded a clean clone and invoked preparation. It refused a dirty clone, a diverged branch, and an extracted ZIP. The dirty and diverged cases preserved the local edits and commit, respectively.
+
+## 2026-11-28, Task 19 (multiple-plate placement)
+
+- From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 176 tests in 36.87 s. Eight new cases cover deterministic packing, shared plate space, print allowances, invalid poses, conservative circular-bed and height limits, and cut-path priorities.
+- A 300 mm HO straight split at 150 mm and used two 160 × 40 mm plates. Each held one 150 × 30 mm section at 0° and reserved 70.3125% of the usable area. Reversing the input part order produced the same layout. Attempting to move the second section onto the first returned an overlap finding and preserved the previous plan.

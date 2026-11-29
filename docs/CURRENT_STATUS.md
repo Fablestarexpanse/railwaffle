@@ -1,4 +1,4 @@
-NEXT: Start M2 Task 19, deterministic multiple-plate placement. See the [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md).
+NEXT: Start M2 Task 20, shared service and verified manufacturing delivery. See the [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md).
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -13,4 +13,5 @@ NEXT: Start M2 Task 19, deterministic multiple-plate placement. See the [M2 impl
 - M2 Task 16 corrects convex-bed fit and computes rotated bounds of print primitives. All 152 core tests passed and all 65 installed Bambu profiles resolved. See [test results](TEST_RESULTS.md).
 - M2 Task 17 slices straight and circular track from the original sleeper positions and preserves the endpoint frames. Both curve directions reopened as STL and STEP. See [test results](TEST_RESULTS.md).
 - M2 Task 18 plans connector-aware cuts and rechecks the finished solids. The 300 mm HO demo and two coupon pieces reopened in both formats. Physical connector fit remains unverified.
+- M2 Task 19 packs finished parts across plates and revalidates manual moves. The 300 mm HO demo used two plates and retained its original layout after an overlapping move was refused. All 176 core tests passed.
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.
