@@ -205,3 +205,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - Fresh installed RPC processes recorded a synthetic successful +0.05 mm seat-ladder rung. They refused PETG for the PLA reading, applied 0.025 mm per side with the matching setup, retained the 16.5 mm gauge, and saved the measurement reference in the catalog. The exported manufacturing STL passed the flat-support check and was bed-aligned at Z = 0. Local proof is in `out/m5-seat-smoke/seat-7yizk69c/`.
 - The production desktop build and four Vitest cases passed.
 - All 13 Playwright scenarios passed in 1.5 minutes against the installed core. The updated calibration scenario applied the PLA reading after refusing PETG, displayed the clearance and user-reported finding, and removed the calibration on request.
+
+## 2026-11-29, M6 planar transitions and endpoint alignment
+
+- All 261 core tests passed in 146.25 s. The 17 new cases covered reference coordinates, left/right symmetry, straight and arc limits, signed curvature, offset refusal, endpoint compatibility, and the existing print export boundary.
+- Installed RPC generated a 120 mm HO transition from a straight to a 457.2 mm radius arc. The transition ended at local XY (119.793498, 5.242890) mm with a 7.519131° heading change. The endpoint agreed with a separate power-series calculation to within 0.000000000001 mm.
+- Two rigid placements joined the rotated straight, transition, and arc with zero measured position error and opposing tangent vectors within 0.000000000001. Direct straight-to-arc alignment was refused for its curvature jump. Transition export was refused at the existing solid boundary. The plan and receipt are under `out/m6-planar/join-52fd7o67/`.

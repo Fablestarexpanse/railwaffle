@@ -57,6 +57,20 @@ To apply a successful seat measurement over RPC, call `calibration.apply_seat` w
 
 Seat calibration requires a named scale, rail profile and printer profile. The worksheet printer name or ID, nozzle and material must match the selected setup. Keep the original kit manifest for application and the project calibration results for regeneration. Enter the matching material in the manufacturing plan. The reading supplies user-reported fit evidence for the coupon. Physical verification of the complete track remains pending.
 
+## Planar transition RPC
+
+Start `uv run rw rpc` from `core`. This request describes a 120 mm HO easement from a straight to a 457.2 mm radius curve.
+
+```json
+{"id":"transition","method":"geometry.transition","params":{"length_mm":120,"start_curvature_per_mm":0,"end_curvature_per_mm":0.0021872265966754157,"gauge_mm":16.5,"base_width_mm":30,"rail_top_z":5.3082,"rail_profile_id":"nmra-rp15.1-code83"}}
+```
+
+The path begins at the origin pointing along +X. Positive curvature turns left. The response includes the sampled centerline and base footprint, the lengths of both gauge lines, and endpoint frames with outward tangents at rail-top height. The optional `sample_count` defaults to 65 and accepts 2 through 1001. Total absolute turning must be at most 90°, and both base and gauge offsets must clear the 1 mm inner-radius margin. [NIST reference for linear-curvature spirals](https://dlmf.nist.gov/7.20)
+
+Pass an endpoint in world coordinates as `fixed` and an endpoint in its piece's local coordinates as `moving` to `geometry.solve_endpoint`. Endpoint IDs are `A`, `B`, or end in `:A` or `:B`. Rotate the moving piece around its local origin by `rotation_rad`, then add `translation_mm` to its XY coordinates. The solver matches gauge, rail profile, rail-top elevation, and signed curvature along the joint. It uses numerical equality tolerances of 0.000001 mm for gauge and elevation and 0.000000001 per mm for curvature. These are calculation tolerances. Connector fit and running clearance require their own checks.
+
+These operations are for plan-view design. Transition STL and STEP export will follow the flat-solid acceptance step.
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

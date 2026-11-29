@@ -4,6 +4,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from railwaffle import service
+from railwaffle.geometry.connection import solve_endpoint
 from railwaffle.logs import get_logger, log_event
 
 _log = get_logger("rpc")
@@ -34,6 +35,8 @@ METHODS = {
     "printer.list": lambda p: service.printer_list(**p),
     "printer.get": lambda p: service.printer_get(**p),
     "printer.save_user": lambda p: service.printer_save_user(**p),
+    "geometry.transition": lambda p: service.geometry_transition(**p),
+    "geometry.solve_endpoint": lambda p: solve_endpoint(**p),
     "track.generate": lambda p: service.track_generate(**p),
     "track.export": lambda p: _track_export(**p),
     "calibration.export": lambda p: _calibration_export(**p),

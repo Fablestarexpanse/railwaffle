@@ -16,7 +16,7 @@ from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
 from railwaffle.export.files import export_step, export_stl
-from railwaffle.generators.track import EXPERIMENTAL_KEYS, GeometryInvalid, generate
+from railwaffle.generators.track import EXPERIMENTAL_KEYS, INNER_RADIUS_MARGIN_MM, GeometryInvalid, generate
 from railwaffle.geometry.path import Arc, Line, offset_point
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
@@ -169,6 +169,17 @@ def _number(value, name: str) -> float:
     if type(value) not in (int, float) or not math.isfinite(value):
         raise ValueError(f"{name} must be a finite number")
     return float(value)
+
+
+def geometry_transition(length_mm: float, start_curvature_per_mm: float, end_curvature_per_mm: float,
+                        gauge_mm: float, base_width_mm: float, rail_top_z: float, rail_profile_id: str,
+                        sample_count: int = 65) -> dict:
+    from railwaffle.geometry.transition import Transition, preview
+
+    path = Transition(length_mm, start_curvature_per_mm, end_curvature_per_mm)
+    return preview(path, gauge_mm=_number(gauge_mm, "gauge_mm"), base_width_mm=_number(base_width_mm, "base_width_mm"),
+                   rail_top_z=_number(rail_top_z, "rail_top_z"), rail_profile_id=rail_profile_id,
+                   sample_count=sample_count, margin_mm=INNER_RADIUS_MARGIN_MM)
 
 
 def printer_get(printer: dict | None) -> dict | None:
