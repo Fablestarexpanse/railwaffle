@@ -216,6 +216,8 @@ legend { padding: 0 4px; color: var(--muted); }
 .catalog-packages li { border-top: 1px solid var(--line); padding: 7px 0; }
 .catalog-production { color: var(--good); font-size: 12px; }
 .catalog-preview { display: flex; height: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.cad-exchange { padding-bottom: 9px; }
+.cad-exchange input:not([type="checkbox"]) { width: 100%; }
 .catalog-order { border-top: 1px solid var(--line); margin-top: 16px; }
 .catalog-order label { display: grid; gap: 3px; }
 .catalog-order input[type="number"] { max-width: 150px; }

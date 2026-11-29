@@ -13,9 +13,9 @@
 
 ## Task 26. Receive edited STEP as a catalog revision
 
-- [ ] Reopen the returned solid independently, compare measurements, and preserve the original STEP, source parameters, and connection metadata. Append a catalog revision with explicit external origin and a validation report.
-- [ ] Check changed envelopes and mating geometry. Require explicit review for connection changes. Reuse the flat-support gate before production and repeat printing.
-- [ ] Add the Workshop send and receive controls. Test an edited return and prove that earlier revisions stay intact.
+- [x] Reopen the returned whole-track solid independently, compare measurements, and preserve the original STEP, source parameters, and connection metadata. Append a catalog revision with explicit external origin and a validation report.
+- [x] Check changed envelopes and mating geometry. Require explicit review for connection changes. Reuse the flat-support gate before production and repeat printing.
+- [x] Add the Workshop send and receive controls. Test an edited return and prove that earlier revisions stay intact.
 
 ## Task 27. SolidCraft MCP and milestone acceptance
 

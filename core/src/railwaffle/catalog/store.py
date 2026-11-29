@@ -130,18 +130,22 @@ class Catalog:
             asset = self._asset(db, asset_id)
             if name is not None and name.strip() != asset["name"]:
                 raise ValueError("the supplied name does not match the saved asset")
-            latest = db.execute(
-                "SELECT revision, source_hash, snapshot FROM revisions WHERE asset_id = ? ORDER BY revision DESC LIMIT 1",
-                (asset_id,),
-            ).fetchone()
-            if latest is not None and (latest["source_hash"], latest["snapshot"]) == (source_hash, encoded):
-                return self._record(asset, latest["revision"], source_hash, encoded)
-            revision = 1 if latest is None else latest["revision"] + 1
-            db.execute(
-                "INSERT INTO revisions (asset_id, revision, source_hash, snapshot) VALUES (?, ?, ?, ?)",
-                (asset_id, revision, source_hash, encoded),
-            )
-            return self._record(asset, revision, source_hash, encoded)
+            return self._append(db, asset, source_hash, encoded)
+
+    def _append(self, db: sqlite3.Connection, asset: sqlite3.Row, source_hash: str, encoded: str) -> dict:
+        asset_id = asset["id"]
+        latest = db.execute(
+            "SELECT revision, source_hash, snapshot FROM revisions WHERE asset_id = ? ORDER BY revision DESC LIMIT 1",
+            (asset_id,),
+        ).fetchone()
+        if latest is not None and (latest["source_hash"], latest["snapshot"]) == (source_hash, encoded):
+            return self._record(asset, latest["revision"], source_hash, encoded)
+        revision = 1 if latest is None else latest["revision"] + 1
+        db.execute(
+            "INSERT INTO revisions (asset_id, revision, source_hash, snapshot) VALUES (?, ?, ?, ?)",
+            (asset_id, revision, source_hash, encoded),
+        )
+        return self._record(asset, revision, source_hash, encoded)
 
     def get(self, asset_id: str, revision: int | None = None) -> dict:
         _check_asset_id(asset_id)
@@ -253,20 +257,32 @@ class Catalog:
 
     def attach(self, asset_id: str, revision: int, plan_key: str, folder: Path, manifest: dict) -> dict:
         files = package_files(folder, manifest)
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self._attach(db, asset_id, revision, plan_key, folder, manifest, files)
+
+    def _attach(self, db, asset_id, revision, plan_key, folder, manifest, files) -> dict:
         package_id = files[-1]["sha256"]
         receipt = {"package_id": package_id, "plan_id": manifest["plan_id"], "formats": list(manifest["formats"]),
                    "files": files}
+        previous = self._matching_geometry(db, asset_id, revision, plan_key)
+        if previous:
+            return self._checked_receipt(previous["receipt"])
+        db.execute("""
+            INSERT INTO geometry (asset_id, revision, plan_key, package_id, receipt) VALUES (?, ?, ?, ?, ?)
+        """, (asset_id, revision, plan_key, package_id, json.dumps(receipt, allow_nan=False)))
+        for item in files:
+            self.blobs.put(folder / item["file"], item["sha256"])
+        return receipt
+
+    def save_return(self, asset_id: str, snapshot: dict, folder: Path, manifest: dict) -> dict:
+        files = package_files(folder, manifest)
+        encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False)
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            previous = self._matching_geometry(db, asset_id, revision, plan_key)
-            if previous:
-                return self._checked_receipt(previous["receipt"])
-            db.execute("""
-                INSERT INTO geometry (asset_id, revision, plan_key, package_id, receipt) VALUES (?, ?, ?, ?, ?)
-            """, (asset_id, revision, plan_key, package_id, json.dumps(receipt, allow_nan=False)))
-            for item in files:
-                self.blobs.put(folder / item["file"], item["sha256"])
-        return receipt
+            record = self._append(db, self._asset(db, asset_id), manifest["source_hash"], encoded)
+            package = self._attach(db, asset_id, record["revision"], manifest["plan_id"], folder, manifest, files)
+        return {"record": record, "package": package}
 
     def set_production(self, asset_id: str, revision: int, package_id: str) -> dict:
         _check_revision(revision)

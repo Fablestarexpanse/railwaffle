@@ -1,3 +1,4 @@
+import json
 import math
 import os
 import platform
@@ -8,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from railwaffle import GENERATOR_VERSION, __version__
-from railwaffle.cad import handoff, solidcraft
+from railwaffle.cad import handoff, returns, solidcraft
 from railwaffle.cad.primitives import AnnularSector, from_model
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
@@ -326,6 +327,8 @@ def catalog_attach_geometry(asset_id: str, revision: int, printer: dict, options
         raise ValueError("revision must be a positive integer")
     catalog = _catalog()
     record = catalog.get(asset_id, revision)
+    if record["snapshot"].get("cad"):
+        raise ValueError("an externally edited revision uses its stored STEP and cannot be regenerated")
     request = _manufacturing_request(record["snapshot"]["params"], printer, options)
     if request.source_hash != record["source_hash"]:
         raise ValueError("the saved source is stale against the current generator")
@@ -359,7 +362,7 @@ def cad_solidcraft_status() -> dict:
     return solidcraft.status()
 
 
-def cad_solidcraft_measure(step_path: str) -> dict:
+def _project_step(step_path: str) -> Path:
     if not isinstance(step_path, str) or not step_path.strip():
         raise ValueError("step_path must be a project-local STEP file")
     path = Path(step_path).resolve()
@@ -367,10 +370,22 @@ def cad_solidcraft_measure(step_path: str) -> dict:
         raise PermissionError("STEP file is outside the project folder")
     if path.suffix.lower() not in (".step", ".stp") or not path.is_file():
         raise ValueError("step_path must be an existing STEP file")
+    return path
+
+
+def cad_solidcraft_measure(step_path: str) -> dict:
+    path = _project_step(step_path)
     executable = solidcraft.discover()
     if executable is None:
         raise ValueError("SolidCraft is unavailable; set SOLIDCRAFT_CLI or add solidcraft-cli to PATH")
     return solidcraft.measure_step(executable, path)
+
+
+def _cad_package(catalog: Catalog, asset_id: str, revision: int, package_id: str) -> dict:
+    package = next((item for item in catalog.geometry(asset_id, revision) if item["package_id"] == package_id), None)
+    if package is None:
+        raise KeyError("verified package for this revision")
+    return package
 
 
 def cad_export_catalog_step(asset_id: str, revision: int, package_id: str, out_dir: str,
@@ -378,9 +393,7 @@ def cad_export_catalog_step(asset_id: str, revision: int, package_id: str, out_d
     if part_id is not None and (not isinstance(part_id, str) or not part_id.strip()):
         raise ValueError("part_id must be a non-empty string")
     catalog = _catalog()
-    package = next((item for item in catalog.geometry(asset_id, revision) if item["package_id"] == package_id), None)
-    if package is None:
-        raise KeyError("verified package for this revision")
+    package = _cad_package(catalog, asset_id, revision, package_id)
     files = [item for item in package["files"] if item["role"] == "step" and
              (part_id is None or item["part_id"] == part_id)]
     if len(files) != 1:
@@ -390,3 +403,49 @@ def cad_export_catalog_step(asset_id: str, revision: int, package_id: str, out_d
     path, reused = handoff.export_copy(safe_out_dir(out_dir), file["sha256"], data)
     return {"asset_id": asset_id, "revision": revision, "package_id": package_id, "part_id": file["part_id"],
             "sha256": file["sha256"], "path": str(path), "reused": reused}
+
+
+def _cad_return(catalog: Catalog, asset_id: str, revision: int, package_id: str, step_path: str, staging: Path):
+    path = _project_step(step_path)
+    record = catalog.get(asset_id, revision)
+    if record["snapshot"].get("cad"):
+        raise ValueError("select the original procedural revision for a STEP return")
+    package = _cad_package(catalog, asset_id, revision, package_id)
+    manifest = json.loads(catalog.blobs.read(package_id))
+    steps = [item for item in package["files"] if item["role"] == "step"]
+    if len(steps) != 1 or len(manifest["parts"]) != 1 or manifest["joints"]:
+        raise ValueError("STEP return requires a whole-track package with one STEP and no manufacturing seams")
+    key = {"asset_id": asset_id, "revision": revision, "package_id": package_id}
+    comparison = returns.review(catalog.blobs.read(steps[0]["sha256"]), path.read_bytes(), manifest, key, staging)
+    return record, manifest, comparison
+
+
+def cad_review_return(asset_id: str, revision: int, package_id: str, step_path: str) -> dict:
+    catalog = _catalog()
+    with TemporaryDirectory(prefix="cad-review-") as folder:
+        _, _, comparison = _cad_return(catalog, asset_id, revision, package_id, step_path, Path(folder))
+        return comparison.report
+
+
+def cad_import_return(asset_id: str, revision: int, package_id: str, step_path: str, review_id: str,
+                      acknowledge_connection_changes: bool = False) -> dict:
+    if type(acknowledge_connection_changes) is not bool:
+        raise ValueError("acknowledge_connection_changes must be a boolean")
+    catalog = _catalog()
+    with TemporaryDirectory(prefix="cad-return-") as folder:
+        staging = Path(folder)
+        record, source_manifest, comparison = _cad_return(catalog, asset_id, revision, package_id, step_path, staging)
+        report = comparison.report
+        if review_id != report["review_id"]:
+            raise ValueError("the STEP or its validation changed; review the return again")
+        if report["connection_status"] == "review_required" and not acknowledge_connection_changes:
+            raise ValueError("acknowledge the changed connection geometry before saving the return")
+        target = staging / "package"
+        target.mkdir()
+        manifest = comparison.write_package(source_manifest, target)
+        snapshot = dict(record["snapshot"], cad={
+            "origin": "externally_edited", "source_revision": revision, "source_package_id": package_id,
+            "parameters_historical": True, "validation": report, "mesh": comparison.mesh,
+            "connection_changes_acknowledged": report["connection_status"] == "review_required",
+        })
+        return catalog.save_return(asset_id, snapshot, target, manifest)

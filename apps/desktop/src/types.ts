@@ -89,11 +89,20 @@ export type CatalogAsset = {
 };
 export type CatalogRecord = {
   asset_id: string; name: string; revision: number; source_hash: string;
-  snapshot: TrackResult & { params: Record<string, unknown> };
+  snapshot: TrackResult & { params: Record<string, unknown>; cad?: {
+    origin: "externally_edited"; source_revision: number; validation: CadReturnReview; mesh: CadMesh;
+  } };
 };
 export type CatalogRevision = { revision: number; package_count: number; production: boolean };
 export type CatalogGeometry = {
-  package_id: string; formats: string[]; files: { file: string; role: string; sha256: string }[];
+  package_id: string; formats: string[]; files: { file: string; role: string; sha256: string; part_id?: string }[];
+};
+export type CadMesh = { vertices: number[][]; triangles: number[][] };
+type CadMeasurement = { min_mm: number[]; max_mm: number[]; size_mm: number[]; volume_mm3: number };
+export type CadReturnReview = {
+  review_id: string; original: CadMeasurement; returned: CadMeasurement; volume_delta_mm3: number;
+  envelope_changed: boolean; connection_status: "unchanged" | "review_required";
+  flat_support_error: string | null; production_eligible: boolean;
 };
 export type PrinterProfile = {
   name: string; process: "fdm" | "msla" | "sls" | "belt"; nozzle_mm: number; margin_mm: number;

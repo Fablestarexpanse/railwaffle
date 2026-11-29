@@ -12,6 +12,8 @@ Open **Asset catalog** and choose **Save new asset** to save the current design.
 
 Select a catalog revision that matches the current design, then open **Manufacturing plan**, select a printer, and recalculate. **Attach geometry to catalog** saves the verified STL and STEP files for the selected revision. Back in the catalog, choose **Use for production** on the package you want to use.
 
+Choose **STEP exchange** on an original whole-track package to send a copy to SolidCraft and review a returned edit. The Workshop saves the edit as its own catalog revision and keeps the source revision available. [STEP exchange guide](../../docs/CAD_Integration/STEP_HANDOFF.md)
+
 For repeat printing, choose **Add to repeat order** on each saved package, enter the quantities, and select a printer and material. **Plan repeat order** checks the saved mesh and shows estimated plate count, volume, filament, rails, and connectors. **Export repeat order** saves the verified plates under the project's `repeat-print` folder. Import one numbered STL per slicer plate and keep its flat orientation with supports disabled. Review any placement changes the slicer makes.
 
 If an older revision is refused for an unsupported underside, open it with **Edit saved design** and save it as a new revision. Attach a fresh manufacturing plan to that revision and select its verified package for production.

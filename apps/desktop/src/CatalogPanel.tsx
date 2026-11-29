@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { rpc } from "./rpc";
+import { CadExchange, CadValidationSummary, formatSize } from "./CadExchange";
 import { RepeatOrder, type OrderLine } from "./RepeatOrder";
 import type { CatalogAsset, CatalogGeometry, CatalogRecord, CatalogRevision, PrinterRef } from "./types";
 import { Viewport } from "./Viewport";
@@ -25,6 +26,7 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
   const [geometryError, setGeometryError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [order, setOrder] = useState<OrderLine[]>([]);
+  const [exchange, setExchange] = useState("");
   const assetId = record?.asset_id;
   const revision = record?.revision;
   const shown = assets.filter((asset) => (!kind || asset.kind === kind) &&
@@ -104,6 +106,8 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
   }
 
   const model = record?.snapshot.model;
+  const cad = record?.snapshot.cad;
+  const returned = cad?.validation.returned;
   const selected = revisions.find((item) => item.revision === revision);
   return (
     <section className="catalog-panel" aria-labelledby="catalog-heading">
@@ -147,26 +151,41 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
                 </option>
               ))}
             </select></label>
-            <p data-testid="catalog-length">{Number(model.centerline.length_mm.toFixed(3))} mm</p>
+            <p data-testid="catalog-length">{returned ? formatSize(returned.size_mm)
+              : `${Number(model.centerline.length_mm.toFixed(3))} mm`}</p>
           </div>
-          <div className="catalog-preview"><Viewport model={model} preview={record.snapshot.preview} view="top" /></div>
+          <div className="catalog-preview"><Viewport model={model} preview={cad ? null : record.snapshot.preview} view="top"
+            imported={cad && returned ? {
+              mesh: cad.mesh, bounds: { min: returned.min_mm, max: returned.max_mm, size: returned.size_mm },
+            } : undefined} /></div>
+          {cad ? <>
+            <p data-testid="catalog-cad-origin">External STEP from revision {cad.source_revision} · Historical source parameters. {
+              cad.validation.production_eligible ? "Connection zones and flat mesh verified." : "Production held for review."}</p>
+            <details><summary>CAD validation report</summary><CadValidationSummary review={cad.validation} /></details>
+          </> :
           <div className="row">
             <button disabled={pending} onClick={() => onEdit(record)}>Edit saved design</button>
             <button disabled={!canSave || pending} onClick={() => void save(record.asset_id)}>Save current design as revision</button>
-          </div>
+          </div>}
           <h3>Managed geometry</h3>
           {geometryError ? <p className="error" role="alert">{geometryError}</p> :
             packages.length === 0 ? <p>Open Manufacturing plan to attach verified geometry for this revision.</p> :
               <ul className="catalog-packages">{packages.map((item) => <li key={item.package_id}>
                 <span>{[...item.formats].reverse().map((format) => format.toUpperCase()).join(" + ")}
                   <small>{item.files.filter((file) => file.role === "stl" || file.role === "step").length} verified part files</small></span>
-                {item.formats.includes("stl") && <div className="row">
+                <div className="row">
+                {item.formats.includes("step") && <button onClick={() => setExchange(item.package_id)}>STEP exchange</button>}
+                {item.formats.includes("stl") && <>
                   <button disabled={pending} onClick={() => void production(item.package_id)}>Use for production</button>
                   <button disabled={order.some((line) => line.asset_id === record.asset_id
                     && line.revision === record.revision && line.package_id === item.package_id)}
                     onClick={() => addToOrder(item.package_id)}>Add to repeat order</button>
-                </div>}
+                </>}
+                </div>
               </li>)}</ul>}
+          {packages.filter((item) => item.package_id === exchange).map((item) =>
+            <CadExchange key={`${record.asset_id}:${record.revision}:${item.package_id}`} record={record} geometry={item}
+              projectRoot={projectRoot} onReceive={(saved) => { onSelect(saved); setRefresh((value) => value + 1); }} />)}
         </div>}
       </div>
       <RepeatOrder lines={order} onChange={setOrder} printer={printer} projectRoot={projectRoot} />

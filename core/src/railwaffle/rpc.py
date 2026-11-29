@@ -53,6 +53,8 @@ METHODS = {
     "cad.solidcraft_status": lambda p: service.cad_solidcraft_status(**p),
     "cad.solidcraft_measure": lambda p: service.cad_solidcraft_measure(**p),
     "cad.export_catalog_step": lambda p: service.cad_export_catalog_step(**p),
+    "cad.review_return": lambda p: service.cad_review_return(**p),
+    "cad.import_return": lambda p: service.cad_import_return(**p),
 }
 
 

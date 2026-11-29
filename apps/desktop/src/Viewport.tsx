@@ -3,7 +3,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { boxMatrices, sectorGeometry } from "./geometry";
-import type { BoxPrim, Preview, SectorPrim, TrackModel } from "./types";
+import type { Bbox, BoxPrim, CadMesh, Preview, SectorPrim, TrackModel } from "./types";
 
 const COLORS: Record<string, string> = { base: "#626b75", sleeper: "#936848", shoulder: "#d3a170" };
 
@@ -34,10 +34,9 @@ function Sector({ s }: { s: SectorPrim }) {
 
 export type View = "3d" | "top" | "side";
 
-function CameraRig({ model, view }: { model: TrackModel | null; view: View }) {
+function CameraRig({ bounds, view }: { bounds: Bbox | undefined; view: View }) {
   const { camera, controls, size, invalidate } = useThree();
   const orbit = controls as { target: THREE.Vector3; update: () => void } | null;
-  const bounds = model?.assembly_bbox;
   const boundsKey = JSON.stringify(bounds);
   useLayoutEffect(() => {
     if (!bounds || !(camera instanceof THREE.PerspectiveCamera) || size.height === 0) return;
@@ -56,7 +55,21 @@ function CameraRig({ model, view }: { model: TrackModel | null; view: View }) {
   return null;
 }
 
-export function Viewport({ preview, model, view }: { preview: Preview | null; model: TrackModel | null; view: View }) {
+function ImportedMesh({ data }: { data: CadMesh }) {
+  const geometry = useMemo(() => {
+    const mesh = new THREE.BufferGeometry();
+    mesh.setAttribute("position", new THREE.Float32BufferAttribute(data.vertices.flat(), 3));
+    mesh.setIndex(data.triangles.flat());
+    mesh.computeVertexNormals();
+    return mesh;
+  }, [data]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry}><meshStandardMaterial color={COLORS.sleeper} /></mesh>;
+}
+
+export function Viewport({ preview, model, view, imported }: {
+  preview: Preview | null; model: TrackModel | null; view: View; imported?: { mesh: CadMesh; bounds: Bbox };
+}) {
   const byRole = useMemo(() => {
     const out: Record<string, BoxPrim[]> = {};
     preview?.primitives.forEach((p) => { if (p.type === "box") (out[p.role] ??= []).push(p); });
@@ -73,8 +86,9 @@ export function Viewport({ preview, model, view }: { preview: Preview | null; mo
       {Object.entries(byRole).map(([role, boxes]) => <Boxes key={`${role}:${boxes.length}`} boxes={boxes} color={COLORS[role] ?? "#999"} />)}
       {sectors.map((s, i) => <Sector key={i} s={s} />)}
       {preview?.rails.map((r) => <Line key={r.side} points={r.points} color="#b8c4cf" lineWidth={2} dashed={false} />)}
+      {imported && <ImportedMesh data={imported.mesh} />}
       <OrbitControls makeDefault />
-      <CameraRig model={model} view={view} />
+      <CameraRig bounds={imported?.bounds ?? model?.assembly_bbox} view={view} />
     </Canvas>
   );
 }
