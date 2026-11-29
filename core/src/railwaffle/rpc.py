@@ -50,6 +50,9 @@ METHODS = {
     "catalog.attach_geometry": lambda p: service.catalog_attach_geometry(**p),
     "catalog.plan_order": lambda p: service.catalog_plan_order(**p),
     "catalog.export_order": lambda p: service.catalog_export_order(**p),
+    "cad.solidcraft_status": lambda p: service.cad_solidcraft_status(**p),
+    "cad.solidcraft_measure": lambda p: service.cad_solidcraft_measure(**p),
+    "cad.export_catalog_step": lambda p: service.cad_export_catalog_step(**p),
 }
 
 

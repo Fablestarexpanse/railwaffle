@@ -1,4 +1,4 @@
-NEXT: Scope M4, SolidCraft round-trip and MCP, from the [development roadmap](DEVELOPMENT_ROADMAP.md).
+NEXT: M4 Task 26. Receive an edited STEP as a new catalog revision and validate the changes. [M4 implementation plan](superpowers/plans/2026-11-28-m4-solidcraft-round-trip.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -19,4 +19,5 @@ NEXT: Scope M4, SolidCraft round-trip and MCP, from the [development roadmap](DE
 - M3 Task 22 saves immutable track snapshots in SQLite. Separate installed RPC processes reopened revisions without running the generator, and all 193 core tests passed. [Test results](TEST_RESULTS.md)
 - M3 Task 23 adds managed geometry, production revision selection, and a searchable Workshop catalog. The Task 22 database migrated, and the Workshop reopened an earlier production revision. [Test results](TEST_RESULTS.md)
 - M3 software acceptance is complete. Repeat orders use saved geometry, refuse unsupported parts, and export verified plates without regenerating the source. Bambu Studio sliced the four-part reference plate with supports disabled. [M3 acceptance](Milestones/M3.md)
+- M4 Task 25 discovers the optional SolidCraft reader and exports byte-identical catalog STEP handoffs. SolidCraft 0.47.0 imported and re-exported the unedited HO reference. Both readers agreed on the closed solid's dimensions and volume. [Test results](TEST_RESULTS.md)
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

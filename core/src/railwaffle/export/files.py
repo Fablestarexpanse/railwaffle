@@ -1,14 +1,11 @@
-import json
-import subprocess
 from pathlib import Path
 
-from railwaffle.cad import build
+from railwaffle.cad import build, solidcraft
 from railwaffle.logs import get_logger, log_event
 
 _log = get_logger("export")
 BBOX_TOL_MM = 0.05
 VOLUME_TOL = 0.005
-SOLIDCRAFT = Path(r"F:\SolidCraft\SolidCraft\solidcraft-cli.exe")
 
 
 def _bbox_errors(size, expected, lo=None):
@@ -94,23 +91,19 @@ def export_stl_solid(solid, expected_bbox: dict, path) -> dict:
     return _finish(res, path)
 
 
-def _solidcraft_check(path: Path, expected: dict, res: dict) -> None:
+def _solidcraft_check(executable: Path, path: Path, expected: dict, volume: float, res: dict) -> None:
     """Second opinion from a non-OCCT reader; a mismatch or unreadable output is an error, not hidden."""
-    r = subprocess.run([str(SOLIDCRAFT), "eval", str(path)], capture_output=True, text=True, timeout=120)
-    info = {"tool": "solidcraft-cli eval", "exit": r.returncode}
     try:
-        bodies = json.loads(r.stdout)["bodies"]
-        bb = bodies[0]["bbox"]
-        size = [bb["max"][i] - bb["min"][i] for i in range(3)]
-        info.update({"body_count": len(bodies), "bbox": size, "closed": bodies[0].get("closed"),
-                     "volume_mm3": bodies[0].get("volume_mm3")})
-        if r.returncode != 0 or len(bodies) != 1:
-            res["errors"].append(f"independent reader: exit {r.returncode}, {len(bodies)} bodies")
-        res["errors"] += [f"independent reader {e}" for e in _bbox_errors(size, expected, bb["min"])]
-    except Exception as e:
-        info["parse_error"] = repr(e)
-        info["stdout_head"] = r.stdout[:1500]
-        res["errors"].append(f"independent reader output not understood: {e!r}")
+        measured = solidcraft.measure_step(executable, path)
+        info = dict(measured, bbox=measured["size_mm"], exit=0)
+        res["errors"] += [f"independent reader {e}" for e in _bbox_errors(measured["size_mm"], expected, measured["min_mm"])]
+        if abs(measured["volume_mm3"] - volume) > VOLUME_TOL * volume:
+            res["errors"].append("independent reader volume differs from the authored solid by more than 0.5%")
+    except solidcraft.SolidCraftUnavailable as error:
+        info = {"tool": "solidcraft-cli eval", "unavailable": str(error)}
+    except ValueError as error:
+        info = {"tool": "solidcraft-cli eval", "error": str(error)}
+        res["errors"].append(f"independent reader: {error}")
     res["checks"]["independent_reader"] = info
 
 
@@ -142,8 +135,9 @@ def _export_step(make_solid, expected_bbox: dict, path) -> dict:
         if back.volume <= 0 or abs(back.volume - part.volume) > VOLUME_TOL * part.volume:
             res["errors"].append("reopened solid volume does not match the written volume")
         res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox, [bb.min.X, bb.min.Y, bb.min.Z])
-        if SOLIDCRAFT.exists():
-            _solidcraft_check(path, expected_bbox, res)
+        executable = solidcraft.discover()
+        if executable is not None:
+            _solidcraft_check(executable, path, expected_bbox, part.volume, res)
     except Exception as e:
         res["errors"].append(f"exception: {e!r}")
     return _finish(res, path)

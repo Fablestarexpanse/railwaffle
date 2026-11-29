@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from railwaffle import GENERATOR_VERSION, __version__
+from railwaffle.cad import handoff, solidcraft
 from railwaffle.cad.primitives import AnnularSector, from_model
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
@@ -352,3 +353,40 @@ def catalog_export_order(items: list, printer: dict, material: str, order_id: st
     if plan["order_id"] != order_id:
         raise ValueError("repeat-print order is stale; recalculate before exporting")
     return repeat.export(plan, meshes, safe_out_dir(out_dir))
+
+
+def cad_solidcraft_status() -> dict:
+    return solidcraft.status()
+
+
+def cad_solidcraft_measure(step_path: str) -> dict:
+    if not isinstance(step_path, str) or not step_path.strip():
+        raise ValueError("step_path must be a project-local STEP file")
+    path = Path(step_path).resolve()
+    if project_root() not in path.parents:
+        raise PermissionError("STEP file is outside the project folder")
+    if path.suffix.lower() not in (".step", ".stp") or not path.is_file():
+        raise ValueError("step_path must be an existing STEP file")
+    executable = solidcraft.discover()
+    if executable is None:
+        raise ValueError("SolidCraft is unavailable; set SOLIDCRAFT_CLI or add solidcraft-cli to PATH")
+    return solidcraft.measure_step(executable, path)
+
+
+def cad_export_catalog_step(asset_id: str, revision: int, package_id: str, out_dir: str,
+                            part_id: str | None = None) -> dict:
+    if part_id is not None and (not isinstance(part_id, str) or not part_id.strip()):
+        raise ValueError("part_id must be a non-empty string")
+    catalog = _catalog()
+    package = next((item for item in catalog.geometry(asset_id, revision) if item["package_id"] == package_id), None)
+    if package is None:
+        raise KeyError("verified package for this revision")
+    files = [item for item in package["files"] if item["role"] == "step" and
+             (part_id is None or item["part_id"] == part_id)]
+    if len(files) != 1:
+        raise ValueError("choose one part with a verified STEP in this package")
+    file, = files
+    data = catalog.blobs.read(file["sha256"])
+    path, reused = handoff.export_copy(safe_out_dir(out_dir), file["sha256"], data)
+    return {"asset_id": asset_id, "revision": revision, "package_id": package_id, "part_id": file["part_id"],
+            "sha256": file["sha256"], "path": str(path), "reused": reused}

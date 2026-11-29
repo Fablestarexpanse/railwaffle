@@ -37,3 +37,7 @@ To attach managed geometry, call `catalog.attach_geometry` with `asset_id`, `rev
 Use `catalog.plan_order` with `items`, a `printer`, and a `material`. Each item has an `asset_id` and a positive integer `quantity`. Omit the revision to use the production selection. For another revision, include its `revision` and its `package_id` if it has more than one STL package. The allowance defaults to 0.5 mm per side and filament diameter to 1.75 mm. Pass the plan's `order_id`, the same inputs, and a project-local `out_dir` to `catalog.export_order`.
 
 The order uses stored meshes and preserves their flat build orientation. A batch contains up to 256 parts and one verified STL per plate. The manifest records XY placements and estimates. A printer or material change can invalidate connector calibration and requires a new plan.
+
+## SolidCraft STEP exchange
+
+Use the `cad.solidcraft_status`, `cad.export_catalog_step`, and `cad.solidcraft_measure` RPC methods to find the optional reader, copy a verified catalog STEP, and measure it independently. [STEP handoff guide](../docs/CAD_Integration/STEP_HANDOFF.md)

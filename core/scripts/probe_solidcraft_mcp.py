@@ -1,16 +1,16 @@
 """Start `solidcraft-cli mcp --headless` (stdio), negotiate a protocol version and list tools. Prints JSON.
 
-The CLI path comes from the SOLIDCRAFT_CLI environment variable, else the install path below.
+Find the CLI using SOLIDCRAFT_CLI or PATH.
 Home-directory prefixes are scrubbed from the output so it is safe to paste into committed docs.
 """
 import json
-import os
 import re
 import subprocess
 import sys
 import threading
 
-CLI = os.environ.get("SOLIDCRAFT_CLI", r"F:\SolidCraft\SolidCraft\solidcraft-cli.exe")
+from railwaffle.cad.solidcraft import discover
+
 VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18"]
 _HOME = re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"']+", re.IGNORECASE)
 
@@ -46,9 +46,12 @@ def rpc(proc, msg, expect_reply=True, timeout=20):
 
 
 def main():
-    report = {"cli": CLI, "attempts": []}
+    cli = discover()
+    if cli is None:
+        raise SystemExit("Set SOLIDCRAFT_CLI or add solidcraft-cli to PATH.")
+    report = {"cli": str(cli), "attempts": []}
     for v in VERSIONS:
-        proc = subprocess.Popen([CLI, "mcp", "--headless"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        proc = subprocess.Popen([str(cli), "mcp", "--headless"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, encoding="utf-8")
         init = rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
                           "params": {"protocolVersion": v, "capabilities": {},

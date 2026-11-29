@@ -70,3 +70,7 @@ Yes. Task 4 ran `solidcraft-cli eval` on the build123d STEP of the 31-sleeper ba
 - Protocol versions 2025-11-25 and 2026-07-28 as accepted versions: the server answered an offer of 2026-07-28 with 2025-06-18.
 
 Re-run `core/scripts/probe_solidcraft_mcp.py` after any SolidCraft upgrade and compare with this record before changing the pin.
+
+## Task 25 STEP exchange
+
+On 2026-11-29, the runtime adapter discovered SolidCraft 0.47.0 through `SOLIDCRAFT_CLI`. A saved 120 mm HO straight was handed off with its catalog SHA-256 intact. A separate headless session negotiated MCP 2025-06-18, imported the copy in its Z-up orientation, and exported an unedited STEP. SolidCraft and OCCT reopened one body at 120 × 30 × 3.8 mm and 6,565.200 mm³. The historical capability limits above still apply to parametric editing and live desktop control. [File workflow](STEP_HANDOFF.md)

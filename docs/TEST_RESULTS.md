@@ -168,3 +168,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 208 core tests passed in 126.66 s. The production desktop build, four Vitest tests, and 12 real-core Playwright scenarios passed. The browser reopened a saved revision, chose two copies, and exported their plate. Core tests verified mixed orders, stale inputs, and cleanup after a simulated publication failure.
 - Fresh installed RPC processes reopened a backup copy and planned a batch with two 120 mm straights and both halves of a 300 mm straight. The exported STL reopened as four bed-contact bodies. The plan used one plate and one connector pair. The package file hashes matched.
 - Bambu Studio sliced that plate with supports disabled on the A1 mini 0.4 mm profile, using 0.20 mm Standard and PLA Basic. The 3MF included 2,695,205 bytes of G-code with `enable_support = 0`. The slicer reported no bridge, overhang-wall, or support toolpaths and estimated 35.04 g. Local outputs are under `out/task24-flat/`. Physical printing is pending.
+
+## 2026-11-29, Task 25 (SolidCraft discovery and STEP handoff)
+
+- The full core suite passed 213 tests in 135.99 s. The nine exporter tests passed separately with the actual SolidCraft CLI configured. Task 25 tests covered native export with the reader absent or unavailable, runtime discovery, open-body refusal, project-local path enforcement, and preserving a conflicting handoff file.
+- Installed RailWaffle RPC handed off a stored 120 mm HO straight with its original SHA-256. The catalog and handoff bytes matched. SolidCraft 0.47.0 measured one closed 120 × 30 × 3.8 mm body at 6,565.200 mm³.
+- In a separate local headless session, SolidCraft imported the handoff in its Z-up orientation and re-exported the unedited STEP. SolidCraft and OCCT both reopened one valid body at the same dimensions and volume. The local files are under `out/task25/step-98z5x9ev/`. [Handoff guide](CAD_Integration/STEP_HANDOFF.md)
