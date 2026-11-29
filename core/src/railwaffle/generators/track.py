@@ -1,6 +1,7 @@
 import hashlib
 import json
 import math
+import random
 
 from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.build import ARC_CHORD_TOL_MM
@@ -14,6 +15,8 @@ EXPERIMENTAL_KEYS = ("sleeper_length_mm", "sleeper_width_mm", "sleeper_thickness
                      "base_thickness_mm", "base_width_mm", "seat_clearance_mm", "shoulder_height_mm",
                      "shoulder_width_mm")
 MODES = ("hybrid_metal_rail", "fully_printed")
+_TIE_DIMENSIONS_MM = {"timber": (2590.8, 228.6, 177.8), "concrete": (2515, 264, 203)}
+_TIE_FIELDS = ("sleeper_length_mm", "sleeper_width_mm", "sleeper_thickness_mm")
 
 
 class GeometryInvalid(Exception):
@@ -73,7 +76,14 @@ def resolve_params(reg, raw: dict) -> tuple[dict, dict, dict]:
     # Scale data stores the default rail under "rail_profile"; params call it "rail_profile_id".
     if "rail_profile" in defaults:
         defaults["rail_profile_id"] = defaults.pop("rail_profile")
+    style = raw.get("tie_style", "default")
+    if style not in ("default", "timber", "concrete"):
+        raise ValueError("tie_style must be default, timber or concrete")
+    if style != "default":
+        defaults.update({key: value / scale["ratio"] for key, value in zip(_TIE_FIELDS, _TIE_DIMENSIONS_MM[style])})
     p = {**defaults, **{k: v for k, v in raw.items() if v is not None}}
+    if style == "default":
+        p.pop("tie_style", None)
     p.setdefault("manufacturing_mode", "hybrid_metal_rail")
     if scale["id"] == "custom":
         missing = [k for k in EXPERIMENTAL_KEYS + ("rail_profile_id",) if k not in p]
@@ -143,9 +153,70 @@ def _sleeper_details(params: dict, outer_edge: float, sleeper_top: float, rail_t
     return features
 
 
+def _joiner(params: dict) -> dict | None:
+    mode = params.get("end_joiner", "none")
+    if mode not in ("none", "both", "socket", "tongue"):
+        raise ValueError("end_joiner must be none, both, socket or tongue")
+    if mode == "none":
+        params.pop("end_joiner", None)
+        params.pop("joiner_clearance_mm", None)
+        return None
+    if params["kind"] != "straight":
+        raise ValueError("whole-part end joiners are currently available for straight track")
+    clearance = params.get("joiner_clearance_mm", 0.2)
+    if type(clearance) not in (int, float) or not math.isfinite(clearance) or not 0 < clearance <= 1:
+        raise ValueError("joiner_clearance_mm must be positive and at most 1 mm")
+    if params["base_width_mm"] < 5 + 2 * clearance + 0.5:
+        raise GeometryInvalid("GEO-010", "The base is too narrow for the end joiner.",
+                              "The open slot needs solid walls on both sides.", "Widen the base or turn off the joiner.")
+    return {"mode": mode, "tongue_width_mm": 5, "tongue_length_mm": 3,
+            "height_mm": params["base_thickness_mm"], "clearance_mm": clearance}
+
+
+def _mounting_holes(params: dict, path, stations: list, poses: list, gauge: float) -> list[dict]:
+    enabled = params.get("mounting_holes", False)
+    if type(enabled) is not bool:
+        raise ValueError("mounting_holes must be a boolean")
+    if not enabled:
+        params.pop("mounting_holes", None)
+        params.pop("mounting_hole_mm", None)
+        return []
+    diameter = params.get("mounting_hole_mm", 1.2)
+    if type(diameter) not in (int, float) or not math.isfinite(diameter) or diameter <= 0:
+        raise ValueError("mounting_hole_mm must be a positive finite number")
+    clearance = diameter / 2 + 0.25
+    half_width = params["sleeper_width_mm"] / 2
+    half_length = params["sleeper_length_mm"] / 2
+    candidates = []
+    if clearance < min(params["base_width_mm"], gauge) / 2:
+        for left, right in zip(stations, stations[1:]):
+            station = (left + right) / 2
+            if not clearance < station < path.length - clearance:
+                continue
+            x, y, _ = path.pose_at(station)
+            for sleeper in poses:
+                dx, dy = x - sleeper.x, y - sleeper.y
+                cosine, sine = math.cos(sleeper.heading), math.sin(sleeper.heading)
+                along = max(0, abs(dx * cosine + dy * sine) - half_width)
+                across = max(0, abs(-dx * sine + dy * cosine) - half_length)
+                if math.hypot(along, across) < clearance:
+                    break
+            else:
+                candidates.append((station, x, y))
+    if not candidates:
+        raise GeometryInvalid("GEO-009", "No sleeper gap can fit the selected mounting hole.",
+                              "The hole must pass through the base and clear all sleepers and rails.",
+                              "Reduce the hole diameter, increase sleeper spacing, or turn mounting holes off.")
+    chosen = {min(candidates, key=lambda row: abs(row[0] - path.length * target)) for target in (0.25, 0.75)}
+    if len(chosen) == 2 and math.dist(*(point[1:] for point in chosen)) < 2 * clearance:
+        chosen = {min(chosen, key=lambda point: abs(point[0] - path.length / 2))}
+    return [{"position": [x, y], "diameter_mm": diameter} for _, x, y in sorted(chosen)]
+
+
 def generate(reg, raw: dict) -> dict:
     p, scale, rail = resolve_params(reg, raw)
     path = _path(p)
+    joiner = _joiner(p)
     integral_rails = p["manufacturing_mode"] == "fully_printed"
     transition = isinstance(path, Transition)
     G = scale["model_gauge_mm"]
@@ -159,10 +230,27 @@ def generate(reg, raw: dict) -> dict:
             "The inner edge of the sleepers/base would fold over itself, so no solid can be made.",
             f"Use a radius above {half + INNER_RADIUS_MARGIN_MM:g} mm, or narrower sleepers and base.")
     L, w, sp = path.length, p["sleeper_width_mm"], p["sleeper_spacing_mm"]
+    sl = p["sleeper_length_mm"]
+    irregular = p.get("irregular_ties", False)
+    skew = p.get("skew_ties", False)
+    if type(irregular) is not bool or type(skew) is not bool:
+        raise ValueError("irregular_ties and skew_ties must be booleans")
+    if not irregular:
+        for key in ("irregular_ties", "tie_seed", "skew_ties"):
+            p.pop(key, None)
+        skew = False
+    seed = p.get("tie_seed", 1)
+    if type(seed) is not int or not 0 <= seed <= 4294967295:
+        raise ValueError("tie_seed must be an integer from 0 to 4294967295")
+    max_skew = math.radians(2) if skew else 0
+    cut_width = w + sl * math.sin(max_skew)
     # On a curve a radial sleeper's inner corners sweep a wider angle than its centre; widen the
     # end allowance so no corner pokes through the joint face of the piece.
-    w_end = sleeper_end_allowance(w, p["sleeper_length_mm"], tightest_radius)
-    n = int(math.floor((L - w_end) / sp + 1e-9)) + 1 if L >= w_end else 0
+    w_end = sleeper_end_allowance(cut_width, sl + w * math.sin(max_skew), tightest_radius)
+    end_reserve = (joiner["tongue_length_mm"] + joiner["clearance_mm"] + 0.25
+                   if joiner and joiner["mode"] in ("both", "socket") else 0)
+    usable_length = L - 2 * end_reserve
+    n = int(math.floor((usable_length - w_end) / sp + 1e-9)) + 1 if usable_length >= w_end else 0
     if n < 1:
         raise GeometryInvalid("GEO-002", f"Length {L:g} mm is shorter than one sleeper ({w:g} mm).",
                               "A section with no sleepers has nothing to print.", "Increase the length.")
@@ -179,14 +267,30 @@ def generate(reg, raw: dict) -> dict:
             f"Use sleepers at least {2 * seat_outer:.1f} mm long, or a narrower gauge/seat.")
     s0 = (L - (n - 1) * sp) / 2
     stations = [s0 + i * sp for i in range(n)]
+    randomizer = random.Random(seed)
+    if irregular:
+        jitter = max(0, min(0.18 * sp, (sp - w_end) / 4))
+        stations = [station + (randomizer.uniform(-jitter, jitter) if 0 < index < n - 1 else 0)
+                    for index, station in enumerate(stations)]
     poses = [path.pose_at(s) for s in stations]
+    skews = [randomizer.uniform(-max_skew, max_skew) if skew else 0 for _ in poses]
+    physical_poses = [pose._replace(heading=pose.heading + offset) for pose, offset in zip(poses, skews)]
+    holes = _mounting_holes(p, path, stations, physical_poses, G)
 
     z_base = p["base_thickness_mm"]
     z_sleeper = z_base + p["sleeper_thickness_mm"]
     z_rail = z_sleeper + rail["height_mm"]
     z_printed = z_rail if integral_rails else z_sleeper + p["shoulder_height_mm"]
     detail_edge = rail_centre + rail["head_width_mm"] / 2 if integral_rails else seat_outer
-    details = _sleeper_details(p, detail_edge, z_sleeper, z_rail)
+    concrete = p.get("tie_style") == "concrete"
+    top_width = w * (183 / 265) if concrete else w
+    shoulder_length = (top_width - 2 * seat_outer * math.sin(max_skew)) / math.cos(max_skew)
+    if not integral_rails and (shoulder_length <= 0 or
+            seat_outer * math.cos(max_skew) + shoulder_length / 2 * math.sin(max_skew) > sl / 2):
+        raise GeometryInvalid("GEO-011", "Skewed ties cannot fully support the rail seats.",
+                              "The seats must stay tangent to the track while the tie turns.",
+                              "Turn off tie skew or increase the sleeper dimensions.")
+    details = _sleeper_details(dict(p, sleeper_width_mm=top_width), detail_edge, z_sleeper, z_rail)
     if details:
         z_printed = max(z_printed, details[-1]["z0"] + details[-1]["height"])
     else:
@@ -210,7 +314,7 @@ def generate(reg, raw: dict) -> dict:
     # the envelope's end corners empty. printed_bbox is measured on the solid's own corners.
     bw = p["base_width_mm"]
     pts = []
-    for q in poses:
+    for q in physical_poses:
         for da in (-w / 2, w / 2):
             for dc in (-p["sleeper_length_mm"] / 2, p["sleeper_length_mm"] / 2):
                 pts.append((q.x + da * math.cos(q.heading) - dc * math.sin(q.heading),
@@ -227,6 +331,10 @@ def generate(reg, raw: dict) -> dict:
         xs, ys = zip(*footprint)
     elif p["kind"] == "straight":
         pts += [(x, y) for x in (0.0, L) for y in (-bw / 2, bw / 2)]
+        if joiner and joiner["mode"] in ("both", "tongue"):
+            pts.extend((L + joiner["tongue_length_mm"], y) for y in (-2.5, 2.5))
+            footprint = convex_hull(pts)
+            xs, ys = zip(*footprint)
     else:
         sign = 1.0 if path.angle >= 0 else -1.0
         a0 = -sign * math.pi / 2
@@ -285,6 +393,20 @@ def generate(reg, raw: dict) -> dict:
         model["rails"].update(integral=True, note="The rails are part of this print.")
     if details:
         model["sleeper_details"] = details
+    if concrete:
+        model["sleepers"].update(top_width_mm=top_width, lower_top_mm=z_base + 0.45 * p["sleeper_thickness_mm"])
+    if skew:
+        model["sleepers"].update(skew_rad=skews, cut_width_mm=cut_width, cut_length_mm=sl + w * math.sin(max_skew))
+        if not transition:
+            # The rotated tie ends can extend past the nominal equal-width strip.
+            model["footprint"] = [list(point) for point in convex_hull(pts)]
+            model["assembly_bbox"] = bbox(z_rail, [p[0] for p in pts], [p[1] for p in pts])
+    if concrete or skew:
+        model["seats"]["support_length_mm"] = shoulder_length
+    if holes:
+        model["mounting_holes"] = holes
+    if joiner:
+        model["end_joiner"] = joiner
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

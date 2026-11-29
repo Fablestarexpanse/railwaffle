@@ -17,12 +17,12 @@ const ADVANCED: [string, string, [string, string][]][] = [
   ["base", "Base", [["base_width_mm", "Base width (mm)"], ["base_thickness_mm", "Base thickness (mm)"]]],
 ];
 
-function NumberField({ k, label, params, scale, setParams, copied = false }: {
-  k: string; label: string; params: P; scale?: Scale; setParams: (p: P) => void; copied?: boolean;
+function NumberField({ k, label, params, scale, setParams, copied = false, preset }: {
+  k: string; label: string; params: P; scale?: Scale; setParams: (p: P) => void; copied?: boolean; preset?: number;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const isDefault = copied || (params[k] === undefined && scale?.experimental_defaults[k] !== undefined);
-  const value = (params[k] ?? scale?.experimental_defaults[k] ?? "") as number | string;
+  const isDefault = preset === undefined && (copied || (params[k] === undefined && scale?.experimental_defaults[k] !== undefined));
+  const value = (params[k] ?? preset ?? scale?.experimental_defaults[k] ?? "") as number | string;
   return (
     <div className="field">
       <label htmlFor={k}>{label}</label>
@@ -32,14 +32,16 @@ function NumberField({ k, label, params, scale, setParams, copied = false }: {
           setParams({ ...params, [k]: e.target.value === "" ? undefined : e.target.valueAsNumber });
         }} />
       {isDefault && <span className="badge exp" title={EXPERIMENTAL_TOOLTIP}>experimental</span>}
-      {params[k] !== undefined && scale?.experimental_defaults[k] !== undefined &&
+      {params[k] === undefined && preset !== undefined && <span className="badge exp">preset</span>}
+      {params[k] !== undefined && (preset !== undefined || scale?.experimental_defaults[k] !== undefined) &&
         <button className="link" title={`Restore the default for ${label}`} onClick={() => { const n = { ...params }; delete n[k]; setParams(n); }}>Reset</button>}
     </div>
   );
 }
 
 export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scales: Scale[]; rails: RailProfile[];
-  copiedDefaults: string[]; advanced: boolean; setAdvanced: (b: boolean) => void; onRemoveSeatCalibration: () => void }) {
+  copiedDefaults: string[]; advanced: boolean; setAdvanced: (b: boolean) => void; onRemoveSeatCalibration: () => void;
+  tieSize?: number[] }) {
   const { params, setParams, scales, rails, copiedDefaults, advanced, setAdvanced } = props;
   const scale = scales.find((s) => s.id === params.scale_id);
   const kind = (params.kind as string) ?? "straight";
@@ -105,6 +107,36 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
         </select>
       </div>
       <fieldset>
+        <legend>Ties</legend>
+        <div className="field">
+          <label htmlFor="tie_style">Tie style</label>
+          <select id="tie_style" value={(params.tie_style as string | undefined) ?? "default"}
+            onChange={(event) => {
+              const next = { ...params };
+              if (event.target.value === "default") delete next.tie_style;
+              else next.tie_style = event.target.value;
+              setParams(next);
+            }}>
+            <option value="default">Scale default</option>
+            <option value="timber">Timber · rectangular</option>
+            <option value="concrete">Concrete · stepped profile</option>
+          </select>
+          {props.tieSize && <span>{props.tieSize.map((value) => value.toFixed(2)).join(" × ")} mm</span>}
+        </div>
+        <label className="toggle"><input type="checkbox" checked={params.irregular_ties === true}
+          onChange={(event) => setParams({ ...params, irregular_ties: event.target.checked })}/> Irregular spacing</label>
+        {params.irregular_ties === true && <>
+          <label className="toggle"><input type="checkbox" checked={params.skew_ties === true}
+            onChange={(event) => setParams({ ...params, skew_ties: event.target.checked })}/> Slightly skewed ties</label>
+          <div className="field">
+            <label htmlFor="tie_seed">Pattern seed</label>
+            <input id="tie_seed" type="number" min={0} max={4294967295} step={1} placeholder="1"
+              value={(params.tie_seed as number | undefined) ?? ""}
+              onChange={(event) => setParams({ ...params, tie_seed: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
+          </div>
+        </>}
+      </fieldset>
+      <fieldset>
         <legend>Printed details</legend>
         <label className="toggle"><input type="checkbox" checked={plates} onChange={(event) => {
           const next = { ...params };
@@ -136,10 +168,47 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
             }} />
         </div>}
       </fieldset>
+      <fieldset>
+        <legend>Fastening</legend>
+        {kind === "straight" && <div className="field">
+          <label htmlFor="end_joiner">End joiner</label>
+          <select id="end_joiner" value={(params.end_joiner as string | undefined) ?? "none"}
+            onChange={(event) => {
+              const next = { ...params };
+              if (event.target.value === "none") delete next.end_joiner;
+              else next.end_joiner = event.target.value;
+              setParams(next);
+            }}>
+            <option value="none">None</option>
+            <option value="both">Socket A and tongue B</option>
+            <option value="socket">Socket A only</option>
+            <option value="tongue">Tongue B only</option>
+          </select>
+        </div>}
+        {kind === "straight" && typeof params.end_joiner === "string" && params.end_joiner !== "none" &&
+          <div className="field">
+            <label htmlFor="joiner_clearance_mm">Joiner clearance (mm)</label>
+            <input id="joiner_clearance_mm" type="number" step="any" placeholder="0.20"
+              value={(params.joiner_clearance_mm as number | undefined) ?? ""}
+              onChange={(event) => setParams({ ...params, joiner_clearance_mm: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
+          </div>}
+        <label className="toggle"><input type="checkbox" checked={params.mounting_holes === true}
+          onChange={(event) => setParams({ ...params, mounting_holes: event.target.checked })}/> Mounting holes</label>
+        {params.mounting_holes === true && <div className="field">
+          <label htmlFor="mounting_hole_mm">Hole diameter (mm)</label>
+          <input id="mounting_hole_mm" type="number" step="any" placeholder="1.20"
+            value={(params.mounting_hole_mm as number | undefined) ?? ""}
+            onChange={(event) => setParams({ ...params, mounting_hole_mm: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
+          <span>Starting holes: SL-14 0.80 mm · ST-280 1.20 mm</span>
+        </div>}
+      </fieldset>
       <label className="toggle"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced</label>
       {advanced && ADVANCED.filter(([id]) => !integral || id !== "seat").map(([id, title, fields]) => (
         <fieldset key={id}><legend>{title}</legend>
-          {fields.map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} copied={copiedDefaults.includes(k)} />)}
+          {fields.map(([k, l], index) => <NumberField key={k} k={k} label={l} params={params} scale={scale}
+            setParams={setParams} copied={copiedDefaults.includes(k)}
+            preset={id === "sleepers" && index < 3 && (params.tie_style === "concrete" || params.tie_style === "timber")
+              ? props.tieSize?.[index] : undefined} />)}
         </fieldset>))}
     </aside>
   );

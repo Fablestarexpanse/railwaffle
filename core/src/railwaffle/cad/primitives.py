@@ -41,6 +41,15 @@ class PolygonPrism:
     role: str
 
 
+@dataclass(frozen=True)
+class Bore:
+    x: float
+    y: float
+    radius: float
+    z0: float
+    height: float
+
+
 Primitive = Box | AnnularSector | PolygonPrism
 _TYPES = {Box: "box", AnnularSector: "sector", PolygonPrism: "polygon"}
 
@@ -54,7 +63,16 @@ def has_integral_rails(model: dict) -> bool:
 
 
 def whole_part_only(model: dict) -> bool:
-    return model["centerline"]["kind"] == "transition" or has_integral_rails(model)
+    return model["centerline"]["kind"] == "transition" or has_integral_rails(model) or has_fastening(model)
+
+
+def has_fastening(model: dict) -> bool:
+    return bool(model.get("mounting_holes") or model.get("end_joiner"))
+
+
+def mounting_bores(model: dict) -> tuple[Bore, ...]:
+    return tuple(Bore(*hole["position"], hole["diameter_mm"] / 2, -0.01, model["z"]["base_top"] + 0.02)
+                 for hole in model.get("mounting_holes", ()))
 
 
 def track_base(length: float, width: float, thickness: float, radius: float | None, sweep: float) -> Box | AnnularSector:
@@ -73,18 +91,27 @@ def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
     shw, shh = seats["shoulder_width_mm"], seats["shoulder_height_mm"]
     across = [side * rc + k * (gap / 2 + shw / 2) for side in (1, -1) for k in (1, -1)]
     integral = has_integral_rails(model)
-    for x, y, h in model["sleepers"]["poses"]:
+    sleepers = model["sleepers"]
+    skews = sleepers.get("skew_rad", [0.0] * len(sleepers["poses"]))
+    for (x, y, h), skew in zip(sleepers["poses"], skews):
         # The sleeper ends extend past the base and must contact the bed there.
-        group = [Box(x, y, 0.0, sw, sl, z["sleeper_top"], h, "sleeper")]
+        tie_heading = h + skew
+        lower = sleepers.get("lower_top_mm", z["sleeper_top"])
+        role = "concrete_tie" if "top_width_mm" in sleepers else "skew_tie" if "skew_rad" in sleepers else "sleeper"
+        group = [Box(x, y, 0.0, sw, sl, lower, tie_heading, role)]
+        if "top_width_mm" in sleepers:
+            group.append(Box(x, y, lower, sleepers["top_width_mm"], sl, z["sleeper_top"] - lower,
+                             tie_heading, "concrete_tie"))
         pose = Pose(x, y, h)
         for d in () if integral else across:
             ox, oy = offset_point(pose, d)
-            group.append(Box(ox, oy, z["sleeper_top"], sw, shw, shh, h, "shoulder"))
+            group.append(Box(ox, oy, z["sleeper_top"], seats.get("support_length_mm", sw), shw, shh, h, "shoulder"))
+        tie_pose = Pose(x, y, tie_heading)
         for detail in model.get("sleeper_details", ()):
             for side in (-1, 1):
-                ox, oy = offset_point(pose, side * detail["across_mm"])
+                ox, oy = offset_point(tie_pose, side * detail["across_mm"])
                 group.append(Box(ox, oy, detail["z0"], detail["length"], detail["width"], detail["height"],
-                                 h, detail["role"]))
+                                 tie_heading, detail["role"]))
         yield tuple(group)
 
 

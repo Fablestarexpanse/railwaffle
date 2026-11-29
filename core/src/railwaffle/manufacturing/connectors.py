@@ -2,14 +2,14 @@
 
 import hashlib
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from railwaffle.cad.build import to_build123d
-from railwaffle.cad.primitives import AnnularSector, Box
+from railwaffle.cad.primitives import AnnularSector, Bore, Box
 from railwaffle.cad.print_bounds import Bounds, Primitive, rotated_bounds
 from railwaffle.manufacturing.bed import Bed, Placement
-from railwaffle.manufacturing.segments import Endpoint, Segment
+from railwaffle.manufacturing.segments import Endpoint, Segment, slice_track
 
 if TYPE_CHECKING:
     from build123d import Shape
@@ -47,8 +47,9 @@ class EndConnector:
 @dataclass(frozen=True)
 class PrintableGeometry:
     positives: tuple[Primitive, ...]
-    slots: tuple[Box, ...]
+    slots: tuple[Box | Bore, ...]
     expected_bounds: Bounds
+    requires_flat: bool = False
 
     def solid(self) -> "Shape":
         part = to_build123d(self.positives)
@@ -57,7 +58,7 @@ class PrintableGeometry:
         for box in self.slots:
             cut = part - to_build123d([box])
             if cut is None or len(cut.solids()) != 1 or not cut.is_valid or not 0 < cut.volume < part.volume:
-                raise ValueError("slot must remove material without detaching or invalidating the base")
+                raise ValueError("cut must remove material without detaching or invalidating the base")
             part = cut
         return part
 
@@ -126,7 +127,7 @@ def _check_lateral_support(base: Primitive, width: float, reach: float) -> None:
 def apply_connectors(segment: Segment, spec: ConnectorSpec, joins: tuple[bool, bool]) -> SegmentGeometry:
     """Apply an incoming slot and outgoing tongue to the requested internal ends."""
     positives = segment.primitives
-    slots: tuple[Box, ...] = ()
+    slots: tuple[Box | Bore, ...] = segment.holes
     ends = []
     part_id = segment.id
     if spec.style != "none" and any(joins):
@@ -140,17 +141,17 @@ def apply_connectors(segment: Segment, spec: ConnectorSpec, joins: tuple[bool, b
         if incoming:
             slot_depth = length + clearance
             _check_lateral_support(base, width + 2 * clearance, slot_depth)
-            first_sleeper = next(p for p in positives if p.role == "sleeper")
+            first_sleeper = next(p for p in positives if p.role in ("sleeper", "concrete_tie", "skew_tie"))
             if slot_depth + _EPSILON_MM >= rotated_bounds([first_sleeper], 0).min_mm[0]:
                 raise ValueError("slot reaches the first sleeper; use a shorter connector or another cut")
             slot = _end_box(first, -_OVERRUN_MM, slot_depth, width + 2 * clearance,
                             -_OVERRUN_MM, base.height + 2 * _OVERRUN_MM, "slot")
             if isinstance(base, AnnularSector) and abs(base.sweep) > math.pi:
-                for sleeper in (part for part in positives if part.role == "sleeper"):
+                for sleeper in (part for part in positives if part.role in ("sleeper", "concrete_tie", "skew_tie")):
                     lo, hi = (bounds := rotated_bounds([sleeper], 0)).min_mm, bounds.max_mm
                     if lo[0] <= slot_depth and hi[0] >= -_OVERRUN_MM and lo[1] <= slot.width / 2 and hi[1] >= -slot.width / 2:
                         raise ValueError("slot can intersect a returning sleeper on the curve; choose another cut")
-            slots = (slot,)
+            slots = (*slots, slot)
             ends.append(EndConnector(first.id, "slot", slot))
         if outgoing:
             overlap = min(length / 2, 1.0)
@@ -161,6 +162,19 @@ def apply_connectors(segment: Segment, spec: ConnectorSpec, joins: tuple[bool, b
         digest = f"{segment.id}:top_slot/1:{incoming}:{outgoing}:{width}:{length}:{height}:{clearance}"
         part_id = hashlib.sha256(digest.encode()).hexdigest()[:16]
     return SegmentGeometry(part_id, segment, PrintableGeometry(positives, slots, rotated_bounds(positives, 0)), tuple(ends))
+
+
+def fastened_track(model: dict) -> SegmentGeometry:
+    segment, = slice_track(model, ())
+    joiner = model.get("end_joiner")
+    if joiner is None:
+        part = apply_connectors(segment, ConnectorSpec(), (False, False))
+    else:
+        spec = ConnectorSpec("top_slot", joiner["tongue_width_mm"], joiner["tongue_length_mm"],
+                             joiner["height_mm"], joiner["clearance_mm"], ConnectorProvenance("user_experimental"))
+        mode = joiner["mode"]
+        part = apply_connectors(segment, spec, (mode in ("both", "socket"), mode in ("both", "tongue")))
+    return replace(part, geometry=replace(part.geometry, requires_flat=True))
 
 
 def build_connector_coupon(spec: ConnectorSpec) -> dict[str, PrintableGeometry]:

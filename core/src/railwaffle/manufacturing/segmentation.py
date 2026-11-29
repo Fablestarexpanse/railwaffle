@@ -3,9 +3,12 @@
 import math
 from dataclasses import dataclass, replace
 
+from railwaffle.cad.primitives import has_fastening
 from railwaffle.cad.print_bounds import Bounds
 from railwaffle.manufacturing.bed import Bed, placement_candidates
-from railwaffle.manufacturing.connectors import ConnectorSpec, SegmentGeometry, apply_connectors, finite_number, validate_connector
+from railwaffle.manufacturing.connectors import (
+    ConnectorSpec, SegmentGeometry, apply_connectors, fastened_track, finite_number, validate_connector,
+)
 from railwaffle.manufacturing.segments import Interval, Segment, TrackSlices, cut_candidates, slice_track
 
 _MAX_CUTS = 256
@@ -221,6 +224,16 @@ def plan_segmentation(model: dict, bed: Bed, options: SegmentationOptions) -> Se
         _validate(options, length, bed)
     except ValueError as error:
         return _refusal("invalid_options", str(error), "Correct the bounds, cut options, or connector calibration and try again.")
+    if has_fastening(model):
+        if options.cut_stations_mm or options.connector.style != "none" or not _within_lengths(length, options):
+            return _refusal("fastening_whole_only", "Mounting holes and end joiners require a whole part.",
+                            "Remove cut options and use a bed that fits the entire piece.")
+        try:
+            part = _fits(fastened_track(model), bed, options.allowance_mm)
+            part = _verify(part, bed, options.allowance_mm)
+        except ValueError as error:
+            return _refusal("no_solution", str(error), "Check the whole-part size and fastening settings.")
+        return SegmentationResult((_cut_path((part,), options.connector),))
     if model["rails"].get("integral") and (options.cut_stations_mm or options.connector.style != "none"):
         return _refusal("printed_rail_whole_only", "Fully printed rails require a whole straight part without cut connectors.",
                         "Remove cuts and connectors and use a printer bed that fits the entire part.")

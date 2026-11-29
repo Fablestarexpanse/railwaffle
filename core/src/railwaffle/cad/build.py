@@ -1,13 +1,15 @@
 import math
 
-from railwaffle.cad.primitives import Box, PolygonPrism
+from railwaffle.cad.primitives import Bore, Box, PolygonPrism
 
 STL_BACKEND = "manifold"  # D-11: set to the value EXP-001 measured; change only with a new decision entry
 ARC_CHORD_TOL_MM = 0.01
 
 
 def _b123d_prim(p):
-    from build123d import Box as BBox, Edge, Face, Plane, Pos, Rot, Wire, extrude
+    from build123d import Box as BBox, Cylinder, Edge, Face, Plane, Pos, Rot, Wire, extrude
+    if isinstance(p, Bore):
+        return Pos(p.x, p.y, p.z0 + p.height / 2) * Cylinder(p.radius, p.height)
     if isinstance(p, Box):
         return Pos(p.x, p.y, p.z0 + p.height / 2) * Rot(0, 0, math.degrees(p.heading)) * BBox(p.length, p.width, p.height)
     if isinstance(p, PolygonPrism):

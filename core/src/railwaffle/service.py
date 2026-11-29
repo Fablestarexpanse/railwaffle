@@ -11,16 +11,17 @@ from tempfile import TemporaryDirectory
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.calibration import results as calibration_results
 from railwaffle.cad import handoff, returns, solidcraft
-from railwaffle.cad.primitives import from_model, has_integral_rails, primitive_payload
+from railwaffle.cad.primitives import from_model, has_fastening, has_integral_rails, primitive_payload
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
-from railwaffle.export.files import export_step, export_stl
+from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid
 from railwaffle.generators.track import EXPERIMENTAL_KEYS, INNER_RADIUS_MARGIN_MM, GeometryInvalid, generate
 from railwaffle.geometry.path import Arc, Line, offset_point
 from railwaffle.geometry.transition import Transition
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
+from railwaffle.manufacturing.connectors import fastened_track
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
 _log = get_logger("service")
@@ -228,9 +229,13 @@ def _with_margin(profile: dict, margin: float | None) -> dict:
 
 
 def _preview(model: dict) -> dict:
-    prims = [primitive_payload(p) for p in from_model(model)]
+    if has_fastening(model):
+        vertices, faces = fastened_track(model).geometry.solid().tessellate(0.05, 0.15)
+        preview = {"primitives": [], "mesh": {"vertices": [tuple(vertex) for vertex in vertices], "triangles": faces}}
+    else:
+        preview = {"primitives": [primitive_payload(p) for p in from_model(model)]}
     if has_integral_rails(model):
-        return {"primitives": prims, "rails": []}
+        return dict(preview, rails=[])
     cl, rail = model["centerline"], model["rail"]
     if cl["kind"] == "transition":
         path = Transition.from_centerline(cl)
@@ -243,7 +248,7 @@ def _preview(model: dict) -> dict:
         pts = [[*offset_point(path.pose_at(cl["length_mm"] * i / (n - 1)), d), model["z"]["sleeper_top"]] for i in range(n)]
         rails.append({"side": side, "points": pts, "head_width_mm": rail["head_width_mm"],
                       "height_mm": rail["height_mm"], "preview_only": True})
-    return {"primitives": prims, "rails": rails}
+    return dict(preview, rails=rails)
 
 
 def track_generate(params: dict, printer: dict | None = None, overrides: list | None = None) -> dict:
@@ -306,19 +311,22 @@ def track_export(params: dict, formats: list[str], out_dir: str, printer: dict |
         raise ValueError("formats must be a non-empty array of stl or step")
     if len(formats) != len(set(formats)):
         raise ValueError("formats must be unique")
-    res = track_generate(params, printer)
+    res = _generate_track(params, printer_get(printer), preview=False)
     if res["model"] is None:
         raise ValueError("geometry is invalid: " + res["findings"][0]["what"])
     m = res["model"]
     target = safe_out_dir(out_dir)
-    prims = from_model(m)
+    solid = fastened_track(m).geometry.solid() if has_fastening(m) else None
+    prims = from_model(m) if solid is None else None
+    solid_exporters = {"stl": export_stl_solid, "step": export_step_solid}
     stem = f"rw_{m['scale']['id']}_{m['centerline']['kind']}_{m['param_hash'][:8]}"
     exports = []
     with TemporaryDirectory(dir=target) as staging:
         for fmt in formats:
             destination = target / f"{stem}.{fmt}"
             temporary_path = Path(staging) / destination.name
-            report = exporters[fmt](prims, m["printed_bbox"], temporary_path)
+            report = (exporters[fmt](prims, m["printed_bbox"], temporary_path) if solid is None else
+                      solid_exporters[fmt](solid, m["printed_bbox"], temporary_path, flat=True))
             if report["ok"]:
                 temporary_path.replace(destination)
             report["path"] = str(destination)

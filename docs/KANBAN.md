@@ -48,4 +48,6 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | Fully printed straight rail mode | Complete | Whole HO reference passed flat checks and sliced with supports disabled |
 | Fully printed rail wheel fit and wear | Blocked | Requires physical parts and tests with the intended rolling stock |
 | Optional sleeper details | Complete | Toggle tie plates, select fastener style, and resize detail to suit the printer |
+| Whole-track fastening | Complete | Optional base-only bores plus an alignment tongue and open socket on whole straights |
+| Visual sizing and tie style | Complete | Drag the end of a default preview, select timber or concrete, and reproduce irregular spacing and skew |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

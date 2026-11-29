@@ -6,7 +6,7 @@ from bisect import bisect_left
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from railwaffle.cad.primitives import Box, Primitive, from_model, sleeper_groups, track_base, whole_part_only
+from railwaffle.cad.primitives import Bore, Box, Primitive, from_model, mounting_bores, sleeper_groups, track_base, whole_part_only
 from railwaffle.geometry.path import Arc, Line, Pose, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
 
@@ -33,6 +33,7 @@ class Segment:
     sleeper_stations_mm: tuple[float, ...]
     primitives: tuple[Primitive, ...]
     endpoints: tuple[Endpoint, Endpoint]
+    holes: tuple[Bore, ...] = ()
 
 
 def _finite(value: float) -> bool:
@@ -54,6 +55,8 @@ def _protected_intervals(protected: Sequence[Interval], length: float) -> list[I
 def _safe_gaps(model: dict) -> Iterator[Interval]:
     stations = model["sleepers"]["stations_mm"]
     length, width, _ = model["sleepers"]["size_mm"]
+    width = model["sleepers"].get("cut_width_mm", width)
+    length = model["sleepers"].get("cut_length_mm", length)
     radius = model["centerline"]["radius_mm"]
     half = sleeper_end_allowance(width, length, radius) / 2
     for left, right in zip(stations, stations[1:]):
@@ -112,7 +115,7 @@ def _slice(model: dict, path: Line | Arc | Transition, start: float, stop: float
             f"{segment_id}:{frame['id']}", tuple(frame["position"]), tuple(frame["tangent"]), frame["curvature"],
             frame["rail_top_z"], frame["gauge_mm"], frame["rail_profile_id"],
         ) for frame in model["endpoints"])
-        return Segment(segment_id, pose, (start, stop), local_stations, tuple(from_model(model)), endpoints)
+        return Segment(segment_id, pose, (start, stop), local_stations, tuple(from_model(model)), endpoints, mounting_bores(model))
     distance = stop - start
     if isinstance(path, Arc):
         sweep = path.angle if start == 0 and stop == path.length else path.curvature * distance

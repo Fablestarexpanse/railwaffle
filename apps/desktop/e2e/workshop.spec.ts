@@ -203,3 +203,45 @@ test("sleeper details are optional and show printer-specific nozzle feedback", a
   await expect(page.getByLabel("Detail size (mm)")).toHaveCount(0);
   await expect(page.getByTestId("findings")).not.toContainText("MFG-005");
 });
+
+test("dragging track end changes length and bends a plain straight", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Length (mm)", { exact: true })).toHaveValue("120");
+  await page.getByRole("button", { name: "Edit shape" }).click();
+  const end = page.getByRole("button", { name: "Drag end B" });
+  async function dragTo(x: number, y: number) {
+    const screen = await end.evaluate((element, target) => {
+      const handle = element as SVGCircleElement;
+      const transform = handle.getScreenCTM()!;
+      const start = new DOMPoint(handle.cx.baseVal.value, handle.cy.baseVal.value).matrixTransform(transform);
+      const finish = new DOMPoint(target[0], -target[1]).matrixTransform(transform);
+      return { from: [start.x, start.y], to: [finish.x, finish.y] };
+    }, [x, y]);
+    await page.mouse.move(screen.from[0], screen.from[1]);
+    await page.mouse.down();
+    await page.mouse.move(screen.to[0], screen.to[1], { steps: 7 });
+    await page.mouse.up();
+  }
+  await dragTo(145, 0);
+  await expect.poll(async () => Number(await page.getByLabel("Length (mm)", { exact: true }).inputValue())).toBeCloseTo(145, 0);
+  await expect.poll(async () => Number(await end.getAttribute("cx"))).toBeCloseTo(145, 0);
+  await dragTo(120, 26);
+  await expect(page.getByLabel("Radius (mm)", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
+});
+
+test("choose concrete, irregular ties, a joiner and base holes and export", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Tie style").selectOption("concrete");
+  await page.getByLabel("Irregular spacing").check();
+  await page.getByLabel("Slightly skewed ties").check();
+  await page.getByLabel("Pattern seed").fill("7");
+  await page.getByLabel("End joiner").selectOption("both");
+  await page.getByLabel("Mounting holes").check();
+  await expect(page.getByLabel("Hole diameter (mm)")).toBeVisible();
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Export…" }).click();
+  await page.getByRole("button", { name: "Export now" }).click();
+  await expect(page.getByTestId("export-results")).toContainText("STEP saved and verified", { timeout: 50_000 });
+  await expect(page.getByTestId("export-results")).toContainText("STL saved and verified");
+});

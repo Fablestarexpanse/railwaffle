@@ -103,6 +103,14 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .views button { padding: 4px 11px; background: transparent; border-color: transparent; }
 .views button[aria-pressed="true"] { background: #3c3127; border-color: #705a40; }
 .viewport { flex: 1; min-height: 0; }
+.plan-editor { position: absolute; inset: 57px 0 0; display: flex; flex-direction: column; }
+.plan-editor svg { flex: 1; min-height: 0; width: 100%; touch-action: none; }
+.plan-editor text { fill: var(--text); pointer-events: none; }
+.plan-editor p { padding: 0 14px 10px; color: var(--muted); }
+.edit-centerline { fill: none; stroke: #677989; stroke-linecap: butt; }
+.edit-anchor { fill: #d0dae1; }
+.edit-handle { fill: #ffad66; stroke: #512e13; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }
+.edit-handle:focus { stroke: white; }
 .viewport-legend {
   position: absolute;
   pointer-events: none;

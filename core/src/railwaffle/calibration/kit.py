@@ -89,7 +89,9 @@ def build_kit(reg, raw: dict) -> dict:
         raise ValueError("calibration params must be an object")
     track_params = {key: value for key, value in raw.items()
                     if key not in {"kind", "length_mm", "radius_mm", "angle_deg", "seat_calibration",
-                                   "tie_plates", "fastener_style", "detail_width_mm"}
+                                   "tie_plates", "fastener_style", "detail_width_mm", "mounting_holes",
+                                   "mounting_hole_mm", "end_joiner", "joiner_clearance_mm",
+                                   "tie_style", "irregular_ties", "skew_ties", "tie_seed"}
                     and (key != "manufacturing_mode" or value != "fully_printed")}
     model = generate(reg, {**track_params, "kind": "straight", "length_mm": len(DELTAS) * PITCH})
     kit_id = model["param_hash"][:12]

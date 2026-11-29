@@ -93,6 +93,12 @@ In track parameters, `tie_plates: true` enables the simplified outer plate pads.
 
 The visual options represent tie plates with spikes and simplified clips seen on full-size track. Their dimensions are experimental model geometry. [Union Pacific industrial track specifications](https://www.up.com/content/dam/upcom/migration/uprr/customers/industrialdevelopment/operationsspecs/specifications/documents/up-pdf-nativedocs/pdf-up-ind-ind-trk-const.pdf) · [Amtrak track maintenance specifications](https://www.amtrak.com/content/dam/projects/dotcom/english/public/documents/corporate/engineering-practices/engineering-manuals/amtrak-mw-1000-limits-specifications-for-track-safety-maintenance-construction.pdf)
 
+## Track fastening and ties
+
+On a whole straight, set `end_joiner` to `"both"`, `"socket"`, or `"tongue"` to add the open slot at A, the tab at B, or both. The tab is 5 mm wide and extends 3 mm beyond the nominal joint. `joiner_clearance_mm` defaults to 0.2 mm, with clearance on each side and at the back of the slot. The rail endpoints stay at their nominal stations. Set `mounting_holes: true` for vertical centerline bores between sleepers, with `mounting_hole_mm` defaulting to 1.2. End features and bores are put through the normal export and flat-support workflow. Manufacturing requires the piece to fit without segmentation.
+
+`tie_style` accepts `"default"`, `"timber"`, or `"concrete"`. Explicit sleeper dimensions override the preset. Turn on `irregular_ties` for uneven spacing, optionally set `skew_ties: true`, and use the integer `tie_seed` to reproduce a pattern. The rail geometry and gauge stay independent of the tie pattern. [Workshop walkthrough](../apps/desktop/README.md#visual-sizing-and-tie-styles)
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

@@ -12,6 +12,22 @@ Choose **Straight track**, then select **Fully printed (straight track)** under 
 
 This mode is experimental for display and unpowered rolling stock. Ordinary print material cannot conduct track power. Check wheel fit and wear on a short part before building a layout. The Workshop returns to hybrid metal rails when you switch to a curved generator.
 
+## Visual sizing and tie styles
+
+The Workshop opens on a 120 mm straight with a live preview. Circular and transition curves start with editable defaults. Choose **Edit shape** in the preview toolbar and drag end B while A stays fixed. Drag a plain straight sideways to bend it into a circular curve. Joined and fully printed straights resize along their axis. Drag a transition to change length while keeping its start and end curvatures. The dimension fields update when you release the handle. The focused handle also accepts the arrow keys, with Shift for larger steps.
+
+Under **Ties**, choose the scale default, a rectangular timber preset, or a stepped concrete preset. The dimensions shown there are the resolved tie length, width, and thickness. You can override them in **Advanced**. Turn on **Irregular spacing** for deterministic variation, and optionally **Slightly skewed ties**. Change the seed to get a new pattern. Rail gauge and path remain the same.
+
+The timber preset uses the 8 ft 6 in, 7 × 9 in example. The concrete preset uses nominal dimensions from one Metrolinx drawing and simplifies its section into printable steps. [Michigan DOT timber specifications](https://www.michigan.gov/mdot/-/media/Project/Websites/MDOT/Travel/Mobility/Rail/State-Owned-Rail/2015-Railroad-Specifications-Except-Dearborn-Kzoo.pdf) · [Metrolinx concrete tie drawing GTS-2004](https://assets.metrolinx.com/image/upload/v1738374412/Documents/Engineering/GTS_2004.pdf)
+
+## Joining and mounting track
+
+Under **Fastening**, select **Socket A and tongue B** on straight pieces to repeat the same part. The tongue drops into the open socket on the next part. Each single-ended option leaves a plain end for a terminal piece. The joiner aligns and supports the pieces for gluing or baseboard mounting. Fit-test a short print before committing to a layout.
+
+Turn on **Mounting holes** to bore up to two vertical holes through the base between sleepers. The hole diameter is editable. Online suppliers list 0.55 mm shanks for PECO SL-14 and 0.95 mm shanks for ST-280. The matching suggested CAD holes are 0.80 and 1.20 mm, with 1.20 mm as the default. Check the specific nail, hole, and head clearance on a trial print. [Squires track pins](https://www.squirestools.com/wp-content/uploads/S26-Fittings.pdf)
+
+Treat fastened parts as whole pieces in manufacturing. The envelope includes the tongue. The end joiner is plastic, so hybrid track still uses its usual metal rail joiners where electrical continuity matters.
+
 ## Printed details
 
 Under **Printed details**, toggle **Tie plates** independently and set **Fasteners** to **None**, **Square spike heads**, or **Rectangular clip blocks**. These simplified details sit on the sleeper outside each rail or rail seat. They leave the gauge and metal-rail contact surfaces unchanged.

@@ -22,6 +22,7 @@ export type SectorPrim = { type: "sector"; cx: number; cy: number; r_in: number;
 export type PolygonPrim = { type: "polygon"; points: Point2[]; z0: number; height: number; role: string };
 export interface Preview {
   primitives: (BoxPrim | SectorPrim | PolygonPrim)[];
+  mesh?: CadMesh;
   rails: {
     side: "left" | "right";
     points: [number, number, number][];
@@ -35,7 +36,7 @@ export interface TrackModel {
   param_hash: string; gauge_mm: number; params: Record<string, unknown> & { experimental_fields: string[] };
   centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number; sagitta_mm: number | null };
   rails: { left_gauge_line_mm: number; right_gauge_line_mm: number; inner_gauge_line_mm: number; outer_gauge_line_mm: number; note: string };
-  sleepers: { count: number; spacing_mm: number };
+  sleepers: { count: number; spacing_mm: number; size_mm: number[] };
   endpoints: { id: string; position: number[]; tangent: number[]; curvature: number; rail_top_z: number }[];
   printed_bbox: Bbox; assembly_bbox: Bbox; rail: { id: string; height_mm: number };
 }

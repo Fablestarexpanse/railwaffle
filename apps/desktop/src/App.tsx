@@ -5,6 +5,7 @@ import { CatalogPanel } from "./CatalogPanel";
 import { ExportPanel } from "./ExportPanel";
 import { ManufacturingPanel } from "./ManufacturingPanel";
 import { ParamsPanel } from "./ParamsPanel";
+import { PlanEditor } from "./PlanEditor";
 import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
 import { rpc } from "./rpc";
 import { StatusBar } from "./StatusBar";
@@ -13,7 +14,7 @@ import { useGenerate } from "./useGenerate";
 import { Viewport, type View } from "./Viewport";
 
 const INITIAL_PARAMS = { scale_id: "nmra-ho", kind: "straight", length_mm: 120 };
-const VIEWS: Record<View, string> = { "3d": "3D", top: "Top", side: "Side" };
+const VIEWS: Record<View | "edit", string> = { "3d": "3D", top: "Top", side: "Side", edit: "Edit shape" };
 
 type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
 type Dialog = "track" | "calibration" | "calibration-results";
@@ -36,7 +37,7 @@ export default function App() {
   const [custom, setCustom] = useState<CustomPrinter>({ x_mm: 256, y_mm: 256, z_mm: 250, nozzle_mm: 0.4, margin_mm: 5 });
   const [overrides, setOverrides] = useState<object[]>([]);
   const [advanced, setAdvanced] = useState(false);
-  const [view, setView] = useState<View>("3d");
+  const [view, setView] = useState<View | "edit">("3d");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [workspace, setWorkspace] = useState<"track" | "manufacturing" | "catalog">("track");
   const [catalogRecord, setCatalogRecord] = useState<CatalogRecord | null>(null);
@@ -93,6 +94,10 @@ export default function App() {
     const next = { ...params, kind } as Record<string, unknown>;
     if (kind !== "straight" && next.manufacturing_mode === "fully_printed") {
       delete next.manufacturing_mode;
+    }
+    if (kind !== "straight") {
+      delete next.end_joiner;
+      delete next.joiner_clearance_mm;
     }
     if (kind === "curve") {
       editParams({ ...next, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
@@ -173,11 +178,13 @@ export default function App() {
         <div className="viewport-toolbar">
           <h2>Preview</h2>
           <div className="views" role="group" aria-label="Camera view">
-            {(Object.keys(VIEWS) as View[]).map((key) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEWS[key]}</button>)}
+            {(Object.keys(VIEWS) as (View | "edit")[]).map((key) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEWS[key]}</button>)}
           </div>
         </div>
-        <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />
-        {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
+        {view === "edit" ? state.result?.model &&
+          <PlanEditor model={state.result.model} preview={state.result.preview} params={params} onChange={editParams} /> :
+          <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />}
+        {view !== "edit" && state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
           {state.result.preview.rails.length ? "Metal rails · preview only" : "Printed rails · part of the solid"}
         </div>}
       </main>
@@ -192,6 +199,7 @@ export default function App() {
       </main>}
       <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced}
+        tieSize={state.result?.model?.sleepers.size_mm}
         onRemoveSeatCalibration={() => editParams(removeSeatCalibration(params, true))} />
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />

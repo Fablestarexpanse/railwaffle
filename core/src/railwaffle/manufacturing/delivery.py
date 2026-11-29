@@ -31,6 +31,12 @@ def _fingerprint(value) -> str:
     return hashlib.sha256(_canonical(value).encode()).hexdigest()
 
 
+def _geometry_fingerprint(geometry) -> str:
+    data = asdict(geometry)
+    data.pop("requires_flat")
+    return _fingerprint(data)
+
+
 def _object(value, name: str) -> dict:
     if not isinstance(value, dict):
         raise ValueError(f"{name} must be an object")
@@ -145,7 +151,7 @@ class PlanningRequest:
         return _fingerprint({
             "generator": GENERATOR_VERSION, "algorithm": ALGORITHM, "source_hash": self.source_hash,
             "printer_limits": bed_limits, "options": asdict(self.options),
-            "parts": [(part.id, _fingerprint(asdict(part.geometry))) for part in self.plan.parts],
+            "parts": [(part.id, _geometry_fingerprint(part.geometry)) for part in self.plan.parts],
             "placement_method": self.plan.placement_method,
             "placements": [asdict(pose) for plate in self.plan.plates for pose in plate.placements],
         })
@@ -297,8 +303,10 @@ def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) ->
 def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], formats: tuple[str, ...]) -> list[dict]:
     files = []
     for part_id, geometry in geometries.items():
-        solid = geometry.solid() if geometry.slots else None
-        solid_checks = {"flat": True} if solid is not None and needs_flat_check(geometry.positives) else {}
+        solid = geometry.solid() if geometry.slots or geometry.requires_flat else None
+        solid_checks = {"flat": True} if solid is not None and (
+            geometry.requires_flat or needs_flat_check(geometry.positives)
+        ) else {}
         for fmt in formats:
             name = f"{part_id}.{fmt}"
             path = folder / name

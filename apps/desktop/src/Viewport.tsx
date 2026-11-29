@@ -6,7 +6,7 @@ import { boxMatrices, polygonGeometry, sectorGeometry } from "./geometry";
 import type { Bbox, BoxPrim, CadMesh, PolygonPrim, Preview, SectorPrim, TrackModel } from "./types";
 
 const COLORS: Record<string, string> = { base: "#626b75", sleeper: "#936848", shoulder: "#d3a170", rail: "#98a9ba",
-  tie_plate: "#a7a5a0", spike: "#c0c6cb", clip: "#c59067" };
+  tie_plate: "#a7a5a0", spike: "#c0c6cb", clip: "#c59067", concrete_tie: "#96948c", skew_tie: "#936848" };
 
 function Boxes({ boxes, color }: { boxes: BoxPrim[]; color: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -94,6 +94,7 @@ export function Viewport({ preview, model, view, imported }: {
       {Object.entries(byRole).map(([role, boxes]) => <Boxes key={`${role}:${boxes.length}`} boxes={boxes} color={COLORS[role] ?? "#999"} />)}
       {sectors.map((s, i) => <Sector key={i} s={s} />)}
       {polygons.map((base, i) => <PolygonBase key={i} base={base} />)}
+      {preview?.mesh && <ImportedMesh data={preview.mesh} />}
       {preview?.rails.map((r) => <Line key={r.side} points={r.points} color="#b8c4cf" lineWidth={2} dashed={false} />)}
       {imported && <ImportedMesh data={imported.mesh} />}
       <OrbitControls makeDefault />

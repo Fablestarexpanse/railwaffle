@@ -1,4 +1,4 @@
-NEXT: M6 endpoint placement in the Workshop. Scope attaching planar parts by compatible endpoints and showing their assembled layout. Physical measurements for kit `86a303f5c9d7` are pending. [M6 plan](superpowers/plans/2026-11-29-m6-advanced-trackwork.md)
+NEXT: M6 assembled layouts. Use compatible endpoint frames to place multiple track pieces in the Workshop. Physical measurements for kit `86a303f5c9d7` are pending. [M6 plan](superpowers/plans/2026-11-29-m6-advanced-trackwork.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -29,4 +29,5 @@ NEXT: M6 endpoint placement in the Workshop. Scope attaching planar parts by com
 - M6 whole transitions are printable through the Workshop and CLI. Both handed HO references passed the flat-support checks and sliced with supports disabled. Transition cutting and connectors are pending. [Test results](TEST_RESULTS.md)
 - Fully printed straight track exports integral rails in a single solid. The HO reference retained 16.50 mm gauge and sliced with supports disabled. Wheel fit and wear still require physical testing. [Workshop guide](../apps/desktop/README.md#fully-printed-straight-track)
 - Optional tie plates, spike heads, and clip blocks can be switched off or resized. The default HO examples sliced with supports disabled, and the nozzle-width finding followed the selected printer. [Workshop guide](../apps/desktop/README.md#printed-details)
+- The Workshop supports optional base holes and straight-track joiners, visual sizing from a fixed endpoint, timber/concrete tie presets, and seeded irregular spacing and skew. A joined HO reference passed independent STEP and slicer checks. [Test results](TEST_RESULTS.md)
 - Hybrid straight and circular track STL use Manifold. Transition STL, integral rail STL, STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

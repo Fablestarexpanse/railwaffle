@@ -36,7 +36,8 @@ def _check_flat_part(mesh, res: dict) -> None:
 
 
 def needs_flat_check(primitives) -> bool:
-    return any(isinstance(p, PolygonPrism) or p.role in {"rail", "tie_plate", "spike", "clip"} for p in primitives)
+    return any(isinstance(p, PolygonPrism) or
+               p.role in {"rail", "tie_plate", "spike", "clip", "concrete_tie", "skew_tie"} for p in primitives)
 
 
 def _check_mesh(path: Path, expected_bbox: dict, res: dict, *, flat: bool = False) -> float:
