@@ -6,9 +6,15 @@ RailWaffle is a local-first, procedural model-railroad track engineering and 3D-
 
 RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice or control printers.
 
-![RailWaffle Workshop showing a fully printed straight with dovetail ends and paired mounting holes](docs/Workshop.png)
+## Easy install on Windows 11
 
-On Windows, clone or download the repository and run `startup.bat`. Run `upgrade.bat` to update a Git clone. [Download and setup instructions](docs/INSTALL_WINDOWS.md)
+1. **One-time setup.** Install Node.js LTS, `uv`, and the Tauri Windows prerequisites (Rust, MSVC C++ Build Tools, and WebView2 if missing). [Step-by-step prerequisite guide](docs/INSTALL_WINDOWS.md#install-the-prerequisites-once)
+2. **Download and extract.** Open the RailWaffle repository, choose **Code → Download ZIP**, and extract the whole ZIP to a folder you own, such as Downloads. [RailWaffle on GitHub](https://github.com/Fablestarexpanse/railwaffle)
+3. **Launch.** Open the extracted folder and double-click **`startup.bat`**. The first run needs internet access and can take several minutes while it downloads dependencies and builds the Workshop. Keep the console open while you use the app.
+
+**To update**, close RailWaffle. If you installed from ZIP, download and extract the new ZIP to a fresh folder, then run `startup.bat` again. If you installed with Git, double-click `upgrade.bat`, then run `startup.bat`. [Git install and upgrade instructions](docs/INSTALL_WINDOWS.md#get-railwaffle)
+
+![RailWaffle Workshop showing a fully printed straight with dovetail ends and paired mounting holes](docs/Workshop.png)
 
 ## Status
 
