@@ -239,6 +239,10 @@ test("choose concrete, irregular ties, a joiner and base holes and export", asyn
   await page.getByLabel("End joiner").selectOption("both");
   await page.getByLabel("Mounting holes").check();
   await expect(page.getByLabel("Hole diameter (mm)")).toBeVisible();
+  await page.getByLabel("Ties between pairs").fill("4");
+  await page.getByLabel("Number of pairs").fill("99");
+  await expect(page.getByTestId("findings")).toContainText("GEO-012");
+  await page.getByLabel("Number of pairs").fill("2");
   await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid", { timeout: 30_000 });
   await page.getByRole("button", { name: "Export…" }).click();
   await page.getByRole("button", { name: "Export now" }).click();

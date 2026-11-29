@@ -194,13 +194,24 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
           </div>}
         <label className="toggle"><input type="checkbox" checked={params.mounting_holes === true}
           onChange={(event) => setParams({ ...params, mounting_holes: event.target.checked })}/> Mounting holes</label>
-        {params.mounting_holes === true && <div className="field">
-          <label htmlFor="mounting_hole_mm">Hole diameter (mm)</label>
-          <input id="mounting_hole_mm" type="number" step="any" placeholder="1.20"
-            value={(params.mounting_hole_mm as number | undefined) ?? ""}
-            onChange={(event) => setParams({ ...params, mounting_hole_mm: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
-          <span>Starting holes: SL-14 0.80 mm · ST-280 1.20 mm</span>
-        </div>}
+        {params.mounting_holes === true && <>
+          <div className="field">
+            <label htmlFor="mounting_hole_mm">Hole diameter (mm)</label>
+            <input id="mounting_hole_mm" type="number" step="any" placeholder="1.20"
+              value={(params.mounting_hole_mm as number | undefined) ?? ""}
+              onChange={(event) => setParams({ ...params, mounting_hole_mm: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
+            <span>Starting holes: SL-14 0.80 mm · ST-280 1.20 mm</span>
+          </div>
+          {([
+            ["mounting_pair_interval_ties", "Ties between pairs", "6"],
+            ["mounting_pair_count", "Number of pairs", "Auto"],
+          ] as const).map(([key, label, fallback]) => <div className="field" key={key}>
+            <label htmlFor={key}>{label}</label>
+            <input id={key} type="number" min={1} step={1} placeholder={fallback}
+              value={(params[key] as number | undefined) ?? ""}
+              onChange={(event) => setParams({ ...params, [key]: event.target.value === "" ? undefined : event.target.valueAsNumber })}/>
+          </div>)}
+        </>}
       </fieldset>
       <label className="toggle"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced</label>
       {advanced && ADVANCED.filter(([id]) => !integral || id !== "seat").map(([id, title, fields]) => (

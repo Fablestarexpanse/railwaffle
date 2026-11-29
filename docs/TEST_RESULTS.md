@@ -239,3 +239,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The installed CLI exported a 120 mm fully printed HO straight with concrete ties, seed 7 spacing and skew, matching joiner ends, and two pin holes. OCCT found zero solid overlap when two STEP copies were placed at the nominal 120 mm joint. STL sections at two heights measured both bores at 1.20 mm, between sleepers.
 - SolidCraft reopened the STEP as one closed body. Bambu Studio sliced the STL with supports disabled and produced 760,898 G-code bytes with no bridge, overhang-wall, or support toolpaths. The model, slice, CAD fit receipt, and end views are under `out/fastened-faksafin.4k2/`. Physical joiner and pin fit have yet to be tested.
 - An ordinary HO curve and a custom 10.5 mm gauge HOn3 example with seeded skew each generated two base holes without moving the rails.
+
+## 2026-11-29, paired mounting holes
+
+- All 283 core tests and 18 real-core Playwright scenarios passed. The browser set spacing to four ties, saw a refusal for 99 pairs, changed the count to two, and exported the part. The desktop production build and four Vitest cases passed.
+- The installed CLI exported a 120 mm HO straight with three pin pairs, every four ties. STL sections at two heights measured six 1.20 mm bores at stations 34, 60, and 86 mm. Both holes at each station cleared the sleepers and rails.
+- Both exports passed the flat-support check, and SolidCraft reopened the STEP as one closed body. Bambu Studio sliced the STL with supports disabled and generated no bridge, overhang-wall, or support toolpaths. The slicer also labeled some paths `Floating vertical shell`. The part, top-view render and slice are under `out/paired-holes-s5htpwp3.rii/`.

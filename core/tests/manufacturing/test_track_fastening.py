@@ -21,13 +21,30 @@ def result(method, **params):
 def test_mounting_holes_clear_sleepers_and_can_be_disabled():
     plain = result("track.generate", params=TRACK)["model"]
     enabled = result("track.generate", params=dict(TRACK, mounting_holes=True))["model"]
-    assert len(enabled["mounting_holes"]) == 2
+    assert len(enabled["mounting_holes"]) == 6
     for hole in enabled["mounting_holes"]:
         x, y = hole["position"]
-        assert y == 0 and hole["diameter_mm"] == 1.2
+        assert abs(y) == pytest.approx(16.5 / 4) and hole["diameter_mm"] == 1.2
         assert min(abs(x - s) for s in enabled["sleepers"]["stations_mm"]) > (enabled["sleepers"]["size_mm"][1] + 1.2) / 2
     assert "mounting_holes" not in plain
     assert result("track.generate", params=dict(TRACK, mounting_holes=False, mounting_hole_mm=10))["model"]["param_hash"] == plain["param_hash"]
+
+
+def test_mounting_pair_interval_and_count_center_the_pattern():
+    model = result("track.generate", params=dict(TRACK, mounting_holes=True, mounting_pair_count=2,
+                                               mounting_pair_interval_ties=4))["model"]
+    a, b, c, d = (hole["position"] for hole in model["mounting_holes"])
+    assert a[0] == b[0] and c[0] == d[0]
+    assert a[1] == -b[1] and c[1] == -d[1]
+    assert c[0] - a[0] == pytest.approx(4 * model["sleepers"]["spacing_mm"])
+    assert abs((a[0] + c[0]) / 2 - 60) <= model["sleepers"]["spacing_mm"] / 2
+
+
+def test_unbuildable_pair_count_and_invalid_interval_are_refused():
+    too_many = result("track.generate", params=dict(TRACK, mounting_holes=True, mounting_pair_count=20))
+    assert too_many["model"] is None and too_many["findings"][0]["rule_id"] == "GEO-012"
+    invalid = call("track.generate", params=dict(TRACK, mounting_holes=True, mounting_pair_interval_ties=0))
+    assert invalid["error"]["code"] == "invalid_params"
 
 
 def test_joiner_reopens_as_flat_and_checks_whole_printer_fit(tmp_path, monkeypatch):

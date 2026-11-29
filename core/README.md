@@ -95,7 +95,9 @@ The visual options represent tie plates with spikes and simplified clips seen on
 
 ## Track fastening and ties
 
-On a whole straight, set `end_joiner` to `"both"`, `"socket"`, or `"tongue"` to add the open slot at A, the tab at B, or both. The tab is 5 mm wide and extends 3 mm beyond the nominal joint. `joiner_clearance_mm` defaults to 0.2 mm, with clearance on each side and at the back of the slot. The rail endpoints stay at their nominal stations. Set `mounting_holes: true` for vertical centerline bores between sleepers, with `mounting_hole_mm` defaulting to 1.2. End features and bores are put through the normal export and flat-support workflow. Manufacturing requires the piece to fit without segmentation.
+On a whole straight, set `end_joiner` to `"both"`, `"socket"`, or `"tongue"` to add the open slot at A, the tab at B, or both. The tab is 5 mm wide and extends 3 mm beyond the nominal joint. `joiner_clearance_mm` defaults to 0.2 mm, with clearance on each side and at the back of the slot. The rail endpoints stay at their nominal stations.
+
+Set `mounting_holes: true` for two vertical bores side by side in each chosen sleeper gap. The diameter `mounting_hole_mm` defaults to 1.2 mm. Set `mounting_pair_interval_ties` to a positive integer to change the six-tie default. Omit `mounting_pair_count` for automatic fit, or supply a positive integer for an exact count. Each requested row must fit as a pair. Manufacturing requires the piece to fit without segmentation.
 
 `tie_style` accepts `"default"`, `"timber"`, or `"concrete"`. Explicit sleeper dimensions override the preset. Turn on `irregular_ties` for uneven spacing, optionally set `skew_ties: true`, and use the integer `tie_seed` to reproduce a pattern. The rail geometry and gauge stay independent of the tie pattern. [Workshop walkthrough](../apps/desktop/README.md#visual-sizing-and-tie-styles)
 

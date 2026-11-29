@@ -173,44 +173,72 @@ def _joiner(params: dict) -> dict | None:
             "height_mm": params["base_thickness_mm"], "clearance_mm": clearance}
 
 
+def _planar_distance(point: tuple, pose, half_width: float, half_length: float) -> float:
+    dx, dy = point[0] - pose.x, point[1] - pose.y
+    cosine, sine = math.cos(pose.heading), math.sin(pose.heading)
+    along = max(0, abs(dx * cosine + dy * sine) - half_width)
+    across = max(0, abs(-dx * sine + dy * cosine) - half_length)
+    return math.hypot(along, across)
+
+
 def _mounting_holes(params: dict, path, stations: list, poses: list, gauge: float) -> list[dict]:
     enabled = params.get("mounting_holes", False)
     if type(enabled) is not bool:
         raise ValueError("mounting_holes must be a boolean")
     if not enabled:
-        params.pop("mounting_holes", None)
-        params.pop("mounting_hole_mm", None)
+        for key in ("mounting_holes", "mounting_hole_mm", "mounting_pair_interval_ties", "mounting_pair_count"):
+            params.pop(key, None)
         return []
     diameter = params.get("mounting_hole_mm", 1.2)
     if type(diameter) not in (int, float) or not math.isfinite(diameter) or diameter <= 0:
         raise ValueError("mounting_hole_mm must be a positive finite number")
+    interval = params.setdefault("mounting_pair_interval_ties", 6)
+    count = params.get("mounting_pair_count")
+    if type(interval) is not int or interval < 1:
+        raise ValueError("mounting_pair_interval_ties must be a positive integer")
+    if count is not None and (type(count) is not int or count < 1):
+        raise ValueError("mounting_pair_count must be a positive integer or omitted for automatic")
     clearance = diameter / 2 + 0.25
     half_width = params["sleeper_width_mm"] / 2
     half_length = params["sleeper_length_mm"] / 2
-    candidates = []
-    if clearance < min(params["base_width_mm"], gauge) / 2:
-        for left, right in zip(stations, stations[1:]):
+    lateral = min(params["base_width_mm"], gauge) / 4
+    base_half = params["base_width_mm"] / 2
+    caps = (path.pose_at(0), path.pose_at(path.length))
+    candidates = {}
+    if clearance <= lateral:
+        for index, (left, right) in enumerate(zip(stations, stations[1:])):
             station = (left + right) / 2
-            if not clearance < station < path.length - clearance:
-                continue
-            x, y, _ = path.pose_at(station)
-            for sleeper in poses:
-                dx, dy = x - sleeper.x, y - sleeper.y
-                cosine, sine = math.cos(sleeper.heading), math.sin(sleeper.heading)
-                along = max(0, abs(dx * cosine + dy * sine) - half_width)
-                across = max(0, abs(-dx * sine + dy * cosine) - half_length)
-                if math.hypot(along, across) < clearance:
-                    break
-            else:
-                candidates.append((station, x, y))
+            pose = path.pose_at(station)
+            pair = (offset_point(pose, -lateral), offset_point(pose, lateral))
+            if all(_planar_distance(point, cap, 0, base_half) >= clearance
+                   for point in pair for cap in caps) and all(
+                _planar_distance(point, sleeper, half_width, half_length) >= clearance
+                for point in pair for sleeper in poses
+            ):
+                candidates[index] = (station, pair)
     if not candidates:
-        raise GeometryInvalid("GEO-009", "No sleeper gap can fit the selected mounting hole.",
-                              "The hole must pass through the base and clear all sleepers and rails.",
+        raise GeometryInvalid("GEO-009", "No sleeper gap can fit a pair of the selected mounting holes.",
+                              "Both holes must pass through the base and clear all sleepers and rails.",
                               "Reduce the hole diameter, increase sleeper spacing, or turn mounting holes off.")
-    chosen = {min(candidates, key=lambda row: abs(row[0] - path.length * target)) for target in (0.25, 0.75)}
-    if len(chosen) == 2 and math.dist(*(point[1:] for point in chosen)) < 2 * clearance:
-        chosen = {min(chosen, key=lambda point: abs(point[0] - path.length / 2))}
-    return [{"position": [x, y], "diameter_mm": diameter} for _, x, y in sorted(chosen)]
+    chosen = []
+    for start in candidates:
+        pattern = []
+        index = start
+        while index in candidates and (count is None or len(pattern) < count):
+            station, pair = candidates[index]
+            if any(math.dist(a, b) < 2 * clearance for a in pair for _, previous in pattern for b in previous):
+                break
+            pattern.append((station, pair))
+            index += interval
+        midpoint = (pattern[0][0] + pattern[-1][0]) / 2
+        if (len(pattern) > len(chosen) or (len(pattern) == len(chosen) and
+                abs(midpoint - path.length / 2) < abs((chosen[0][0] + chosen[-1][0] - path.length) / 2))):
+            chosen = pattern
+    if count is not None and len(chosen) < count:
+        raise GeometryInvalid("GEO-012", f"Only {len(chosen)} mounting pairs fit at this tie interval.",
+                              "Each pair has to fit in a clear sleeper gap.",
+                              "Reduce the number of pairs or change the interval.")
+    return [{"position": list(point), "diameter_mm": diameter} for _, pair in chosen for point in pair]
 
 
 def generate(reg, raw: dict) -> dict:
