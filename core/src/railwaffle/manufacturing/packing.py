@@ -113,6 +113,11 @@ def _check_allowance(allowance_mm: float) -> None:
 def pack_segments(segments: Sequence[SegmentGeometry], bed: Bed, allowance_mm: float) -> list[Plate]:
     _check_allowance(allowance_mm)
     orientations = {part_id: _orientations(part, bed, allowance_mm) for part_id, part in _part_index(segments).items()}
+    return pack_orientations(orientations, bed)
+
+
+def pack_orientations(orientations: dict[str, dict[float, Rect]], bed: Bed) -> list[Plate]:
+    """Pack precomputed, padded footprints in their local XY frames."""
     for part_id, poses in sorted(orientations.items()):
         if not poses:
             raise ValueError(f"part {part_id} does not fit the usable bed with its print allowance")

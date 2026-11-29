@@ -43,12 +43,13 @@ def track_base(length: float, width: float, thickness: float, radius: float | No
 def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
     """Yield one sleeper and its rail-seat shoulders, in station order."""
     z, seats = model["z"], model["seats"]
-    sl, sw, st = model["sleepers"]["size_mm"]
+    sl, sw, _ = model["sleepers"]["size_mm"]
     rc, gap = seats["rail_centre_offset_mm"], seats["shoulder_inner_gap_mm"]
     shw, shh = seats["shoulder_width_mm"], seats["shoulder_height_mm"]
     across = [side * rc + k * (gap / 2 + shw / 2) for side in (1, -1) for k in (1, -1)]
     for x, y, h in model["sleepers"]["poses"]:
-        group = [Box(x, y, z["base_top"], sw, sl, st, h, "sleeper")]
+        # The sleeper ends extend past the base and must contact the bed there.
+        group = [Box(x, y, 0.0, sw, sl, z["sleeper_top"], h, "sleeper")]
         pose = Pose(x, y, h)
         for d in across:
             ox, oy = offset_point(pose, d)

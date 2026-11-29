@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.cad.primitives import AnnularSector, from_model
+from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
 from railwaffle.export.files import export_step, export_stl
@@ -337,3 +338,17 @@ def catalog_attach_geometry(asset_id: str, revision: int, printer: dict, options
     with TemporaryDirectory(prefix="catalog-geometry-", dir=catalog.path.parent) as staging:
         exported = delivery.export_plan(request, selected, Path(staging))
         return catalog.attach(asset_id, revision, plan_key, Path(exported["package_dir"]), exported["manifest"])
+
+
+def catalog_plan_order(items: list, printer: dict, material: str, allowance_mm: float = 0.5,
+                       filament_diameter_mm: float = 1.75) -> dict:
+    plan, _ = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm)
+    return plan
+
+
+def catalog_export_order(items: list, printer: dict, material: str, order_id: str, out_dir: str,
+                         allowance_mm: float = 0.5, filament_diameter_mm: float = 1.75) -> dict:
+    plan, meshes = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm)
+    if plan["order_id"] != order_id:
+        raise ValueError("repeat-print order is stale; recalculate before exporting")
+    return repeat.export(plan, meshes, safe_out_dir(out_dir))

@@ -22,10 +22,11 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M2-T19 Multiple-plate placement | Complete | Deterministic placements, overlap checks, and manual pose validation |
 | M2-T20 Service and verified delivery | Complete | RPC and CLI rebuild plans before export, verify both formats, reject stale or overlapping poses, and preserve existing packages |
 | M2-T21 Workshop bed view and planning controls | Complete | Plan and edit plate layouts in the Workshop, retain the last accepted layout on refusal, and export verified track and coupon packages |
-| M3 Asset catalog and repeat printing | In progress | Save an asset, reopen a prior revision, and export a print order without regeneration |
+| M3 Asset catalog and repeat printing | Complete | Restore the catalog, reopen a prior revision, and export a mixed print order without regeneration |
 | M3-T22 Save and reopen track revisions | Complete | Separate RPC processes reopened both saved revisions and concurrent saves kept their own revision numbers |
 | M3-T23 Managed geometry and Workshop catalog | Complete | Verify managed files, select a production revision, and reopen saved designs from the Workshop |
-| M3-T24 Repeat-print orders and batch export | Ready | Arrange quantities from saved geometry and export a verified batch without regeneration |
+| M3-T24 Repeat-print orders and batch export | Complete | Refuse unsupported or stale layouts, export verified plates, and slice the reference with supports disabled |
+| M4 SolidCraft round-trip and MCP | Ready | Scope CAD exchange and revision-aware validation |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |

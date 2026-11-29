@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from railwaffle.catalog.blobs import Blobs, package_files
+from railwaffle.manufacturing.support_free import load_flat_stl
 
 _SCHEMA_VERSION = 2
 _SCHEMA = (
@@ -217,6 +218,29 @@ class Catalog:
             )
             return [self._checked_receipt(row["receipt"]) for row in rows]
 
+    def resolve_print_geometry(self, asset_id: str, revision: int | None, package_id: str | None) -> tuple[dict, dict]:
+        _check_asset_id(asset_id)
+        if revision is not None:
+            _check_revision(revision)
+        if package_id is not None and (revision is None or not isinstance(package_id, str) or not package_id):
+            raise ValueError("a package selection requires a revision and a package_id")
+        with self._connection() as db:
+            self._asset(db, asset_id)
+            if revision is None:
+                selected = db.execute("SELECT revision, package_id FROM production WHERE asset_id = ?", (asset_id,)).fetchone()
+                if selected is None:
+                    raise ValueError(f"asset {asset_id} has no selected production revision")
+                revision, package_id = selected["revision"], selected["package_id"]
+            candidates = db.execute("""
+                SELECT receipt FROM geometry WHERE asset_id = ? AND revision = ?
+                  AND (? IS NULL OR package_id = ?)
+                  AND EXISTS (SELECT 1 FROM json_each(receipt, '$.formats') WHERE value = 'stl')
+            """, (asset_id, revision, package_id, package_id)).fetchall()
+            if len(candidates) != 1:
+                raise ValueError("choose one verified STL package for the specified asset revision")
+            receipt = self._checked_receipt(candidates[0]["receipt"])
+        return self.get(asset_id, revision), receipt
+
     @staticmethod
     def _matching_geometry(db: sqlite3.Connection, asset_id: str, revision: int, plan_key: str):
         return db.execute("SELECT receipt FROM geometry WHERE asset_id = ? AND revision = ? AND plan_key = ?",
@@ -257,8 +281,12 @@ class Catalog:
             ).fetchone()
             if row is None:
                 raise KeyError("geometry package for this revision")
-            if "stl" not in self._checked_receipt(row["receipt"])["formats"]:
+            package = self._checked_receipt(row["receipt"])
+            if "stl" not in package["formats"]:
                 raise ValueError("production requires a verified STL for every part")
+            for item in package["files"]:
+                if item["role"] == "stl":
+                    load_flat_stl(self.blobs.read(item["sha256"]))
             db.execute("""
                 INSERT INTO production (asset_id, revision, package_id) VALUES (?, ?, ?)
                 ON CONFLICT(asset_id) DO UPDATE SET revision = excluded.revision, package_id = excluded.package_id

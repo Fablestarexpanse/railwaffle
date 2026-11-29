@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { rpc } from "./rpc";
-import type { CatalogAsset, CatalogGeometry, CatalogRecord, CatalogRevision } from "./types";
+import { RepeatOrder, type OrderLine } from "./RepeatOrder";
+import type { CatalogAsset, CatalogGeometry, CatalogRecord, CatalogRevision, PrinterRef } from "./types";
 import { Viewport } from "./Viewport";
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canSave }: {
+export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canSave, printer, projectRoot }: {
   record: CatalogRecord | null; onSelect: (record: CatalogRecord) => void;
   onEdit: (record: CatalogRecord) => void; params: Record<string, unknown>; overrides: object[]; canSave: boolean;
+  printer: PrinterRef | null; projectRoot: string;
 }) {
   const [assets, setAssets] = useState<CatalogAsset[]>([]);
   const [revisions, setRevisions] = useState<CatalogRevision[]>([]);
@@ -22,6 +24,7 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
   const [error, setError] = useState("");
   const [geometryError, setGeometryError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [order, setOrder] = useState<OrderLine[]>([]);
   const assetId = record?.asset_id;
   const revision = record?.revision;
   const shown = assets.filter((asset) => (!kind || asset.kind === kind) &&
@@ -94,6 +97,12 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
     }
   }
 
+  function addToOrder(packageId: string) {
+    if (!record) return;
+    const { asset_id, revision, name } = record;
+    setOrder((lines) => [...lines, { asset_id, revision, name, package_id: packageId, quantity: 1 }]);
+  }
+
   const model = record?.snapshot.model;
   const selected = revisions.find((item) => item.revision === revision);
   return (
@@ -151,11 +160,16 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
               <ul className="catalog-packages">{packages.map((item) => <li key={item.package_id}>
                 <span>{[...item.formats].reverse().map((format) => format.toUpperCase()).join(" + ")}
                   <small>{item.files.filter((file) => file.role === "stl" || file.role === "step").length} verified part files</small></span>
-                {item.formats.includes("stl") && <button disabled={pending}
-                  onClick={() => void production(item.package_id)}>Use for production</button>}
+                {item.formats.includes("stl") && <div className="row">
+                  <button disabled={pending} onClick={() => void production(item.package_id)}>Use for production</button>
+                  <button disabled={order.some((line) => line.asset_id === record.asset_id
+                    && line.revision === record.revision && line.package_id === item.package_id)}
+                    onClick={() => addToOrder(item.package_id)}>Add to repeat order</button>
+                </div>}
               </li>)}</ul>}
         </div>}
       </div>
+      <RepeatOrder lines={order} onChange={setOrder} printer={printer} projectRoot={projectRoot} />
     </section>
   );
 }

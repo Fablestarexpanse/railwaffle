@@ -157,7 +157,8 @@ export default function App() {
       </main>
       {workspace === "catalog" && <main className="center manufacturing-shell" aria-label="Catalog">
         <CatalogPanel record={catalogRecord} onSelect={setCatalogRecord} onEdit={editSaved}
-          params={params} overrides={overrides} canSave={!state.busy && state.result?.statuses.geometry === "valid"} />
+          params={params} overrides={overrides} canSave={!state.busy && state.result?.statuses.geometry === "valid"}
+          printer={printer} projectRoot={catalog.meta.project_root} />
       </main>}
       <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />

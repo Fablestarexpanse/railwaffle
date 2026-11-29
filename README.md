@@ -8,7 +8,7 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 ## Status
 
-Milestones 0 through 2 are complete. The desktop Workshop generates and verifies straight and curved track, plans cuts and print plates for a selected printer, and exports STL and STEP packages. Physical measurements are pending. [Track Workshop](apps/desktop/README.md) · [Manufacturing acceptance](docs/Milestones/M2.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+Milestones 0 through 3 are complete. The desktop Workshop generates and verifies track, plans cuts and print plates, and exports repeat orders from saved asset revisions. Physical measurements are pending. [Track Workshop](apps/desktop/README.md) · [Manufacturing acceptance](docs/Milestones/M2.md) · [Catalog and repeat-print acceptance](docs/Milestones/M3.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 
 ## Planned architecture
 

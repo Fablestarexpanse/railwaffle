@@ -11,3 +11,11 @@ Run the frontend build with `npm run build` and the relay tests with `cargo test
 Open **Asset catalog** and choose **Save new asset** to save the current design. Search by name or scale, filter by track type, and use **Saved revision** to view any version. **Edit saved design** loads the stored parameters into the Workshop.
 
 Select a catalog revision that matches the current design, then open **Manufacturing plan**, select a printer, and recalculate. **Attach geometry to catalog** saves the verified STL and STEP files for the selected revision. Back in the catalog, choose **Use for production** on the package you want to use.
+
+For repeat printing, choose **Add to repeat order** on each saved package, enter the quantities, and select a printer and material. **Plan repeat order** checks the saved mesh and shows estimated plate count, volume, filament, rails, and connectors. **Export repeat order** saves the verified plates under the project's `repeat-print` folder. Import one numbered STL per slicer plate and keep its flat orientation with supports disabled. Review any placement changes the slicer makes.
+
+If an older revision is refused for an unsupported underside, open it with **Edit saved design** and save it as a new revision. Attach a fresh manufacturing plan to that revision and select its verified package for production.
+
+## Catalog backup and restore
+
+Close RailWaffle and any standalone core processes, then copy the project's entire `.railwaffle` folder. It contains both the SQLite catalog and the managed files it references. To restore, copy that folder into a new project directory and set `RW_PROJECT_ROOT` to that directory before opening RailWaffle. Open the catalog and check a saved revision's managed geometry before making a new print order.

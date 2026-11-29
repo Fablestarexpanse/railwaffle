@@ -20,7 +20,7 @@
 
 ## Task 24. Repeat-print orders and batch export
 
-- [ ] Select a saved revision and quantity per asset. Revalidate against the selected printer, nozzle, material, and allowance. Arrange the order from saved geometry without invoking the original generator.
-- [ ] Keep parts flat on the bed and check the saved track and connector geometry for unsupported overhangs and bridges before accepting a repeat-print order. Include a refusal case and inspect the reference batch with slicer supports disabled.
-- [ ] Export one verified batch with plate transforms and labeled estimates for plates, material volume, rail lengths, and connectors. Test mixed asset orders, stale compatibility, and refusal without a partial batch.
-- [ ] Verify a saved asset through a real repeat-print workflow after restarting the application. Record backup and restore behavior, acceptance evidence, and limitations in the M3 milestone notes.
+- [x] Select a saved revision and quantity per asset. Revalidate against the selected printer, nozzle, material, and allowance. Arrange the order from saved geometry without invoking the original generator.
+- [x] Keep parts flat on the bed and check the saved track and connector geometry for unsupported overhangs and bridges before accepting a repeat-print order. Include a refusal case and inspect the reference batch with slicer supports disabled.
+- [x] Export one verified batch with plate transforms and labeled estimates for plates, material volume, rail lengths, and connectors. Test mixed asset orders, stale compatibility, and refusal without a partial batch.
+- [x] Verify a saved asset through a real repeat-print workflow in fresh RPC processes and a reopened Workshop. Record backup and restore behavior, acceptance evidence, and limitations in the M3 milestone notes.

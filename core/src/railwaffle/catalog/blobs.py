@@ -61,6 +61,15 @@ class Blobs:
         if _digest(path) != digest:
             raise ValueError(f"corrupt catalog file {digest}")
 
+    def read(self, digest: str) -> bytes:
+        path = self._path(digest)
+        if path.is_symlink() or path.is_junction() or not path.is_file():
+            raise ValueError(f"missing catalog file {digest}")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"corrupt catalog file {digest}")
+        return data
+
     def put(self, source: Path, digest: str) -> None:
         """Copy, verify, and publish one blob under the catalog writer transaction."""
         dest = self._path(digest)

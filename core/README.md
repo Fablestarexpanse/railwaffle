@@ -33,3 +33,7 @@ Pass the returned `asset_id` and new track `params` to `catalog.save_track` to a
 Set `details: true` on `catalog.list` for track type, scale, and production revision metadata. Use `catalog.history` with `asset_id` for available revisions.
 
 To attach managed geometry, call `catalog.attach_geometry` with `asset_id`, `revision`, and the `printer`, `options`, `plan_id`, `formats`, and optional accepted manual `placements` from a matching manufacturing plan. `catalog.geometry` rechecks and lists packages for an asset revision. Pass its `package_id` to `catalog.set_production` along with `asset_id` and `revision`. Production requires verified STL files for every part.
+
+Use `catalog.plan_order` with `items`, a `printer`, and a `material`. Each item has an `asset_id` and a positive integer `quantity`. Omit the revision to use the production selection. For another revision, include its `revision` and its `package_id` if it has more than one STL package. The allowance defaults to 0.5 mm per side and filament diameter to 1.75 mm. Pass the plan's `order_id`, the same inputs, and a project-local `out_dir` to `catalog.export_order`.
+
+The order uses stored meshes and preserves their flat build orientation. A batch contains up to 256 parts and one verified STL per plate. The manifest records XY placements and estimates. A printer or material change can invalidate connector calibration and requires a new plan.

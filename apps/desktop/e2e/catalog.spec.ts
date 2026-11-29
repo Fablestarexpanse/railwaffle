@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 test("save, attach verified files, and reopen an earlier production revision", async ({ page }) => {
   const catalog = page.getByRole("button", { name: "Asset catalog", exact: true });
@@ -38,4 +40,15 @@ test("save, attach verified files, and reopen an earlier production revision", a
   await expect(page.getByTestId("catalog-length")).toHaveText("120 mm");
   await expect(page.getByTestId("catalog-production")).toHaveText("Production revision");
   await expect(page.getByText("STL + STEP")).toBeVisible();
+  await page.getByLabel("Printer", { exact: true }).selectOption("db:bambu-lab-a1-mini");
+  await page.getByRole("button", { name: "Add to repeat order" }).click();
+  await page.getByLabel("Quantity for HO catalog yard lead, revision 1").fill("2");
+  await page.getByRole("button", { name: "Plan repeat order" }).click();
+  await expect(page.getByTestId("repeat-estimate")).toContainText("1 plate(s)");
+  await page.getByRole("button", { name: "Export repeat order" }).click();
+  const output = page.getByTestId("repeat-package");
+  await expect(output).toBeVisible();
+  const manifest = JSON.parse(readFileSync(join(await output.innerText(), "print-order.json"), "utf-8"));
+  expect(manifest.selections[0]).toMatchObject({ revision: 1, quantity: 2 });
+  expect(manifest.plates[0].placements).toHaveLength(2);
 });

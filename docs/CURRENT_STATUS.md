@@ -1,4 +1,4 @@
-NEXT: M3 Task 24. Build repeat-print orders and batch export from saved geometry, with flat, support-free track printing as a requirement. [M3 implementation plan](superpowers/plans/2026-11-28-m3-asset-catalog.md)
+NEXT: Scope M4, SolidCraft round-trip and MCP, from the [development roadmap](DEVELOPMENT_ROADMAP.md).
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -18,4 +18,5 @@ NEXT: M3 Task 24. Build repeat-print orders and batch export from saved geometry
 - M2 software acceptance is complete. The native Workshop planned and exported the 300 mm HO reference and connector coupon. All 189 core, 11 Playwright, four Vitest, and three Rust relay tests passed. [M2 acceptance](Milestones/M2.md)
 - M3 Task 22 saves immutable track snapshots in SQLite. Separate installed RPC processes reopened revisions without running the generator, and all 193 core tests passed. [Test results](TEST_RESULTS.md)
 - M3 Task 23 adds managed geometry, production revision selection, and a searchable Workshop catalog. The Task 22 database migrated, and the Workshop reopened an earlier production revision. [Test results](TEST_RESULTS.md)
+- M3 software acceptance is complete. Repeat orders use saved geometry, refuse unsupported parts, and export verified plates without regenerating the source. Bambu Studio sliced the four-part reference plate with supports disabled. [M3 acceptance](Milestones/M3.md)
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

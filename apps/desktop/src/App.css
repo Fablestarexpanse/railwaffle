@@ -216,6 +216,9 @@ legend { padding: 0 4px; color: var(--muted); }
 .catalog-packages li { border-top: 1px solid var(--line); padding: 7px 0; }
 .catalog-production { color: var(--good); font-size: 12px; }
 .catalog-preview { display: flex; height: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.catalog-order { border-top: 1px solid var(--line); margin-top: 16px; }
+.catalog-order label { display: grid; gap: 3px; }
+.catalog-order input[type="number"] { max-width: 150px; }
 
 @container (max-width: 560px) {
   .manufacturing-grid { grid-template-columns: minmax(0, 1fr); }

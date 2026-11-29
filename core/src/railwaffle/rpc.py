@@ -48,6 +48,8 @@ METHODS = {
     "catalog.geometry": lambda p: service.catalog_geometry(**p),
     "catalog.set_production": lambda p: service.catalog_set_production(**p),
     "catalog.attach_geometry": lambda p: service.catalog_attach_geometry(**p),
+    "catalog.plan_order": lambda p: service.catalog_plan_order(**p),
+    "catalog.export_order": lambda p: service.catalog_export_order(**p),
 }
 
 

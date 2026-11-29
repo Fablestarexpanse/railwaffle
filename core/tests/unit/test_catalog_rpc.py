@@ -130,6 +130,25 @@ def test_step_only_package_cannot_become_production():
     assert "STL" in reply["error"]["message"]
 
 
+def test_verified_legacy_overhang_cannot_become_production(monkeypatch):
+    from dataclasses import replace
+
+    from railwaffle.manufacturing import segments
+
+    record = result("save_track", name="Legacy track", params=STRAIGHT)
+    original = segments.sleeper_groups
+
+    def raised_sleepers(model):
+        for sleeper, *shoulders in original(model):
+            yield (replace(sleeper, z0=model["z"]["base_top"], height=model["sleepers"]["size_mm"][2]), *shoulders)
+
+    monkeypatch.setattr(segments, "sleeper_groups", raised_sleepers)
+    package = attach(record, ["stl"])["result"]
+    refused = call("set_production", asset_id=record["asset_id"], revision=1, package_id=package["package_id"])
+    assert "unsupported underside" in refused["error"]["message"]
+    assert result("get", asset_id=record["asset_id"], revision=1) == record
+
+
 def test_failed_verification_cannot_attach(monkeypatch):
     from railwaffle.manufacturing import delivery
 
