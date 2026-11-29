@@ -1,6 +1,6 @@
 import math
 
-from railwaffle.cad.primitives import Box
+from railwaffle.cad.primitives import Box, PolygonPrism
 
 STL_BACKEND = "manifold"  # D-11: set to the value EXP-001 measured; change only with a new decision entry
 ARC_CHORD_TOL_MM = 0.01
@@ -10,6 +10,9 @@ def _b123d_prim(p):
     from build123d import Box as BBox, Edge, Face, Plane, Pos, Rot, Wire, extrude
     if isinstance(p, Box):
         return Pos(p.x, p.y, p.z0 + p.height / 2) * Rot(0, 0, math.degrees(p.heading)) * BBox(p.length, p.width, p.height)
+    if isinstance(p, PolygonPrism):
+        wire = Wire.make_polygon([(x, y, p.z0) for x, y in p.points], close=True)
+        return extrude(Face(wire), amount=p.height, dir=(0, 0, 1))
     a0, a1 = sorted((math.degrees(p.start), math.degrees(p.start + p.sweep)))
     outer = Edge.make_circle(p.r_out, Plane.XY, start_angle=a0, end_angle=a1)
     inner = Edge.make_circle(p.r_in, Plane.XY, start_angle=a0, end_angle=a1)
@@ -31,6 +34,8 @@ def _manifold_prim(p):
         return (Manifold.cube([p.length, p.width, p.height], center=True)
                 .rotate([0, 0, math.degrees(p.heading)])
                 .translate([p.x, p.y, p.z0 + p.height / 2]))
+    if isinstance(p, PolygonPrism):
+        return Manifold.extrude(CrossSection([list(p.points)]), p.height).translate([0, 0, p.z0])
     step = 2 * math.acos(1 - ARC_CHORD_TOL_MM / p.r_out)
     n = max(2, math.ceil(abs(p.sweep) / step) + 1)
     ts = [p.start + p.sweep * i / (n - 1) for i in range(n)]

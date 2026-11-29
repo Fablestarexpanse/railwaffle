@@ -6,8 +6,9 @@ from bisect import bisect_left
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from railwaffle.cad.primitives import AnnularSector, Box, sleeper_groups, track_base
+from railwaffle.cad.primitives import Box, Primitive, from_model, sleeper_groups, track_base
 from railwaffle.geometry.path import Arc, Line, Pose, sleeper_end_allowance
+from railwaffle.geometry.transition import Transition
 
 Interval = tuple[float, float]
 _STATION_EPSILON_MM = 1e-9
@@ -30,7 +31,7 @@ class Segment:
     pose: Pose
     station_range_mm: Interval
     sleeper_stations_mm: tuple[float, ...]
-    primitives: tuple[Box | AnnularSector, ...]
+    primitives: tuple[Primitive, ...]
     endpoints: tuple[Endpoint, Endpoint]
 
 
@@ -63,6 +64,8 @@ def _safe_gaps(model: dict) -> Iterator[Interval]:
 def cut_candidates(model: dict, protected: Sequence[Interval]) -> list[float]:
     """Offer the midpoint of each unprotected span of an inter-sleeper gap."""
     intervals = _protected_intervals(protected, model["centerline"]["length_mm"])
+    if model["centerline"]["kind"] == "transition":
+        return []
     cuts = []
     for low, high in _safe_gaps(model):
         for start, stop in intervals:
@@ -80,13 +83,15 @@ def cut_candidates(model: dict, protected: Sequence[Interval]) -> list[float]:
     return cuts
 
 
-def _path(model: dict) -> Line | Arc:
+def _path(model: dict) -> Line | Arc | Transition:
     centerline = model["centerline"]
     if centerline["kind"] == "straight":
         return Line(centerline["length_mm"])
     if centerline["kind"] == "curve":
         return Arc(centerline["radius_mm"], centerline["angle_rad"])
-    raise ValueError("only straight and circular track can be cut")
+    if centerline["kind"] == "transition":
+        return Transition.from_centerline(centerline)
+    raise ValueError("unknown track path for manufacturing")
 
 
 def _local_boxes(boxes: Sequence[Box], pose: Pose) -> Iterator[Box]:
@@ -96,10 +101,18 @@ def _local_boxes(boxes: Sequence[Box], pose: Pose) -> Iterator[Box]:
         yield replace(box, x=dx * cos + dy * sin, y=-dx * sin + dy * cos, heading=box.heading - pose.heading)
 
 
-def _slice(model: dict, path: Line | Arc, start: float, stop: float,
+def _slice(model: dict, path: Line | Arc | Transition, start: float, stop: float,
            local_stations: tuple[float, ...], groups: Sequence[tuple[Box, ...]]) -> Segment:
     segment_id = hashlib.sha256(f"{model['param_hash']}:{start:.6f}:{stop:.6f}".encode()).hexdigest()[:16]
     pose = path.pose_at(start)
+    if isinstance(path, Transition):
+        if start != 0 or stop != path.length:
+            raise ValueError("transition manufacturing requires a whole part")
+        endpoints = tuple(Endpoint(
+            f"{segment_id}:{frame['id']}", tuple(frame["position"]), tuple(frame["tangent"]), frame["curvature"],
+            frame["rail_top_z"], frame["gauge_mm"], frame["rail_profile_id"],
+        ) for frame in model["endpoints"])
+        return Segment(segment_id, pose, (start, stop), local_stations, tuple(from_model(model)), endpoints)
     distance = stop - start
     if isinstance(path, Arc):
         sweep = path.angle if start == 0 and stop == path.length else path.curvature * distance
@@ -142,6 +155,8 @@ def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequenc
     length = model["centerline"]["length_mm"]
     intervals = _protected_intervals(protected, length)
     cuts = tuple(stations_mm)
+    if cuts and model["centerline"]["kind"] == "transition":
+        raise ValueError("transition manufacturing requires a whole part")
     if any(not _finite(cut) for cut in cuts):
         raise ValueError("cut stations must be finite numbers")
     if any(not 0 < cut < length for cut in cuts):

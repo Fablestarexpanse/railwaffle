@@ -155,3 +155,20 @@ test("calibration kit exports verified files and Workshop applies a scoped seat 
   await page.getByRole("button", { name: "Remove seat calibration" }).click();
   await expect(page.getByTestId("findings")).not.toContainText("CAL-001");
 });
+
+test("transition track previews, plans one part and exports verified solids", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Transition curve" }).click();
+  await expect(page.getByLabel("End curvature (1/mm)")).not.toHaveValue("");
+  await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
+  await page.getByRole("button", { name: "Export…" }).click();
+  await page.getByRole("button", { name: "Export now" }).click();
+  const files = page.getByTestId("export-results");
+  await expect(files).toContainText("STL saved and verified", { timeout: 60_000 });
+  await expect(files).toContainText("STEP saved and verified");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByLabel("Printer", { exact: true }).selectOption({ value: "db:bambu-lab-a1-mini" });
+  await page.getByRole("button", { name: "Manufacturing plan", exact: true }).click();
+  await page.getByRole("button", { name: "Recalculate", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
+});

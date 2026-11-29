@@ -17,6 +17,10 @@ class Transition:
     start_curvature: float
     end_curvature: float
 
+    @classmethod
+    def from_centerline(cls, centerline: dict) -> "Transition":
+        return cls(centerline["length_mm"], centerline["start_curvature_per_mm"], centerline["end_curvature_per_mm"])
+
     def __post_init__(self):
         if not all(type(value) in (int, float) and math.isfinite(value)
                    for value in (self.length, self.start_curvature, self.end_curvature)) or self.length <= 0:
@@ -62,8 +66,23 @@ class Transition:
         return self.length - distance * self._heading(1)
 
     def offset_valid(self, half_width: float, margin: float) -> bool:
-        peak = max(abs(self.start_curvature), abs(self.end_curvature))
-        return peak * (half_width + margin) < 1
+        return self.peak_curvature * (half_width + margin) < 1
+
+    @property
+    def peak_curvature(self) -> float:
+        return max(abs(self.start_curvature), abs(self.end_curvature))
+
+    def outline(self, half_width: float, tolerance: float) -> tuple[tuple[float, float], ...]:
+        # For an offset r_d, r'_d = (1 - d*k) * tangent. Bound its second
+        # derivative on both edges. Linear interpolation error is at most
+        # that bound times the squared station step divided by eight.
+        peak = self.peak_curvature
+        scaled_bound = self.length * (half_width * abs(self.end_curvature - self.start_curvature)
+                                      + (1 + half_width * peak) * peak * self.length)
+        steps = max(1, math.ceil(math.sqrt(scaled_bound / (8 * tolerance))))
+        poses = [self.pose_at(self.length * (i / steps)) for i in range(steps + 1)]
+        return tuple(offset_point(pose, -half_width) for pose in poses) + tuple(
+            offset_point(pose, half_width) for pose in reversed(poses))
 
 
 def preview(path: Transition, *, gauge_mm: float, base_width_mm: float, rail_top_z: float,

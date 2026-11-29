@@ -30,7 +30,10 @@ export function sectorOutline(s: SectorPrim, segments = 128): [number, number][]
 }
 
 export function sectorGeometry(s: SectorPrim): THREE.ExtrudeGeometry {
-  const pts = sectorOutline(s);
-  const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-  return new THREE.ExtrudeGeometry(shape, { depth: s.height, bevelEnabled: false });
+  return polygonGeometry(sectorOutline(s), s.height);
+}
+
+export function polygonGeometry(points: [number, number][], height: number): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
 }

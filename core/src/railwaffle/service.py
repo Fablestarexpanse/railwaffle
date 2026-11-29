@@ -11,13 +11,14 @@ from tempfile import TemporaryDirectory
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.calibration import results as calibration_results
 from railwaffle.cad import handoff, returns, solidcraft
-from railwaffle.cad.primitives import AnnularSector, from_model
+from railwaffle.cad.primitives import from_model, primitive_payload
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
 from railwaffle.export.files import export_step, export_stl
 from railwaffle.generators.track import EXPERIMENTAL_KEYS, INNER_RADIUS_MARGIN_MM, GeometryInvalid, generate
 from railwaffle.geometry.path import Arc, Line, offset_point
+from railwaffle.geometry.transition import Transition
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
@@ -227,12 +228,12 @@ def _with_margin(profile: dict, margin: float | None) -> dict:
 
 
 def _preview(model: dict) -> dict:
-    prims = []
-    for p in from_model(model):
-        d = {"type": "sector" if isinstance(p, AnnularSector) else "box", **p.__dict__}
-        prims.append(d)
+    prims = [primitive_payload(p) for p in from_model(model)]
     cl, rail = model["centerline"], model["rail"]
-    path = Line(cl["length_mm"]) if cl["kind"] == "straight" else Arc(cl["radius_mm"], cl["angle_rad"])
+    if cl["kind"] == "transition":
+        path = Transition.from_centerline(cl)
+    else:
+        path = Line(cl["length_mm"]) if cl["kind"] == "straight" else Arc(cl["radius_mm"], cl["angle_rad"])
     n = max(2, int(cl["length_mm"] // 2) + 2)
     rails = []
     for side, sgn in (("left", 1), ("right", -1)):
@@ -248,8 +249,8 @@ def track_generate(params: dict, printer: dict | None = None, overrides: list | 
 
 
 def _generate_track(params: dict, prof: dict | None, overrides: list | None = None, *, preview: bool = True) -> dict:
-    if not isinstance(params, dict) or params.get("kind") not in ("straight", "curve"):
-        raise ValueError("params must specify kind as straight or curve")
+    if not isinstance(params, dict) or params.get("kind") not in ("straight", "curve", "transition"):
+        raise ValueError("params must specify kind as straight, curve or transition")
     for name in (*EXPERIMENTAL_KEYS, "length_mm", "radius_mm", "angle_deg"):
         if params.get(name) is not None:
             _number(params[name], name)

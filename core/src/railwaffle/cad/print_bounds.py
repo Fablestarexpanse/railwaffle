@@ -4,10 +4,9 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
-from railwaffle.cad.primitives import AnnularSector, Box
+from railwaffle.cad.primitives import Box, PolygonPrism, Primitive
 
 Point = tuple[float, float]
-Primitive = Box | AnnularSector
 _QUADRANTS = (0.0, math.pi / 2, math.pi, 3 * math.pi / 2)
 
 
@@ -28,6 +27,8 @@ def _extreme_points(primitive: Primitive, angle: float) -> Iterator[Point]:
         for end in (-1, 1):
             for side in (-1, 1):
                 yield x + end * along[0] + side * across[0], y + end * along[1] + side * across[1]
+    elif isinstance(primitive, PolygonPrism):
+        yield from ((x * cos - y * sin, x * sin + y * cos) for x, y in primitive.points)
     else:
         x = primitive.cx * cos - primitive.cy * sin
         y = primitive.cx * sin + primitive.cy * cos

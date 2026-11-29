@@ -221,6 +221,9 @@ def plan_segmentation(model: dict, bed: Bed, options: SegmentationOptions) -> Se
         _validate(options, length, bed)
     except ValueError as error:
         return _refusal("invalid_options", str(error), "Correct the bounds, cut options, or connector calibration and try again.")
+    if model["centerline"]["kind"] == "transition" and (options.cut_stations_mm or options.connector.style != "none"):
+        return _refusal("transition_whole_only", "Transition manufacturing requires a whole part without cut connectors.",
+                        "Remove the cuts and connectors and use a printer bed that fits the complete transition.")
     if options.mode == "manual":
         return _manual(model, bed, options)
     try:

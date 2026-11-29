@@ -43,5 +43,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M5 Apply calibration to later designs | Complete | Select a successful seat result for a matching print setup and retain its reference with the design |
 | M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | M6 Planar transitions and endpoint alignment | Complete | A transition joins compatible straight and arc endpoints with continuous curvature |
-| M6 Flat transition solid and export | Ready | Build the variable-curvature solid and verify flat, support-free STL before enabling export |
+| M6 Flat transition solid and export | Complete | Left and right whole parts passed STL and STEP checks and sliced with supports disabled |
+| M6 Transition cuts and connectors | Backlog | Verify cut-face geometry and connector overlap before allowing segmented transitions |
+| Fully printed rail mode | Backlog | Generate integral rails with flat support and verify wheel fit for the intended rolling stock |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

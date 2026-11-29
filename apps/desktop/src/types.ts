@@ -19,8 +19,9 @@ export interface Statuses { geometry: string; manufacturing: string; operating: 
 export interface Fit { fits: boolean; rotation_deg: number | null; needed_mm: number[] | number | null; available_mm: number[] | number | null; reason: string }
 export type BoxPrim = { type: "box"; x: number; y: number; z0: number; length: number; width: number; height: number; heading: number; role: string };
 export type SectorPrim = { type: "sector"; cx: number; cy: number; r_in: number; r_out: number; start: number; sweep: number; z0: number; height: number; role: string };
+export type PolygonPrim = { type: "polygon"; points: Point2[]; z0: number; height: number; role: string };
 export interface Preview {
-  primitives: (BoxPrim | SectorPrim)[];
+  primitives: (BoxPrim | SectorPrim | PolygonPrim)[];
   rails: {
     side: "left" | "right";
     points: [number, number, number][];
@@ -32,7 +33,7 @@ export interface Preview {
 export interface Bbox { min: number[]; max: number[]; size: number[] }
 export interface TrackModel {
   param_hash: string; gauge_mm: number; params: Record<string, unknown> & { experimental_fields: string[] };
-  centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number; sagitta_mm: number };
+  centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number; sagitta_mm: number | null };
   rails: { left_gauge_line_mm: number; right_gauge_line_mm: number; inner_gauge_line_mm: number; outer_gauge_line_mm: number; note: string };
   sleepers: { count: number; spacing_mm: number };
   endpoints: { id: string; position: number[]; tangent: number[]; curvature: number; rail_top_z: number }[];

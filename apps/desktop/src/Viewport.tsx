@@ -2,8 +2,8 @@ import { Grid, Line, OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { boxMatrices, sectorGeometry } from "./geometry";
-import type { Bbox, BoxPrim, CadMesh, Preview, SectorPrim, TrackModel } from "./types";
+import { boxMatrices, polygonGeometry, sectorGeometry } from "./geometry";
+import type { Bbox, BoxPrim, CadMesh, PolygonPrim, Preview, SectorPrim, TrackModel } from "./types";
 
 const COLORS: Record<string, string> = { base: "#626b75", sleeper: "#936848", shoulder: "#d3a170" };
 
@@ -30,6 +30,12 @@ function Sector({ s }: { s: SectorPrim }) {
   const geo = useMemo(() => sectorGeometry(s), [s]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo} position={[s.cx, s.cy, s.z0]}><meshStandardMaterial color={COLORS.base} /></mesh>;
+}
+
+function PolygonBase({ base }: { base: PolygonPrim }) {
+  const geo = useMemo(() => polygonGeometry(base.points, base.height), [base]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return <mesh geometry={geo} position={[0, 0, base.z0]}><meshStandardMaterial color={COLORS.base} /></mesh>;
 }
 
 export type View = "3d" | "top" | "side";
@@ -76,6 +82,7 @@ export function Viewport({ preview, model, view, imported }: {
     return out;
   }, [preview]);
   const sectors = (preview?.primitives.filter((p) => p.type === "sector") ?? []) as SectorPrim[];
+  const polygons = preview?.primitives.filter((p) => p.type === "polygon") ?? [];
   return (
     <Canvas frameloop="demand" dpr={[1, 2]} fallback={<p className="preview-unavailable">3D preview requires WebGL.</p>}
       camera={{ fov: 35, near: 0.5, far: 20000, up: [0, 0, 1], position: [150, -250, 200] }} className="viewport">
@@ -85,6 +92,7 @@ export function Viewport({ preview, model, view, imported }: {
         cellColor="#363e48" sectionColor="#506070" fadeDistance={700} infiniteGrid />
       {Object.entries(byRole).map(([role, boxes]) => <Boxes key={`${role}:${boxes.length}`} boxes={boxes} color={COLORS[role] ?? "#999"} />)}
       {sectors.map((s, i) => <Sector key={i} s={s} />)}
+      {polygons.map((base, i) => <PolygonBase key={i} base={base} />)}
       {preview?.rails.map((r) => <Line key={r.side} points={r.points} color="#b8c4cf" lineWidth={2} dashed={false} />)}
       {imported && <ImportedMesh data={imported.mesh} />}
       <OrbitControls makeDefault />

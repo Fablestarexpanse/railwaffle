@@ -211,3 +211,10 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 261 core tests passed in 146.25 s. The 17 new cases covered reference coordinates, left/right symmetry, straight and arc limits, signed curvature, offset refusal, endpoint compatibility, and the existing print export boundary.
 - Installed RPC generated a 120 mm HO transition from a straight to a 457.2 mm radius arc. The transition ended at local XY (119.793498, 5.242890) mm with a 7.519131° heading change. The endpoint agreed with a separate power-series calculation to within 0.000000000001 mm.
 - Two rigid placements joined the rotated straight, transition, and arc with zero measured position error and opposing tangent vectors within 0.000000000001. Direct straight-to-arc alignment was refused for its curvature jump. Transition export was refused at the existing solid boundary. The plan and receipt are under `out/m6-planar/join-52fd7o67/`.
+
+## 2026-11-29, M6 flat transition solids
+
+- All 264 core tests passed in 158.96 s. The desktop production build and four Vitest cases passed. The 14 Playwright scenarios passed in 1.6 minutes, including preview, direct export and one-part plate planning in the Workshop.
+- The installed CLI exported left and right 120 mm HO transitions to STL and STEP. SolidCraft 0.47.0 independently read one closed body per STEP at 6,565.178 mm³. Both STLs and both reopened STEP tessellations passed flat-support verification.
+- Bambu Studio sliced both reference parts on the A1 mini 0.4 mm profile with 0.20 mm Standard, PLA Basic, and supports disabled. Both sliced archives passed integrity checks. Neither G-code file contained bridge, overhang-wall, or support toolpaths. Both included Bambu Studio's `Floating vertical shell` feature. The local outputs are under `out/m6-flat-or4lpeyp.uqj/`.
+- The installed manufacturing CLI planned and exported one transition with the same flat-support checks. A requested internal cut returned `transition_whole_only` and no plan ID.

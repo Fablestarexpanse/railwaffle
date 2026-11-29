@@ -3,7 +3,10 @@ import json
 import math
 
 from railwaffle import GENERATOR_VERSION
+from railwaffle.cad.build import ARC_CHORD_TOL_MM
+from railwaffle.cad.print_bounds import convex_hull
 from railwaffle.geometry.path import Arc, Line, offset_point, sleeper_end_allowance
+from railwaffle.geometry.transition import Transition
 
 MODEL_SCHEMA = "railwaffle/track_model.v1"
 INNER_RADIUS_MARGIN_MM = 1.0  # D-12: software sanity margin, not an engineering datum
@@ -91,6 +94,8 @@ def _path(p: dict):
             raise GeometryInvalid("GEO-004", "Length must be greater than zero.",
                                   "A track piece needs a positive length.", "Enter a length in millimetres.")
         return Line(float(p["length_mm"]))
+    if p["kind"] == "transition":
+        return Transition(p.get("length_mm"), p.get("start_curvature_per_mm"), p.get("end_curvature_per_mm"))
     r, a = p.get("radius_mm"), p.get("angle_deg")
     if not r or r <= 0 or not a:
         raise GeometryInvalid("GEO-004", "Radius and angle must be non-zero.",
@@ -104,17 +109,21 @@ def _path(p: dict):
 def generate(reg, raw: dict) -> dict:
     p, scale, rail = resolve_params(reg, raw)
     path = _path(p)
+    transition = isinstance(path, Transition)
     G = scale["model_gauge_mm"]
     half = max(p["sleeper_length_mm"], p["base_width_mm"]) / 2
-    if not path.offset_valid(half, INNER_RADIUS_MARGIN_MM):
+    tightest_radius = (1 / path.peak_curvature if path.peak_curvature else None) if transition else getattr(path, "radius", None)
+    if transition and tightest_radius is not None and not math.isfinite(tightest_radius):
+        tightest_radius = None
+    if not path.offset_valid(max(half, G / 2) if transition else half, INNER_RADIUS_MARGIN_MM):
         raise GeometryInvalid(
-            "GEO-001", f"Radius {path.radius:g} mm is too tight for a {2 * half:g} mm wide track.",
+            "GEO-001", f"Radius {tightest_radius:g} mm is too tight for a {2 * half:g} mm wide track.",
             "The inner edge of the sleepers/base would fold over itself, so no solid can be made.",
             f"Use a radius above {half + INNER_RADIUS_MARGIN_MM:g} mm, or narrower sleepers and base.")
     L, w, sp = path.length, p["sleeper_width_mm"], p["sleeper_spacing_mm"]
     # On a curve a radial sleeper's inner corners sweep a wider angle than its centre; widen the
     # end allowance so no corner pokes through the joint face of the piece.
-    w_end = sleeper_end_allowance(w, p["sleeper_length_mm"], getattr(path, "radius", None))
+    w_end = sleeper_end_allowance(w, p["sleeper_length_mm"], tightest_radius)
     n = int(math.floor((L - w_end) / sp + 1e-9)) + 1 if L >= w_end else 0
     if n < 1:
         raise GeometryInvalid("GEO-002", f"Length {L:g} mm is shorter than one sleeper ({w:g} mm).",
@@ -134,6 +143,7 @@ def generate(reg, raw: dict) -> dict:
     z_sleeper = z_base + p["sleeper_thickness_mm"]
     z_rail = z_sleeper + rail["height_mm"]
     z_printed = z_sleeper + p["shoulder_height_mm"]
+    end = path.pose_at(L)
 
     samples = max(2, math.ceil(L / 2.0) + 1)
     cl = [path.pose_at(L * i / (samples - 1)) for i in range(samples)]
@@ -156,7 +166,17 @@ def generate(reg, raw: dict) -> dict:
             for dc in (-p["sleeper_length_mm"] / 2, p["sleeper_length_mm"] / 2):
                 pts.append((q.x + da * math.cos(q.heading) - dc * math.sin(q.heading),
                             q.y + da * math.sin(q.heading) + dc * math.cos(q.heading)))
-    if p["kind"] == "straight":
+    if transition:
+        cos_end, sin_end = math.cos(end.heading), math.sin(end.heading)
+        if any(x < -1e-9 or (x - end.x) * cos_end + (y - end.y) * sin_end > 1e-9 for x, y in pts):
+            raise GeometryInvalid("GEO-006", "A transition sleeper crosses a joint face.",
+                                  "The sleeper would interfere with an adjoining track part.",
+                                  "Change the transition length or sleeper dimensions.")
+        base_outline = path.outline(bw / 2, ARC_CHORD_TOL_MM)
+        pts.extend(base_outline)
+        footprint = convex_hull(pts)
+        xs, ys = zip(*footprint)
+    elif p["kind"] == "straight":
         pts += [(x, y) for x in (0.0, L) for y in (-bw / 2, bw / 2)]
     else:
         sign = 1.0 if path.angle >= 0 else -1.0
@@ -168,8 +188,17 @@ def generate(reg, raw: dict) -> dict:
             pts += [(r * math.cos(t), sign * path.radius + r * math.sin(t)) for t in angles]
     solid_bbox = bbox(z_printed, [q[0] for q in pts], [q[1] for q in pts])
 
-    end = path.pose_at(L)
     left_len, right_len = path.offset_length(+G / 2), path.offset_length(-G / 2)
+    start_curvature = path.start_curvature if transition else path.curvature
+    end_curvature = path.end_curvature if transition else path.curvature
+    centerline = {"kind": p["kind"], "length_mm": L, "radius_mm": getattr(path, "radius", None),
+                  "angle_rad": end.heading if transition else getattr(path, "angle", 0.0),
+                  "curvature": None if transition else path.curvature,
+                  "chord_mm": math.hypot(end.x, end.y) if transition else path.chord,
+                  "sagitta_mm": None if transition else path.sagitta}
+    if transition:
+        centerline.update(start_curvature_per_mm=start_curvature, end_curvature_per_mm=end_curvature,
+                          min_radius_mm=tightest_radius)
     params_out = {k: v for k, v in p.items()}
     model = {
         "schema": MODEL_SCHEMA,
@@ -180,9 +209,7 @@ def generate(reg, raw: dict) -> dict:
         "rail": {k: rail[k] for k in ("id", "kind", "height_mm", "head_width_mm", "foot_width_mm",
                                        "foot_width_semantics_confidence") if k in rail},
         "gauge_mm": G,
-        "centerline": {"kind": p["kind"], "length_mm": L, "radius_mm": getattr(path, "radius", None),
-                       "angle_rad": getattr(path, "angle", 0.0), "curvature": path.curvature,
-                       "chord_mm": path.chord, "sagitta_mm": path.sagitta},
+        "centerline": centerline,
         "rails": {"left_gauge_line_mm": left_len, "right_gauge_line_mm": right_len,
                   "inner_gauge_line_mm": min(left_len, right_len), "outer_gauge_line_mm": max(left_len, right_len),
                   "note": "Gauge-line lengths (inner edge of railhead); cut metal rail with a margin."},
@@ -190,19 +217,21 @@ def generate(reg, raw: dict) -> dict:
                      "poses": [[q.x, q.y, q.heading] for q in poses],
                      "size_mm": [p["sleeper_length_mm"], w, p["sleeper_thickness_mm"]]},
         "endpoints": [
-            {"id": "A", "position": [0.0, 0.0, z_rail], "tangent": [-1.0, 0.0, 0.0], "curvature": path.curvature,
+            {"id": "A", "position": [0.0, 0.0, z_rail], "tangent": [-1.0, 0.0, 0.0], "curvature": start_curvature,
              "rail_top_z": z_rail, "gauge_mm": G, "rail_profile_id": rail["id"]},
             {"id": "B", "position": [end.x, end.y, z_rail], "tangent": [math.cos(end.heading), math.sin(end.heading), 0.0],
-             "curvature": path.curvature, "rail_top_z": z_rail, "gauge_mm": G, "rail_profile_id": rail["id"]},
+             "curvature": end_curvature, "rail_top_z": z_rail, "gauge_mm": G, "rail_profile_id": rail["id"]},
         ],
         "z": {"base_top": z_base, "sleeper_top": z_sleeper, "rail_top": z_rail, "printed_top": z_printed},
         "footprint": [list(q) for q in footprint],
         "printed_bbox": solid_bbox,
-        "assembly_bbox": bbox(z_rail),
+        "assembly_bbox": bbox(z_rail, xs, ys),
         "seats": {"rail_centre_offset_mm": rail_centre,
                   "shoulder_inner_gap_mm": rail["foot_width_mm"] + 2 * p["seat_clearance_mm"],
                   "shoulder_width_mm": p["shoulder_width_mm"], "shoulder_height_mm": p["shoulder_height_mm"]},
     }
+    if transition:
+        model["base_outline"] = [list(point) for point in base_outline]
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

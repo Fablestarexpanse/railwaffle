@@ -1,6 +1,6 @@
 import math
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from railwaffle.geometry.path import Pose, offset_point
 
@@ -32,6 +32,23 @@ class AnnularSector:
     role: str
 
 
+@dataclass(frozen=True)
+class PolygonPrism:
+    """A counterclockwise XY outline extruded vertically from z0."""
+    points: tuple[tuple[float, float], ...]
+    z0: float
+    height: float
+    role: str
+
+
+Primitive = Box | AnnularSector | PolygonPrism
+_TYPES = {Box: "box", AnnularSector: "sector", PolygonPrism: "polygon"}
+
+
+def primitive_payload(primitive: Primitive) -> dict:
+    return {"type": _TYPES[type(primitive)], **asdict(primitive)}
+
+
 def track_base(length: float, width: float, thickness: float, radius: float | None, sweep: float) -> Box | AnnularSector:
     if radius is None:
         return Box(length / 2, 0.0, 0.0, length, width, thickness, 0.0, "base")
@@ -60,6 +77,9 @@ def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
 def from_model(model: dict) -> list:
     """The one primitive list that feeds the CAD builders and the UI preview."""
     params, path = model["params"], model["centerline"]
-    radius, sweep = (None, 0.0) if path["kind"] == "straight" else (path["radius_mm"], path["angle_rad"])
-    base = track_base(path["length_mm"], params["base_width_mm"], params["base_thickness_mm"], radius, sweep)
+    if path["kind"] == "transition":
+        base = PolygonPrism(tuple(map(tuple, model["base_outline"])), 0.0, params["base_thickness_mm"], "base")
+    else:
+        base = track_base(path["length_mm"], params["base_width_mm"], params["base_thickness_mm"],
+                          path["radius_mm"], path["angle_rad"])
     return [base, *(primitive for group in sleeper_groups(model) for primitive in group)]

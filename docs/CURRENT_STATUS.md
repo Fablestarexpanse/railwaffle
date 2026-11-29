@@ -1,4 +1,4 @@
-NEXT: M6 flat transition solid. Carry variable curvature through sleeper placement, build and independently inspect STL and STEP, then enable transition exports. Physical measurements for kit `86a303f5c9d7` are still pending. [M6 plan](superpowers/plans/2026-11-29-m6-advanced-trackwork.md)
+NEXT: M6 endpoint placement in the Workshop. Scope attaching planar parts by compatible endpoints and showing their assembled layout. Physical measurements for kit `86a303f5c9d7` are pending. [M6 plan](superpowers/plans/2026-11-29-m6-advanced-trackwork.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -26,4 +26,5 @@ NEXT: M6 flat transition solid. Carry variable curvature through sleeper placeme
 - M5 Workshop opens saved runs and imports worksheets that can include connector fit and repeat assembly counts. The real-core browser test reopened a synthetic failed fit and zero successes after reload. [Workshop guide](../apps/desktop/README.md#calibration-results)
 - M5 calibration can apply an eligible seat observation to matching track and print settings. The synthetic +0.05 mm reference produced a flat STL at 0.025 mm clearance per side. The full track still requires physical validation. [Test results](TEST_RESULTS.md)
 - M6 planar transitions and endpoint alignment are available over RPC. The 120 mm HO reference joined a straight to a 457.2 mm radius arc with matching position, tangent and curvature. [Test results](TEST_RESULTS.md)
-- Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.
+- M6 whole transitions are printable through the Workshop and CLI. Both handed HO references passed the flat-support checks and sliced with supports disabled. Transition cutting and connectors are pending. [Test results](TEST_RESULTS.md)
+- Straight and circular track STL use Manifold. Transition STL, STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

@@ -6,6 +6,10 @@ For browser development, run `uv run rw rpc --http 8765` from `core`. Run `npm r
 
 Run the frontend build with `npm run build` and the relay tests with `cargo test --manifest-path src-tauri/Cargo.toml`.
 
+## Transition track
+
+Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP or plan it on the selected printer bed with connectors set to **None**. Keep its flat orientation when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)
+
 ## Calibration results
 
 Under **Test prints**, export a calibration kit and follow its `PRINT_AND_TEST.md`. Open **Calibration results…** to import the filled worksheet and its original `kit.json`. Look up the kit ID to see previous submissions and expand a run for its print setup, measurements, and optional connector observations. [Worksheet fields](../../core/README.md#calibration-results)

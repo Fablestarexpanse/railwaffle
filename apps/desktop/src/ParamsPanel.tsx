@@ -6,6 +6,8 @@ export const EXPERIMENTAL_TOOLTIP = "No verified standard supplies this value (R
 const GEOMETRY: Record<string, [string, string][]> = {
   straight: [["length_mm", "Length (mm)"]],
   curve: [["radius_mm", "Radius (mm)"], ["angle_deg", "Angle (°, + left)"]],
+  transition: [["length_mm", "Length (mm)"], ["start_curvature_per_mm", "Start curvature (1/mm)"],
+    ["end_curvature_per_mm", "End curvature (1/mm)"]],
 };
 const ADVANCED: [string, string, [string, string][]][] = [
   ["sleepers", "Sleepers", [["sleeper_length_mm", "Sleeper length (mm)"], ["sleeper_width_mm", "Sleeper width (mm)"],

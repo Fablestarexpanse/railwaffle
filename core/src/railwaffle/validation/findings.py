@@ -18,7 +18,7 @@ def from_invalid(exc: GeometryInvalid) -> dict:
 
 def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[dict]:
     out, scale, p, rail = [], model["scale"], model["params"], model["rail"]
-    r = model["centerline"]["radius_mm"]
+    r = model["centerline"].get("min_radius_mm", model["centerline"]["radius_mm"])
     floor = scale.get("min_radius_floor_mm")
     if r is not None and floor and r < floor:
         out.append(_f("OPS-001", "recommended_limit", f"Radius {r:g} mm is below {floor:g} mm.",

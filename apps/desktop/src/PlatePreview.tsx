@@ -23,6 +23,7 @@ function footprint(part: ManufacturingPart) {
     }))).join("");
   }
   return preview.primitives.map((primitive) => {
+    if (primitive.type === "polygon") return pathFrom(primitive.points);
     if (primitive.type === "box") {
       const { x, y, length, width, heading } = primitive;
       const cos = Math.cos(heading), sin = Math.sin(heading);

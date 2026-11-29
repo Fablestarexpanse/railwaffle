@@ -52,7 +52,10 @@ export function StatusBar({ state, onOverride, onRetry, showSourceTitle = false 
         <dl className="measure">
           <dt>Printed size</dt><dd>{m.printed_bbox.size.map((v) => v.toFixed(2)).join(" × ")} mm</dd>
           <dt>Gauge</dt><dd>{mm(m.gauge_mm)}</dd>
-          <dt>Rail gauge lines</dt><dd>{m.centerline.kind === "curve" ? `inner ${mm(m.rails.inner_gauge_line_mm)} / outer ${mm(m.rails.outer_gauge_line_mm)}` : mm(m.rails.left_gauge_line_mm)}</dd>
+          <dt>Rail gauge lines</dt><dd>{m.centerline.kind === "transition" ?
+            `left ${mm(m.rails.left_gauge_line_mm)} / right ${mm(m.rails.right_gauge_line_mm)}` :
+            m.centerline.kind === "curve" ? `inner ${mm(m.rails.inner_gauge_line_mm)} / outer ${mm(m.rails.outer_gauge_line_mm)}` :
+            mm(m.rails.left_gauge_line_mm)}</dd>
           <dt>Sleepers</dt><dd data-testid="sleeper-count">{m.sleepers.count}</dd>
           <dt>Endpoints</dt><dd>{m.endpoints.map((e) => `${e.id} (${e.position[0].toFixed(2)}, ${e.position[1].toFixed(2)})`).join("  ")}</dd>
           <dt>Printer fit</dt><dd>{result.fit ? (result.fit.fits ? `fits (rotate ${result.fit.rotation_deg}°)` : result.fit.reason) : "no printer selected"}</dd>

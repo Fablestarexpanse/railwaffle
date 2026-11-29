@@ -47,7 +47,7 @@ def test_bounded_reverse_curvature_preserves_offset_lengths_and_stationing():
     assert transition["left_gauge_line_mm"] == transition["right_gauge_line_mm"] == 120
 
 
-def test_transition_does_not_enter_track_export_without_a_solid(tmp_path):
+def test_incomplete_transition_is_refused_before_export(tmp_path):
     response = call("track.export", params={"kind": "transition", "length_mm": 120, "scale_id": "nmra-ho"},
                     out_dir=str(tmp_path / "transition"))
     assert response["error"]["code"] == "invalid_params"

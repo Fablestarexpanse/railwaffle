@@ -118,13 +118,14 @@ export function CatalogPanel({ record, onSelect, onEdit, params, overrides, canS
           <label>Search assets<input value={search} onChange={(event) => setSearch(event.target.value)} /></label>
           <label>Track type<select aria-label="Filter by track type" value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="">All track types</option><option value="straight">Straight</option><option value="curve">Circular curve</option>
+            <option value="transition">Transition curve</option>
           </select></label>
           {loading ? <p role="status">Loading assets…</p> : shown.length === 0 ? <p>No matching assets.</p> :
             <ul className="catalog-list">{shown.map((asset) => <li key={asset.asset_id}>
               <button aria-pressed={asset.asset_id === assetId} disabled={pending}
                 onClick={() => void open(asset.asset_id)}>
                 <strong>{asset.name}</strong>
-                <span>{asset.scale_id} · {asset.kind === "curve" ? "Curve" : "Straight"} · Rev {asset.latest_revision}</span>
+                <span>{asset.scale_id} · {asset.kind === "transition" ? "Transition" : asset.kind === "curve" ? "Curve" : "Straight"} · Rev {asset.latest_revision}</span>
               </button>
             </li>)}</ul>}
           <form onSubmit={(event) => { event.preventDefault(); void save(); }}>

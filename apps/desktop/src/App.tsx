@@ -84,12 +84,19 @@ export default function App() {
     setOverrides([]);
   }
 
-  function chooseGenerator(kind: "straight" | "curve") {
+  function chooseGenerator(kind: "straight" | "curve" | "transition") {
     setWorkspace("track");
     if (params.kind === kind) return;
-    editParams(kind === "straight"
-      ? { ...params, kind, length_mm: params.length_mm ?? 120 }
-      : { ...params, kind, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
+    const next = { ...params, kind };
+    if (kind === "curve") {
+      editParams({ ...next, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
+    } else if (kind === "transition") {
+      editParams({ ...next, length_mm: params.length_mm ?? 120,
+        start_curvature_per_mm: params.start_curvature_per_mm ?? 0,
+        end_curvature_per_mm: params.end_curvature_per_mm ?? 1 / 457.2 });
+    } else {
+      editParams({ ...next, length_mm: params.length_mm ?? 120 });
+    }
   }
 
   function editSaved(record: CatalogRecord) {
@@ -138,6 +145,7 @@ export default function App() {
           <h2>Track generators</h2>
           <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
           <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
+          <button className="gen" aria-pressed={params.kind === "transition"} onClick={() => chooseGenerator("transition")}>Transition curve</button>
           <h2>Production</h2>
           <button className="gen" aria-pressed={manufacturing} onClick={() => setWorkspace(manufacturing ? "track" : "manufacturing")}>
             Manufacturing plan

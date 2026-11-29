@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from time import sleep
 
 from railwaffle import GENERATOR_VERSION
-from railwaffle.cad.primitives import AnnularSector
+from railwaffle.cad.primitives import primitive_payload
 from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid
 from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
 from railwaffle.manufacturing.connectors import (
@@ -113,10 +113,7 @@ def _preview(geometry: PrintableGeometry) -> dict:
     if geometry.slots:
         vertices, triangles = geometry.solid().tessellate(0.05, 0.15)
         return {"mesh": {"vertices": [tuple(vertex) for vertex in vertices], "triangles": triangles}}
-    return {"primitives": [
-        {"type": "sector" if isinstance(primitive, AnnularSector) else "box", **asdict(primitive)}
-        for primitive in geometry.positives
-    ]}
+    return {"primitives": [primitive_payload(primitive) for primitive in geometry.positives]}
 
 
 def _part(part: SegmentGeometry, preview: bool) -> dict:

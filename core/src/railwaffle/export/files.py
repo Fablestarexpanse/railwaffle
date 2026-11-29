@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from railwaffle.cad import build, solidcraft
+from railwaffle.cad.primitives import PolygonPrism
 from railwaffle.logs import get_logger, log_event
+from railwaffle.manufacturing.support_free import require_flat_support
 
 _log = get_logger("export")
 BBOX_TOL_MM = 0.05
@@ -26,7 +28,14 @@ def _finish(res: dict, path: Path) -> dict:
     return res
 
 
-def _check_mesh(path: Path, expected_bbox: dict, res: dict) -> float:
+def _check_flat_transition(mesh, res: dict) -> None:
+    require_flat_support(mesh)
+    if mesh.body_count != 1:
+        raise ValueError("transition must export as one connected solid")
+    res["checks"]["flat_support"] = True
+
+
+def _check_mesh(path: Path, expected_bbox: dict, res: dict, *, flat: bool = False) -> float:
     import trimesh
 
     back = trimesh.load(path, force="mesh")
@@ -41,6 +50,8 @@ def _check_mesh(path: Path, expected_bbox: dict, res: dict) -> float:
     if abs(volume - writer_volume) > VOLUME_TOL * writer_volume:
         res["errors"].append("reopened volume differs from written volume by more than 0.5%")
     res["errors"] += _bbox_errors(back.extents, expected_bbox, back.bounds[0])
+    if flat:
+        _check_flat_transition(back, res)
     return volume
 
 
@@ -48,9 +59,13 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
     import numpy as np
     import trimesh
     path = Path(path)
-    res = {"format": "stl", "path": str(path), "backend": build.STL_BACKEND, "checks": {}, "errors": []}
+    flat = any(isinstance(p, PolygonPrism) for p in prims)
+    # OCCT preserves the planar faces of polygon-base transition solids. The
+    # Manifold tessellation can tilt sliver triangles along their intersections.
+    backend = "build123d" if flat else build.STL_BACKEND
+    res = {"format": "stl", "path": str(path), "backend": backend, "checks": {}, "errors": []}
     try:
-        if build.STL_BACKEND == "manifold":
+        if backend == "manifold":
             m = build.to_manifold(prims)
             mesh = m.to_mesh()
             trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3],
@@ -61,16 +76,22 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
             part = build.to_build123d(prims)
             b_export(part, str(path), tolerance=0.01)
             res["checks"]["writer_volume"] = part.volume
-        volume = _check_mesh(path, expected_bbox, res)
+        volume = _check_mesh(path, expected_bbox, res, flat=flat)
         # Cross-stack check: the mesh stack must agree with the B-rep stack when both are available.
-        try:
-            v_brep = build.to_build123d(prims).volume
-        except ImportError:
-            v_brep = None
-        if v_brep is not None:
-            res["checks"]["brep_volume"] = v_brep
-            if abs(volume - v_brep) > VOLUME_TOL * v_brep:
-                res["errors"].append("mesh volume differs from build123d B-rep volume by more than 0.5%")
+        if flat:
+            v_manifold = build.to_manifold(prims).volume()
+            res["checks"]["manifold_volume"] = v_manifold
+            if abs(volume - v_manifold) > VOLUME_TOL * v_manifold:
+                res["errors"].append("mesh volume differs from Manifold volume by more than 0.5%")
+        else:
+            try:
+                v_brep = build.to_build123d(prims).volume
+            except ImportError:
+                v_brep = None
+            if v_brep is not None:
+                res["checks"]["brep_volume"] = v_brep
+                if abs(volume - v_brep) > VOLUME_TOL * v_brep:
+                    res["errors"].append("mesh volume differs from build123d B-rep volume by more than 0.5%")
     except Exception as e:  # any failure is a failed export, never a success
         res["errors"].append(f"exception: {e!r}")
     return _finish(res, path)
@@ -108,14 +129,15 @@ def _solidcraft_check(executable: Path, path: Path, expected: dict, volume: floa
 
 
 def export_step(prims, expected_bbox: dict, path) -> dict:
-    return _export_step(lambda: build.to_build123d(prims), expected_bbox, path)
+    return _export_step(lambda: build.to_build123d(prims), expected_bbox, path,
+                        flat=any(isinstance(p, PolygonPrism) for p in prims))
 
 
 def export_step_solid(solid, expected_bbox: dict, path) -> dict:
     return _export_step(lambda: solid, expected_bbox, path)
 
 
-def _export_step(make_solid, expected_bbox: dict, path) -> dict:
+def _export_step(make_solid, expected_bbox: dict, path, *, flat: bool = False) -> dict:
     from build123d import export_step as b_export, import_step
     path = Path(path)
     res = {"format": "step", "path": str(path), "backend": "build123d", "checks": {}, "errors": []}
@@ -135,6 +157,11 @@ def _export_step(make_solid, expected_bbox: dict, path) -> dict:
         if back.volume <= 0 or abs(back.volume - part.volume) > VOLUME_TOL * part.volume:
             res["errors"].append("reopened solid volume does not match the written volume")
         res["errors"] += _bbox_errors(res["checks"]["bbox"], expected_bbox, [bb.min.X, bb.min.Y, bb.min.Z])
+        if flat:
+            import trimesh
+
+            vertices, faces = back.tessellate(0.01, 0.1)
+            _check_flat_transition(trimesh.Trimesh(vertices=[tuple(vertex) for vertex in vertices], faces=faces), res)
         executable = solidcraft.discover()
         if executable is not None:
             _solidcraft_check(executable, path, expected_bbox, part.volume, res)
