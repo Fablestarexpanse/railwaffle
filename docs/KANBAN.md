@@ -26,10 +26,10 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M3-T22 Save and reopen track revisions | Complete | Separate RPC processes reopened both saved revisions and concurrent saves kept their own revision numbers |
 | M3-T23 Managed geometry and Workshop catalog | Complete | Verify managed files, select a production revision, and reopen saved designs from the Workshop |
 | M3-T24 Repeat-print orders and batch export | Complete | Refuse unsupported or stale layouts, export verified plates, and slice the reference with supports disabled |
-| M4 SolidCraft round-trip and MCP | In progress | Return an edited design as a new catalog revision with a validation report |
+| M4 SolidCraft round-trip and MCP | Complete | Returned an edited design as a new catalog revision with a validation report and exported its repeat plate |
 | M4-T25 SolidCraft discovery and STEP handoff | Complete | Detect the optional reader, hand off unchanged catalog bytes, and verify a headless round trip |
 | M4-T26 Receive edited STEP | Complete | Append an externally edited whole-track revision, preserve its source, and refuse changed or unsupported geometry for production |
-| M4-T27 MCP integration and acceptance | Ready | Exercise runtime-compatible client and server operations for the verified CAD workflow |
+| M4-T27 MCP integration and acceptance | Complete | Negotiated SolidCraft MCP, transferred a native design and prepared a flat-printable repeat order from the reviewed return |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |

@@ -29,6 +29,8 @@ The first build can take several minutes. Keep the startup console open while th
 
 For independent STEP measurements, install SolidCraft separately. Add the folder containing `solidcraft-cli.exe` to `PATH` or set `SOLIDCRAFT_CLI` to the absolute path of that executable before running `startup.bat`. Open a fresh terminal after changing `PATH`. The tested release is SolidCraft 0.47.0. RailWaffle can export STEP using its built-in verification when the optional reader is unavailable. [STEP handoff guide](CAD_Integration/STEP_HANDOFF.md)
 
+For a local MCP client, run `startup.bat --prepare` to install the locked core and register the resulting `core\.venv\Scripts\rw.exe` executable with argument `mcp`. [MCP setup and walkthrough](CAD_Integration/MCP.md)
+
 ## Upgrade
 
 Close RailWaffle first. In a Git clone, double-click `upgrade.bat`. It will stop if the checkout has local changes or its branch cannot fast-forward. Once it finishes, open `startup.bat` again. The update refreshes the locked dependencies and leaves exports and saved printers in your project folder.

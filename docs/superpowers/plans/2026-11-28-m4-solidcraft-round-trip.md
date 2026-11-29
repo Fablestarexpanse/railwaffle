@@ -19,6 +19,6 @@
 
 ## Task 27. SolidCraft MCP and milestone acceptance
 
-- [ ] Negotiate the installed SolidCraft protocol and capabilities. Use the runtime command schemas for a local transfer and keep verified STEP exchange available.
-- [ ] Expose the selected RailWaffle operations through MCP with the same input checks as existing RPC endpoints.
-- [ ] Run a real SolidCraft edit, import it into the catalog, review the validation report, and prepare a repeat order. Document the tested version and remaining limits.
+- [x] Negotiate the installed SolidCraft protocol and capabilities. Use the runtime command schemas for a local transfer and keep verified STEP exchange available.
+- [x] Expose the selected RailWaffle operations through MCP with the same input checks as existing RPC endpoints.
+- [x] Run a real SolidCraft edit, import it into the catalog, review the validation report, and prepare a repeat order. Document the tested version and remaining limits.

@@ -23,3 +23,5 @@ The return workflow accepts an original whole-track package with one STEP solid 
 The source revision and its original file remain accessible. The returned revision shows the edited geometry and preserves the source parameters as historical data. Its validation report and package identify the source and returned file hashes. Repeat printing checks the actual saved mesh against the selected bed. Connection-zone and mesh checks leave physical fit and operating clearances for separate review.
 
 Via RPC, call `cad.review_return` with `asset_id`, `revision`, `package_id`, and `step_path`. Pass the same inputs plus the returned `review_id` to `cad.import_return`. Include `acknowledge_connection_changes: true` when saving a return with changed connection geometry. If the file changes after review, review it again.
+
+The optional MCP workflow can turn a handoff into a SolidCraft design and export the edited design to STEP. [RailWaffle over MCP](MCP.md)

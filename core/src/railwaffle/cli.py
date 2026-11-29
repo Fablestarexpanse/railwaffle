@@ -48,12 +48,20 @@ def main(argv=None) -> int:
             s.add_argument("--format", action="append", choices=["stl", "step"])
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
+    mcp_command = sub.add_parser("mcp", help="Serve selected local RailWaffle tools over MCP stdio")
+    mcp_command.add_argument("--allow-catalog-writes", action="store_true",
+                             help="Enable saving a reviewed STEP return as a new catalog revision")
     manufacture = sub.add_parser("manufacture").add_subparsers(dest="operation", required=True)
     for operation in ("plan", "place", "export", "coupon"):
         command = manufacture.add_parser(operation)
         command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
 
+    if a.cmd == "mcp":
+        from railwaffle import mcp
+
+        mcp.serve_stdio(a.allow_catalog_writes)
+        return 0
     if a.cmd == "rpc":
         if a.http is not None and not 0 <= a.http <= 65535:
             r.error("--http must be a port from 0 to 65535")

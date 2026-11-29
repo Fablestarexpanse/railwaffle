@@ -381,6 +381,25 @@ def cad_solidcraft_measure(step_path: str) -> dict:
     return solidcraft.measure_step(executable, path)
 
 
+def cad_solidcraft_to_native(step_path: str, out_dir: str) -> dict:
+    from railwaffle.cad.solidcraft_mcp import transfer
+
+    return transfer(_project_step(step_path), safe_out_dir(out_dir), to_native=True)
+
+
+def cad_solidcraft_to_step(design_path: str, out_dir: str) -> dict:
+    from railwaffle.cad.solidcraft_mcp import transfer
+
+    if not isinstance(design_path, str) or not design_path.strip():
+        raise ValueError("design_path must be a project-local SolidCraft file")
+    path = Path(design_path).resolve()
+    if project_root() not in path.parents:
+        raise PermissionError("SolidCraft file is outside the project folder")
+    if path.suffix.lower() not in (".sc", ".solidcraft") or not path.is_file():
+        raise ValueError("design_path must be an existing SolidCraft file")
+    return transfer(path, safe_out_dir(out_dir), to_native=False)
+
+
 def _cad_package(catalog: Catalog, asset_id: str, revision: int, package_id: str) -> dict:
     package = next((item for item in catalog.geometry(asset_id, revision) if item["package_id"] == package_id), None)
     if package is None:
