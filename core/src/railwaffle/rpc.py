@@ -37,6 +37,10 @@ METHODS = {
     "track.generate": lambda p: service.track_generate(**p),
     "track.export": lambda p: _track_export(**p),
     "calibration.export": lambda p: _calibration_export(**p),
+    "manufacturing.plan": lambda p: service.manufacturing_plan(**p),
+    "manufacturing.place": lambda p: service.manufacturing_place(**p),
+    "manufacturing.export": lambda p: service.manufacturing_export(**p),
+    "manufacturing.connector_coupon": lambda p: service.manufacturing_connector_coupon(**p),
 }
 
 

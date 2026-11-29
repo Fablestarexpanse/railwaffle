@@ -20,7 +20,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M2-T17 Split from source track | Complete | Sleeper positions and endpoint frames preserved for straight and both curve directions |
 | M2-T18 Connector-aware segmentation | Complete | Auto and manual cuts use connector-equipped solids and reject parts that exceed bed limits |
 | M2-T19 Multiple-plate placement | Complete | Deterministic placements, overlap checks, and manual pose validation |
-| M2-T20 Service and verified delivery | Ready | Expose planning and revalidation through the shared service and verify manufacturing exports |
+| M2-T20 Service and verified delivery | Complete | RPC and CLI rebuild plans before export, verify both formats, reject stale or overlapping poses, and preserve existing packages |
+| M2-T21 Workshop bed view and planning controls | Ready | Plan and edit plate layouts in the Workshop and export a verified package |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |

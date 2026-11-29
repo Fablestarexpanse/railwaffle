@@ -1,0 +1,340 @@
+"""Build service-facing plans and publish complete, verified packages."""
+
+import hashlib
+import json
+import math
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from railwaffle import GENERATOR_VERSION
+from railwaffle.cad.primitives import AnnularSector
+from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid
+from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
+from railwaffle.manufacturing.connectors import (
+    ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
+    finite_number, validate_connector,
+)
+from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
+from railwaffle.manufacturing.segmentation import SegmentationOptions, plan_segmentation
+
+SCHEMA = "railwaffle.manufacturing/1"
+ALGORITHM = "rw-manufacturing/1"
+
+
+def _canonical(value) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _fingerprint(value) -> str:
+    return hashlib.sha256(_canonical(value).encode()).hexdigest()
+
+
+def _object(value, name: str) -> dict:
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be an object")
+    return value.copy()
+
+
+def _millimetres(value):
+    return float(value) if finite_number(value) else value
+
+
+def _connector(raw: dict) -> ConnectorSpec:
+    fields = _object(raw, "connector")
+    if fields.get("provenance") is not None:
+        provenance = _object(fields["provenance"], "connector provenance")
+        if provenance.get("nozzle_mm") is not None:
+            provenance["nozzle_mm"] = _millimetres(provenance["nozzle_mm"])
+        fields["provenance"] = ConnectorProvenance(**provenance)
+    for key in ("tongue_width_mm", "tongue_length_mm", "height_mm", "clearance_mm"):
+        if key in fields:
+            fields[key] = _millimetres(fields[key])
+    return ConnectorSpec(**fields)
+
+
+def _provenance(connector: ConnectorSpec) -> dict | None:
+    if connector.provenance is None:
+        return None
+    return {key: value for key, value in asdict(connector.provenance).items() if value is not None}
+
+
+def _options(raw: dict) -> SegmentationOptions:
+    fields = _object(raw, "options")
+    if "connector" in fields:
+        fields["connector"] = _connector(fields["connector"])
+    for key in ("cut_stations_mm", "preferred_stations_mm", "protected_intervals_mm"):
+        if key not in fields:
+            continue
+        values = fields[key]
+        if not isinstance(values, list):
+            raise ValueError(f"{key} must be an array")
+        if key == "protected_intervals_mm":
+            if any(not isinstance(pair, list) or len(pair) != 2 for pair in values):
+                raise ValueError("protected_intervals_mm must contain pairs")
+            fields[key] = tuple(tuple(map(_millimetres, pair)) for pair in values)
+        else:
+            fields[key] = tuple(map(_millimetres, values))
+    for key in ("min_segment_mm", "max_segment_mm", "allowance_mm"):
+        if key in fields:
+            fields[key] = _millimetres(fields[key])
+    if fields.get("material") is not None and (
+        not isinstance(fields["material"], str) or not fields["material"].strip()
+    ):
+        raise ValueError("material must be a non-empty string")
+    return SegmentationOptions(**fields)
+
+
+def _placement_list(raw: list) -> list[PlatePlacement]:
+    if not isinstance(raw, list):
+        raise ValueError("placements must be an array")
+    placements = []
+    for item in raw:
+        data = _object(item, "placement")
+        data.pop("reserved_rect", None)
+        if not isinstance(data.get("part_id"), str):
+            raise ValueError("placement part_id must be a string")
+        if isinstance(data.get("translation_mm"), list):
+            data["translation_mm"] = tuple(map(_millimetres, data["translation_mm"]))
+        if "rotation_deg" in data:
+            data["rotation_deg"] = _millimetres(data["rotation_deg"])
+        placements.append(PlatePlacement(**data))
+    return placements
+
+
+def _bounds(geometry: PrintableGeometry) -> dict:
+    bounds = geometry.expected_bounds
+    return {"min": bounds.min_mm, "max": bounds.max_mm,
+            "size": tuple(hi - lo for lo, hi in zip(bounds.min_mm, bounds.max_mm))}
+
+
+def _preview(geometry: PrintableGeometry) -> dict:
+    if geometry.slots:
+        vertices, triangles = geometry.solid().tessellate(0.05, 0.15)
+        return {"mesh": {"vertices": [tuple(vertex) for vertex in vertices], "triangles": triangles}}
+    return {"primitives": [
+        {"type": "sector" if isinstance(primitive, AnnularSector) else "box", **asdict(primitive)}
+        for primitive in geometry.positives
+    ]}
+
+
+def _part(part: SegmentGeometry, preview: bool) -> dict:
+    segment = part.segment
+    data = {"id": part.id, "local_bounds": _bounds(part.geometry), "assembly_pose": segment.pose._asdict(),
+            "station_range_mm": segment.station_range_mm, "endpoints": [asdict(end) for end in segment.endpoints],
+            "connectors": [{"endpoint_id": end.endpoint_id, "role": end.role} for end in part.ends]}
+    if preview:
+        data["preview"] = _preview(part.geometry)
+    return data
+
+
+@dataclass(frozen=True)
+class PlanningRequest:
+    source_hash: str | None
+    printer: dict
+    bed: Bed
+    options: SegmentationOptions
+    plan: ManufacturingPlan | None
+    findings: tuple[dict, ...]
+
+    @property
+    def plan_id(self) -> str | None:
+        if self.plan is None:
+            return None
+        bed_limits = asdict(self.bed)
+        del bed_limits["description"]
+        return _fingerprint({
+            "generator": GENERATOR_VERSION, "algorithm": ALGORITHM, "source_hash": self.source_hash,
+            "printer_limits": bed_limits, "options": asdict(self.options),
+            "parts": [(part.id, _fingerprint(asdict(part.geometry))) for part in self.plan.parts],
+            "placement_method": self.plan.placement_method,
+            "placements": [asdict(pose) for plate in self.plan.plates for pose in plate.placements],
+        })
+
+    def payload(self, *, preview: bool = True) -> dict:
+        plan = self.plan
+        return {
+            "schema": SCHEMA, "plan_id": self.plan_id, "source_hash": self.source_hash,
+            "printer": self.printer, "bed": asdict(self.bed), "options": asdict(self.options),
+            "parts": [_part(part, preview) for part in plan.parts] if plan else [],
+            "joints": [dict(asdict(joint), id=_fingerprint(joint.endpoint_ids)[:16])
+                       for joint in plan.joints] if plan else [],
+            "plates": [asdict(plate) for plate in plan.plates] if plan else [],
+            "findings": self.findings, "placement_method": plan.placement_method if plan else None,
+        }
+
+    def with_placements(self, placements: list) -> "PlanningRequest":
+        if self.plan is None:
+            return self
+        plan, findings = reposition_plan(self.plan, self.bed, _placement_list(placements))
+        if findings:
+            return replace(self, plan=None, findings=(*self.findings, *findings))
+        return replace(self, plan=plan)
+
+    def require_id(self, plan_id: str) -> None:
+        if self.plan is None:
+            reasons = "; ".join(f"{finding.get('code', finding.get('rule_id'))}: {finding['why']}"
+                                for finding in self.findings)
+            raise ValueError(f"manufacturing plan cannot be exported or edited: {reasons}")
+        if not isinstance(plan_id, str) or self.plan_id != plan_id:
+            raise ValueError("manufacturing plan is stale; recalculate or supply its validated placements")
+
+
+def prepare(generated: dict, printer: dict, raw_options: dict) -> PlanningRequest:
+    bed = resolve_bed(printer)
+    options = _options(raw_options)
+    model = generated["model"]
+    # Segmentation replaces the source's single-part bed-fit finding.
+    findings = tuple(f for f in generated["findings"] if f["rule_id"] != "MFG-001")
+    if model is None:
+        return PlanningRequest(None, printer, bed, options, None, findings)
+    result = plan_segmentation(model, bed, options)
+    plan = choose_plan(result.candidates, bed, options) if result.candidates else None
+    return PlanningRequest(model["param_hash"], printer, bed, options, plan, (*findings, *result.findings))
+
+
+def export_formats(formats: list[str]) -> tuple[str, ...]:
+    if not isinstance(formats, list) or not formats or any(fmt not in ("stl", "step") for fmt in formats):
+        raise ValueError("formats must be a non-empty array of stl or step")
+    if len(formats) != len(set(formats)):
+        raise ValueError("formats must be unique")
+    return tuple(sorted(formats))
+
+
+def export_plan(request: PlanningRequest, formats: tuple[str, ...], target: Path) -> dict:
+    manifest = dict(request.payload(preview=False), kind="track", algorithm=ALGORITHM, generator=GENERATOR_VERSION,
+                    calibration=_provenance(request.options.connector), formats=formats)
+    geometries = {part.id: part.geometry for part in request.plan.parts}
+    return _publish(manifest, geometries, target)
+
+
+def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
+    spec = _connector(connector)
+    bed = resolve_bed(printer)
+    material = spec.provenance.material if spec.provenance else None
+    validate_connector(spec, bed, material)
+    geometries = build_connector_coupon(spec)
+    fit = []
+    for index, (part_id, geometry) in enumerate(geometries.items()):
+        pose = next(placement_candidates(geometry.positives, bed, 0), None)
+        if pose is None:
+            raise ValueError(f"coupon {part_id} does not fit the usable bed")
+        fit.append({"plate_index": index, "placements": [dict(asdict(pose), plate_index=index, part_id=part_id)]})
+    manifest = {
+        "schema": SCHEMA, "kind": "connector_coupon", "algorithm": ALGORITHM,
+        "printer": printer, "bed": asdict(bed), "connector": asdict(spec), "calibration": _provenance(spec),
+        "parts": [{"id": part_id, "local_bounds": _bounds(geometry)} for part_id, geometry in geometries.items()],
+        "plates": fit, "joints": [], "formats": ("step", "stl"),
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, geometries, target)
+
+
+def _assembly(manifest: dict) -> str:
+    lines = ["# Assembly", "", f"Package plan ID: `{manifest['plan_id']}`", ""]
+    if manifest["kind"] == "track":
+        lines.extend(["## Assembly order and orientation", "",
+                      "Use the local +X tangent to align each part. Poses below use the source track coordinates.", ""])
+        for part in manifest["parts"]:
+            pose = part["assembly_pose"]
+            start, stop = part["station_range_mm"]
+            lines.append(f"- `{part['id']}` spans {start:g} to {stop:g} mm. Place its local origin at "
+                         f"({pose['x']:g}, {pose['y']:g}) mm and rotate {math.degrees(pose['heading']):g}° about +Z.")
+        for joint in manifest["joints"]:
+            left, right = joint["endpoint_ids"]
+            lines.append(f"- Seam `{joint['id']}` at {joint['station_mm']:g} mm mates `{left}` to `{right}` "
+                         f"({joint['connector']['style']}, {joint['verification']}).")
+    else:
+        lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
+    lines.extend(["", "## Slicer handoff", "",
+                  "Import one format per part into your slicer. Files use each part's local coordinates. "
+                  "To reproduce the layout, rotate around the local origin about +Z and then apply the XY translation "
+                  "recorded for each part and plate in `manufacturing.json`.", ""])
+    return "\n".join(lines)
+
+
+def _sha256(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) -> dict:
+    try:
+        if package.is_symlink() or package.is_junction():
+            raise ValueError("package directory redirects elsewhere")
+        manifest_path = package / "manufacturing.json"
+        assembly_path = package / "ASSEMBLY.md"
+        if set(p.name for p in package.iterdir()) != {*names, manifest_path.name, assembly_path.name}:
+            raise ValueError("package file list differs")
+        if any(p.is_symlink() or not p.is_file() for p in package.iterdir()):
+            raise ValueError("package contains an unexpected file type")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        files = manifest.pop("files")
+        if _canonical(manifest) != _canonical(expected):
+            raise ValueError("manifest does not match the recomputed package")
+        if _sha256(assembly_path) != assembly_hash or len(files) != len(names):
+            raise ValueError("assembly or output file list differs")
+        seen = set()
+        for file in files:
+            name = file["file"]
+            if name in seen or names.get(name) != (file["part_id"], file["format"]):
+                raise ValueError("manifest file list differs")
+            report = file["verification"]
+            if (report["ok"] is not True or report["errors"] or report["path"] != name
+                or report["format"] != file["format"] or _sha256(package / name) != file["sha256"]):
+                raise ValueError(f"file verification or content hash differs for {name}")
+            seen.add(name)
+        return dict(manifest, files=files)
+    except (OSError, TypeError, KeyError, ValueError, AttributeError) as error:
+        raise ValueError(f"conflicting or corrupt manufacturing package at {package}: {error}") from error
+
+
+def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], formats: tuple[str, ...]) -> list[dict]:
+    files = []
+    for part_id, geometry in geometries.items():
+        solid = geometry.solid() if geometry.slots else None
+        for fmt in formats:
+            name = f"{part_id}.{fmt}"
+            path = folder / name
+            if solid is None:
+                exporter = export_stl if fmt == "stl" else export_step
+                report = exporter(geometry.positives, _bounds(geometry), path)
+            else:
+                exporter = export_stl_solid if fmt == "stl" else export_step_solid
+                report = exporter(solid, _bounds(geometry), path)
+            if not report["ok"]:
+                raise ValueError(f"verification failed for {name}: {'; '.join(report['errors'])}")
+            report["path"] = name
+            files.append({"part_id": part_id, "format": fmt, "file": name,
+                          "sha256": _sha256(path), "verification": report})
+    return files
+
+
+def _publish(manifest: dict, geometries: dict[str, PrintableGeometry], target: Path) -> dict:
+    formats = manifest["formats"]
+    package = target / f"rw_{manifest['kind']}_{manifest['plan_id']}_{'-'.join(formats)}"
+    names = {f"{part}.{fmt}": (part, fmt) for part in geometries for fmt in formats}
+    assembly = _assembly(manifest).encode()
+    assembly_hash = hashlib.sha256(assembly).hexdigest()
+    manifest["assembly_sha256"] = assembly_hash
+    if package.exists() or package.is_symlink() or package.is_junction():
+        existing = _existing(package, manifest, names, assembly_hash)
+        return {"package_dir": str(package), "manifest": existing, "reused": True}
+
+    with TemporaryDirectory(prefix=".rw-stage-", dir=target) as staging:
+        folder = Path(staging) / "package"
+        folder.mkdir()
+        files = _verified_files(folder, geometries, formats)
+        complete = dict(manifest, files=files)
+        (folder / "ASSEMBLY.md").write_bytes(assembly)
+        (folder / "manufacturing.json").write_text(
+            json.dumps(complete, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8", newline="\n",
+        )
+        try:
+            folder.rename(package)
+        except OSError:
+            if not (package.exists() or package.is_symlink() or package.is_junction()):
+                raise
+            existing = _existing(package, manifest, names, assembly_hash)
+            return {"package_dir": str(package), "manifest": existing, "reused": True}
+    return {"package_dir": str(package), "manifest": complete, "reused": False}

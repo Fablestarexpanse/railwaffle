@@ -48,6 +48,10 @@ def main(argv=None) -> int:
             s.add_argument("--format", action="append", choices=["stl", "step"])
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
+    manufacture = sub.add_parser("manufacture").add_subparsers(dest="operation", required=True)
+    for operation in ("plan", "place", "export", "coupon"):
+        command = manufacture.add_parser(operation)
+        command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
 
     if a.cmd == "rpc":
@@ -55,17 +59,25 @@ def main(argv=None) -> int:
             r.error("--http must be a port from 0 to 65535")
         rpc.serve_http(a.http) if a.http is not None else rpc.serve_stdio()
         return 0
-    method = {"version": "meta.version", "scales": "scale.list", "printers": "printer.list",
-              "generate": "track.generate", "export": "track.export", "calibration": "calibration.export"}[a.cmd]
     try:
         params = {}
-        if a.cmd in ("generate", "export", "calibration"):
-            params = {"params": _params(a), "printer": _printer(a.printer)}
-        if a.cmd == "export":
-            params.update(formats=a.format or ["stl", "step"], out_dir=a.out)
-        if a.cmd == "calibration":
-            params["out_dir"] = a.out
-        resp = rpc.handle({"id": "cli", "method": method, "params": params})
+        if a.cmd == "manufacture":
+            operation = "connector_coupon" if a.operation == "coupon" else a.operation
+            raw = a.request
+            if not raw.lstrip().startswith(("{", "[")):
+                raw = Path(raw).read_text(encoding="utf-8-sig")
+            request = {"id": "cli", "method": f"manufacturing.{operation}", "params": json.loads(raw)}
+            resp = json.loads(rpc._handle_json(json.dumps(request)))
+        else:
+            method = {"version": "meta.version", "scales": "scale.list", "printers": "printer.list",
+                      "generate": "track.generate", "export": "track.export", "calibration": "calibration.export"}[a.cmd]
+            if a.cmd in ("generate", "export", "calibration"):
+                params = {"params": _params(a), "printer": _printer(a.printer)}
+            if a.cmd == "export":
+                params.update(formats=a.format or ["stl", "step"], out_dir=a.out)
+            if a.cmd == "calibration":
+                params["out_dir"] = a.out
+            resp = rpc.handle({"id": "cli", "method": method, "params": params})
     except (OSError, ValueError) as error:
         resp = rpc.error_response("cli", "invalid_params", str(error))
     if a.cmd == "generate" and resp.get("ok"):
@@ -78,6 +90,8 @@ def main(argv=None) -> int:
         return int(any(not report["ok"] for report in resp["result"]["exports"]))
     if a.cmd == "calibration":
         return int(any(not report["ok"] for part in resp["result"]["parts"] for report in part["exports"]))
+    if a.cmd == "manufacture" and a.operation in ("plan", "place"):
+        return int(resp["result"]["plan_id"] is None)
     return 0
 
 

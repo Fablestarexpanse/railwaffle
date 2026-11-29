@@ -137,3 +137,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 
 - From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 176 tests in 36.87 s. Eight new cases cover deterministic packing, shared plate space, print allowances, invalid poses, conservative circular-bed and height limits, and cut-path priorities.
 - A 300 mm HO straight split at 150 mm and used two 160 × 40 mm plates. Each held one 150 × 30 mm section at 0° and reserved 70.3125% of the usable area. Reversing the input part order produced the same layout. Attempting to move the second section onto the first returned an overlap finding and preserved the previous plan.
+
+## 2026-11-28, Task 20 (manufacturing RPC and delivery)
+
+- From `core`, the 11 focused manufacturing RPC tests passed. The full core suite passed 187 tests in 95.19 s. A forced STEP verification failure after earlier writes removed the staged package and preserved every hash in an existing successful delivery. A corrupted existing file was refused and preserved.
+- Installed `rw.exe` planned the 300 mm HO straight at a 150 mm cut on the A1 mini profile in 5.54 s. It packed the 151 × 30 × 3.8 mm tongue section and 150 × 30 × 3.8 mm socket section on one plate. A manual edit moved the socket to a second plate. The CLI refused overlap during placement and export and rejected stale fingerprints for changed source and layout options.
+- The edited plan exported in 8.53 s and the connector coupon in 3.60 s. Each package contains two STL files, two STEP files, the manifest, and assembly instructions. The exporters reopened every part file and the CLI check matched all part and assembly hashes. Repeat export reused the verified track package. Local packages are in `out/task20/`. Physical connector fit remains unmeasured.

@@ -14,7 +14,7 @@ from railwaffle.export.files import export_step, export_stl
 from railwaffle.generators.track import EXPERIMENTAL_KEYS, GeometryInvalid, generate
 from railwaffle.geometry.path import Arc, Line, offset_point
 from railwaffle.logs import get_logger, log_event
-from railwaffle.manufacturing import printer_db, printers
+from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
 _log = get_logger("service")
@@ -157,6 +157,10 @@ def _preview(model: dict) -> dict:
 
 
 def track_generate(params: dict, printer: dict | None = None, overrides: list | None = None) -> dict:
+    return _generate_track(params, printer_get(printer), overrides)
+
+
+def _generate_track(params: dict, prof: dict | None, overrides: list | None = None, *, preview: bool = True) -> dict:
     if not isinstance(params, dict) or params.get("kind") not in ("straight", "curve"):
         raise ValueError("params must specify kind as straight or curve")
     for name in (*EXPERIMENTAL_KEYS, "length_mm", "radius_mm", "angle_deg"):
@@ -185,7 +189,6 @@ def track_generate(params: dict, printer: dict | None = None, overrides: list | 
         raise ValueError("overrides must be an array of objects with string rule IDs and reasons")
     job = uuid.uuid4().hex[:12]
     reg = registry()
-    prof = printer_get(printer)
     try:
         model = generate(reg, params)
     except GeometryInvalid as e:
@@ -198,7 +201,7 @@ def track_generate(params: dict, printer: dict | None = None, overrides: list | 
     findings, rejected = apply_overrides(findings, overrides or [])
     st = statuses(findings, prof is not None)
     log_event(_log, "generate", job_id=job, param_hash=model["param_hash"], statuses=st)
-    return {"model": model, "findings": findings, "statuses": st, "fit": fit, "preview": _preview(model),
+    return {"model": model, "findings": findings, "statuses": st, "fit": fit, "preview": _preview(model) if preview else None,
             "overrides_rejected": rejected}
 
 
@@ -226,3 +229,43 @@ def track_export(params: dict, formats: list[str], out_dir: str, printer: dict |
             report["path"] = str(destination)
             exports.append(report)
     return {"exports": exports, "statuses": res["statuses"], "param_hash": m["param_hash"]}
+
+
+def _required_printer(printer: dict) -> dict:
+    profile = printer_get(printer)
+    if profile is None:
+        raise ValueError("select a printer for manufacturing")
+    return profile
+
+
+def _manufacturing_request(params: dict, printer: dict, options: dict) -> delivery.PlanningRequest:
+    profile = _required_printer(printer)
+    # Use one resolved profile for both the source checks and the manufacturing bed.
+    return delivery.prepare(_generate_track(params, profile, preview=False), profile, options)
+
+
+def manufacturing_plan(params: dict, printer: dict, options: dict) -> dict:
+    return _manufacturing_request(params, printer, options).payload()
+
+
+def manufacturing_place(params: dict, printer: dict, options: dict, plan_id: str, placements: list,
+                        previous_placements: list | None = None) -> dict:
+    request = _manufacturing_request(params, printer, options)
+    if previous_placements is not None:
+        request = request.with_placements(previous_placements)
+    request.require_id(plan_id)
+    return request.with_placements(placements).payload()
+
+
+def manufacturing_export(params: dict, printer: dict, options: dict, plan_id: str, formats: list[str],
+                         out_dir: str, placements: list | None = None) -> dict:
+    selected = delivery.export_formats(formats)
+    request = _manufacturing_request(params, printer, options)
+    if placements is not None:
+        request = request.with_placements(placements)
+    request.require_id(plan_id)
+    return delivery.export_plan(request, selected, safe_out_dir(out_dir))
+
+
+def manufacturing_connector_coupon(connector: dict, printer: dict, out_dir: str) -> dict:
+    return delivery.export_coupon(connector, _required_printer(printer), safe_out_dir(out_dir))
