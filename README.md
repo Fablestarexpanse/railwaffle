@@ -16,6 +16,7 @@ A Python core (`railwaffle`) holds every engineering rule, geometry calculation,
 
 ## Documentation
 
+- [Download, start, and upgrade on Windows](docs/INSTALL_WINDOWS.md)
 - [Current status](docs/CURRENT_STATUS.md)
 - [Kanban](docs/KANBAN.md)
 - [Product specification](docs/PRODUCT_SPEC.md)

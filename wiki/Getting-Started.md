@@ -13,14 +13,6 @@ Run the Track Workshop from a repository checkout. The commands below launch the
 
 ## Run the desktop app
 
-From the repository root, run:
-
-```powershell
-cd core
-uv sync --locked
-cd ../apps/desktop
-npm ci
-npm run tauri dev
-```
+After cloning or extracting the full source archive, run `startup.bat` from the repository root. Use `upgrade.bat` to update a Git clone. See `docs/INSTALL_WINDOWS.md` for downloads, prerequisites, and ZIP upgrades.
 
 The default export directory is under `Documents/RailWaffle`. Set `RW_PROJECT_ROOT` before launch to use a different project folder. See `apps/desktop/README.md` for the browser workflow.

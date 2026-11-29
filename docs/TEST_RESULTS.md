@@ -127,3 +127,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 168 tests in 41.06 s. Ten new cases covered length limits, protected cuts, connector calibration metadata, automatic replanning, assembly clearance, and coupon exports.
 - A 300 mm HO straight on the A1 mini profile split at 150 mm. The 5 × 1 × 0.9 mm experimental tongue extended the upstream piece to 151 × 30 × 3.8 mm. The downstream piece was 150 × 30 × 3.8 mm. The slot gave 0.2 mm clearance on each side and at its far end. Assembled solids had no volumetric overlap.
 - Both track pieces and both coupon pieces reopened successfully from STL and STEP. Local exports are in `out/task18/`. Physical connector fit is unverified until measured.
+
+## 2026-11-28, Windows download and launch scripts
+
+- Extracted a fresh source ZIP to a workspace folder containing spaces. `startup.bat --prepare` created the Python 3.12 environment and installed the locked desktop dependencies. `startup.bat` then launched Tauri and generated the default straight through the extracted Python core. The smoke copy used port 1428 because the existing Workshop already occupied 1420.
+- With a disposable local Git remote, `upgrade.bat` fast-forwarded a clean clone and invoked preparation. It refused a dirty clone, a diverged branch, and an extracted ZIP. The dirty and diverged cases preserved the local edits and commit, respectively.
