@@ -1,4 +1,4 @@
-NEXT: Start M2 Task 17, split from the source track. See the [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md).
+NEXT: Start M2 Task 18, connector-aware segmentation. See the [M2 implementation plan](superpowers/plans/2026-11-28-m2-printer-aware-manufacturing.md).
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -11,4 +11,5 @@ NEXT: Start M2 Task 17, split from the source track. See the [M2 implementation 
 - M1 Task 14 adds the Track Workshop UI. The native run checked geometry, an operating override, printer fit, track export, and calibration export. See [the Workshop screenshot](Milestones/M1-workshop.png) and [test results](TEST_RESULTS.md).
 - M1 Task 15 passed eight browser scenarios on the real core. Bambu Studio sliced the exported HO straight as one object. See [M1 acceptance](Milestones/M1.md).
 - M2 Task 16 corrects convex-bed fit and computes rotated bounds of print primitives. All 152 core tests passed and all 65 installed Bambu profiles resolved. See [test results](TEST_RESULTS.md).
+- M2 Task 17 slices straight and circular track from the original sleeper positions and preserves the endpoint frames. Both curve directions reopened as STL and STEP. See [test results](TEST_RESULTS.md).
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

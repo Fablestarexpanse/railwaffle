@@ -1,0 +1,153 @@
+"""Slice generated track at source stations without regenerating its sleepers."""
+
+import hashlib
+import math
+from bisect import bisect_left
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, replace
+
+from railwaffle.cad.primitives import AnnularSector, Box, sleeper_groups, track_base
+from railwaffle.geometry.path import Arc, Line, Pose, sleeper_end_allowance
+
+Interval = tuple[float, float]
+_STATION_EPSILON_MM = 1e-9
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    id: str
+    position: tuple[float, float, float]
+    tangent: tuple[float, float, float]
+    curvature: float
+    rail_top_z: float
+    gauge_mm: float
+    rail_profile_id: str
+
+
+@dataclass(frozen=True)
+class Segment:
+    id: str
+    pose: Pose
+    station_range_mm: Interval
+    sleeper_stations_mm: tuple[float, ...]
+    primitives: tuple[Box | AnnularSector, ...]
+    endpoints: tuple[Endpoint, Endpoint]
+
+
+def _finite(value: float) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _protected_intervals(protected: Sequence[Interval], length: float) -> list[Interval]:
+    intervals = []
+    for interval in protected:
+        if not isinstance(interval, (tuple, list)) or len(interval) != 2:
+            raise ValueError("each protected interval must contain two stations")
+        low, high = interval
+        if not (_finite(low) and _finite(high) and 0 <= low <= high <= length):
+            raise ValueError("protected interval endpoints must be finite, ordered and inside the source track")
+        intervals.append((low, high))
+    return sorted(intervals)
+
+
+def _safe_gaps(model: dict) -> Iterator[Interval]:
+    stations = model["sleepers"]["stations_mm"]
+    length, width, _ = model["sleepers"]["size_mm"]
+    radius = model["centerline"]["radius_mm"]
+    half = sleeper_end_allowance(width, length, radius) / 2
+    for left, right in zip(stations, stations[1:]):
+        if right - left > 2 * (half + _STATION_EPSILON_MM):
+            yield left + half, right - half
+
+
+def cut_candidates(model: dict, protected: Sequence[Interval]) -> list[float]:
+    """Offer the midpoint of each unprotected span of an inter-sleeper gap."""
+    intervals = _protected_intervals(protected, model["centerline"]["length_mm"])
+    cuts = []
+    for low, high in _safe_gaps(model):
+        for start, stop in intervals:
+            if stop <= low:
+                continue
+            if start >= high:
+                break
+            if start - low > 2 * _STATION_EPSILON_MM:
+                cuts.append((low + start) / 2)
+            low = max(low, stop)
+            if low >= high:
+                break
+        if high - low > 2 * _STATION_EPSILON_MM:
+            cuts.append((low + high) / 2)
+    return cuts
+
+
+def _path(model: dict) -> Line | Arc:
+    centerline = model["centerline"]
+    if centerline["kind"] == "straight":
+        return Line(centerline["length_mm"])
+    if centerline["kind"] == "curve":
+        return Arc(centerline["radius_mm"], centerline["angle_rad"])
+    raise ValueError("only straight and circular track can be cut")
+
+
+def _local_boxes(boxes: Sequence[Box], pose: Pose) -> Iterator[Box]:
+    cos, sin = math.cos(pose.heading), math.sin(pose.heading)
+    for box in boxes:
+        dx, dy = box.x - pose.x, box.y - pose.y
+        yield replace(box, x=dx * cos + dy * sin, y=-dx * sin + dy * cos, heading=box.heading - pose.heading)
+
+
+def _slice(model: dict, path: Line | Arc, start: float, stop: float,
+           local_stations: tuple[float, ...], groups: Sequence[tuple[Box, ...]]) -> Segment:
+    segment_id = hashlib.sha256(f"{model['param_hash']}:{start:.6f}:{stop:.6f}".encode()).hexdigest()[:16]
+    pose = path.pose_at(start)
+    distance = stop - start
+    if isinstance(path, Arc):
+        sweep = path.angle if start == 0 and stop == path.length else path.curvature * distance
+        local_path = Arc(path.radius, sweep)
+    else:
+        sweep = 0.0
+        local_path = Line(distance)
+    params = model["params"]
+    base = track_base(distance, params["base_width_mm"], params["base_thickness_mm"], getattr(local_path, "radius", None), sweep)
+    primitives = (base, *(box for group in groups for box in _local_boxes(group, pose)))
+    end = local_path.pose_at(distance)
+    z = model["z"]["rail_top"]
+    metadata = (path.curvature, z, model["gauge_mm"], model["rail"]["id"])
+    endpoints = (
+        Endpoint(f"{segment_id}:A", (0.0, 0.0, z), (-1.0, 0.0, 0.0), *metadata),
+        Endpoint(f"{segment_id}:B", (end.x, end.y, z), (math.cos(end.heading), math.sin(end.heading), 0.0), *metadata),
+    )
+    return Segment(segment_id, pose, (start, stop), local_stations, primitives, endpoints)
+
+
+def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequence[Interval] = ()) -> list[Segment]:
+    """Apply ordered, interior cuts and return each part in its own start frame."""
+    path = _path(model)
+    length = path.length
+    intervals = _protected_intervals(protected, length)
+    cuts = tuple(stations_mm)
+    if any(not _finite(cut) for cut in cuts):
+        raise ValueError("cut stations must be finite numbers")
+    if any(not 0 < cut < length for cut in cuts):
+        raise ValueError("cut stations must be internal to the source track")
+    if any(left >= right for left, right in zip(cuts, cuts[1:])):
+        raise ValueError("cut stations must be strictly increasing")
+
+    gaps = tuple(_safe_gaps(model))
+    for cut in cuts:
+        if any(start <= cut <= stop for start, stop in intervals):
+            raise ValueError(f"cut at {cut:g} mm is in a protected interval")
+        if not any(low + _STATION_EPSILON_MM < cut < high - _STATION_EPSILON_MM for low, high in gaps):
+            raise ValueError(f"cut at {cut:g} mm must lie between whole sleepers")
+
+    stations = model["sleepers"]["stations_mm"]
+    groups = tuple(sleeper_groups(model))
+    boundaries = (0.0, *cuts, length)
+    indexes = (0, *(bisect_left(stations, cut) for cut in cuts), len(stations))
+    segments = []
+    for start, stop, first, end in zip(boundaries, boundaries[1:], indexes, indexes[1:]):
+        if first == end:
+            raise ValueError(f"segment from {start:g} to {stop:g} mm must contain at least one whole sleeper")
+        local_stations = tuple(stations[index] - start for index in range(first, end))
+        segments.append(_slice(model, path, start, stop, local_stations, groups[first:end]))
+    return segments

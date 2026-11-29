@@ -17,7 +17,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M1-T15 End-to-end acceptance | Complete | Eight browser scenarios passed against the real core and the first usability baseline was recorded |
 | M2 Printer-aware manufacturing plan | Complete | Implementation tasks 16–21, with measured M1 baselines |
 | M2-T16 Usable bed and rotated bounds | Complete | Triangular false fit refused, bounds compared with CAD, installed profiles checked |
-| M2-T17 Split from source track | Ready | Preserve sleeper stations and endpoint frames across cuts |
+| M2-T17 Split from source track | Complete | Sleeper positions and endpoint frames preserved for straight and both curve directions |
+| M2-T18 Connector-aware segmentation | Ready | Choose safe cuts and recheck final connector-equipped parts against the usable bed |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |

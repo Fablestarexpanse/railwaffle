@@ -3,7 +3,7 @@ import json
 import math
 
 from railwaffle import GENERATOR_VERSION
-from railwaffle.geometry.path import Arc, Line, offset_point
+from railwaffle.geometry.path import Arc, Line, offset_point, sleeper_end_allowance
 
 MODEL_SCHEMA = "railwaffle/track_model.v1"
 INNER_RADIUS_MARGIN_MM = 1.0  # D-12: software sanity margin, not an engineering datum
@@ -114,7 +114,7 @@ def generate(reg, raw: dict) -> dict:
     L, w, sp = path.length, p["sleeper_width_mm"], p["sleeper_spacing_mm"]
     # On a curve a radial sleeper's inner corners sweep a wider angle than its centre; widen the
     # end allowance so no corner pokes through the joint face of the piece.
-    w_end = w if p["kind"] == "straight" else w * path.radius / (path.radius - p["sleeper_length_mm"] / 2)
+    w_end = sleeper_end_allowance(w, p["sleeper_length_mm"], getattr(path, "radius", None))
     n = int(math.floor((L - w_end) / sp + 1e-9)) + 1 if L >= w_end else 0
     if n < 1:
         raise GeometryInvalid("GEO-002", f"Length {L:g} mm is shorter than one sleeper ({w:g} mm).",

@@ -14,6 +14,11 @@ def offset_point(pose: Pose, d: float) -> tuple[float, float]:
     return (pose.x - d * math.sin(pose.heading), pose.y + d * math.cos(pose.heading))
 
 
+def sleeper_end_allowance(width: float, length: float, radius: float | None) -> float:
+    """Arc length to reserve for a sleeper between radial end faces."""
+    return width if radius is None else width * radius / (radius - length / 2)
+
+
 def sagitta_from_chord(radius: float, chord: float) -> float:
     return radius - math.sqrt(radius * radius - (chord / 2) ** 2)
 

@@ -1,4 +1,5 @@
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from railwaffle.geometry.path import Pose, offset_point
@@ -31,26 +32,33 @@ class AnnularSector:
     role: str
 
 
-def from_model(model: dict) -> list:
-    """The one primitive list that feeds the CAD builders and the UI preview."""
-    p, z, cl, seats = model["params"], model["z"], model["centerline"], model["seats"]
-    bw, bt = p["base_width_mm"], p["base_thickness_mm"]
-    prims: list = []
-    if cl["kind"] == "straight":
-        L = cl["length_mm"]
-        prims.append(Box(L / 2, 0.0, 0.0, L, bw, bt, 0.0, "base"))
-    else:
-        R, a = cl["radius_mm"], cl["angle_rad"]
-        sign = 1.0 if a >= 0 else -1.0
-        prims.append(AnnularSector(0.0, sign * R, R - bw / 2, R + bw / 2, -sign * math.pi / 2, a, 0.0, bt, "base"))
+def track_base(length: float, width: float, thickness: float, radius: float | None, sweep: float) -> Box | AnnularSector:
+    if radius is None:
+        return Box(length / 2, 0.0, 0.0, length, width, thickness, 0.0, "base")
+    sign = 1.0 if sweep >= 0 else -1.0
+    return AnnularSector(0.0, sign * radius, radius - width / 2, radius + width / 2,
+                         -sign * math.pi / 2, sweep, 0.0, thickness, "base")
+
+
+def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
+    """Yield one sleeper and its rail-seat shoulders, in station order."""
+    z, seats = model["z"], model["seats"]
     sl, sw, st = model["sleepers"]["size_mm"]
     rc, gap = seats["rail_centre_offset_mm"], seats["shoulder_inner_gap_mm"]
     shw, shh = seats["shoulder_width_mm"], seats["shoulder_height_mm"]
     across = [side * rc + k * (gap / 2 + shw / 2) for side in (1, -1) for k in (1, -1)]
     for x, y, h in model["sleepers"]["poses"]:
-        prims.append(Box(x, y, z["base_top"], sw, sl, st, h, "sleeper"))
+        group = [Box(x, y, z["base_top"], sw, sl, st, h, "sleeper")]
         pose = Pose(x, y, h)
         for d in across:
             ox, oy = offset_point(pose, d)
-            prims.append(Box(ox, oy, z["sleeper_top"], sw, shw, shh, h, "shoulder"))
-    return prims
+            group.append(Box(ox, oy, z["sleeper_top"], sw, shw, shh, h, "shoulder"))
+        yield tuple(group)
+
+
+def from_model(model: dict) -> list:
+    """The one primitive list that feeds the CAD builders and the UI preview."""
+    params, path = model["params"], model["centerline"]
+    radius, sweep = (None, 0.0) if path["kind"] == "straight" else (path["radius_mm"], path["angle_rad"])
+    base = track_base(path["length_mm"], params["base_width_mm"], params["base_thickness_mm"], radius, sweep)
+    return [base, *(primitive for group in sleeper_groups(model) for primitive in group)]

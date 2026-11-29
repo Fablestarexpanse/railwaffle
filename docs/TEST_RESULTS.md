@@ -115,3 +115,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 152 tests in 21.96 s. The 15 new cases check bed validation, clearance, and analytical bounds against independently rotated CAD solids.
 - The 160 × 160 mm square still fits on the rectangular 180 × 180 mm profile with a 5 mm margin. The former false fit on the triangle `(0,0), (180,0), (0,180)` is now refused. The triangle produced 20 safe rectangles and found a 0° placement for a 40 × 20 mm part with 2 mm allowance on each XY side.
 - All 65 installed Bambu profiles resolved. 44 were rectangular beds with edge margin and 21 also had excluded regions.
+
+## 2026-11-28, Task 17 (source-preserving track cuts)
+
+- From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` reported 158 passed in 29.80 s. Six new segmentation cases covered the 300 mm straight, both 180° curve directions, protected and unsafe cuts, and a single-sleeper source.
+- A manual cut at 150 mm in the 300 mm HO straight preserved the neighboring source sleeper stations at 146.75 and 153.25 mm.
+- The downstream slices of HO R356 curves at +30° and −30° each retained 14 sleepers. Both STL meshes reopened watertight and both STEP files reopened as valid solids at 91.746 × 40.608 × 3.800 mm. Local exports are in `out/task17/`.
