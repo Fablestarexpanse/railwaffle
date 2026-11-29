@@ -178,3 +178,28 @@ def record(root: Path, manifest_path: Path, measurements_path: Path) -> dict:
 def list_results(root: Path, kit_id: str) -> list[dict]:
     entries = [_reopen(path) for path in _kit_folder(root, kit_id).glob("*.json") if _RECORD.fullmatch(path.name)]
     return sorted(entries, key=lambda entry: (entry["measurements"]["date"], entry["result_id"]), reverse=True)
+
+
+def seat_result(root: Path, kit_id: str, result_id: str, delta_mm: float) -> dict:
+    if not isinstance(result_id, str) or not _PLAN_ID.fullmatch(result_id):
+        raise ValueError("select a saved calibration result")
+    if type(delta_mm) not in (int, float) or not math.isfinite(delta_mm) or delta_mm < 0:
+        raise ValueError("the seat gap delta must be zero or positive")
+    path = _kit_folder(root, kit_id) / f"{result_id}.json"
+    result = _reopen(path)
+    if result["kit_id"] != kit_id:
+        raise ValueError("calibration result belongs to another kit")
+    if not any(seat["delta_mm"] == delta_mm and seat["inserts_by_hand"] is True and seat["rotates"] is False
+               for seat in result["measurements"]["seat_ladder"]):
+        raise ValueError("select a measured rung that accepts rail by hand without rotation")
+    return result
+
+
+def kit_foot_width(path: Path, result: dict) -> float:
+    data, manifest = _read_json(path)
+    if hashlib.sha256(data).hexdigest() != result["kit_sha256"]:
+        raise ValueError("kit manifest differs from the one recorded with these measurements")
+    width = manifest.get("foot_width_mm")
+    if not _positive_mm(width):
+        raise ValueError("kit manifest has no positive rail foot width")
+    return float(width)

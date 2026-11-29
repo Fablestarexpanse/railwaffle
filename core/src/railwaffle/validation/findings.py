@@ -61,6 +61,13 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
                       "Gauge, flangeway and clearance checks cannot run without a rule set.",
                       "Choose a standard scale if one matches.", True))
 
+    calibration = p.get("seat_calibration")
+    if calibration is not None:
+        out.append(_f("CAL-001", "unverified_design", "Rail seat clearance uses a user-reported coupon result.",
+                      "The coupon supplies fit evidence for its recorded setup. Track fit remains unverified.",
+                      "Use the recorded print setup and test the finished track.", False, p["seat_clearance_mm"],
+                      sources=[calibration["result_id"]]))
+
     if fit is not None and fit.get("fits") is False:
         out.append(_f("MFG-001", "manufacturing_limitation", "The part does not fit the printer's usable area.",
                       fit.get("reason", "Its footprint or height exceeds the usable print volume."),

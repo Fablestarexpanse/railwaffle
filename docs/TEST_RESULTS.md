@@ -198,3 +198,10 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 236 core tests passed in 144.38 s. Seven new cases covered connector-only observations, zero successes, count and coupon reference validation, and unchanged IDs when optional fields are left blank.
 - The production desktop build and four Vitest cases passed.
 - All 13 Playwright scenarios passed in 1.4 minutes against the installed core on localhost. The calibration scenario exported six verified kit files, refused a blank worksheet, imported synthetic failed connector fit and zero of four successes, and reopened both observations after reload. The disposable project is under `apps/desktop/e2e-out/m5-live-onfnwitw.mza/`.
+
+## 2026-11-29, M5 applying a seat reading
+
+- All 244 core tests passed in 150.13 s. Eight new cases covered scoped application, mismatch refusal, catalog save, and flat STL verification.
+- Fresh installed RPC processes recorded a synthetic successful +0.05 mm seat-ladder rung. They refused PETG for the PLA reading, applied 0.025 mm per side with the matching setup, retained the 16.5 mm gauge, and saved the measurement reference in the catalog. The exported manufacturing STL passed the flat-support check and was bed-aligned at Z = 0. Local proof is in `out/m5-seat-smoke/seat-7yizk69c/`.
+- The production desktop build and four Vitest cases passed.
+- All 13 Playwright scenarios passed in 1.5 minutes against the installed core. The updated calibration scenario applied the PLA reading after refusing PETG, displayed the clearance and user-reported finding, and removed the calibration on request.

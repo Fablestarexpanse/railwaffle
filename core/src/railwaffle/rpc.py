@@ -39,6 +39,7 @@ METHODS = {
     "calibration.export": lambda p: _calibration_export(**p),
     "calibration.record": lambda p: service.calibration_record(**p),
     "calibration.list_results": lambda p: service.calibration_list_results(**p),
+    "calibration.apply_seat": lambda p: service.calibration_apply_seat(**p),
     "manufacturing.plan": lambda p: service.manufacturing_plan(**p),
     "manufacturing.place": lambda p: service.manufacturing_place(**p),
     "manufacturing.export": lambda p: service.manufacturing_export(**p),

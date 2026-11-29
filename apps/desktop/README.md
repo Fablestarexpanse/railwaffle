@@ -10,6 +10,8 @@ Run the frontend build with `npm run build` and the relay tests with `cargo test
 
 Under **Test prints**, export a calibration kit and follow its `PRINT_AND_TEST.md`. Open **Calibration results…** to import the filled worksheet and its original `kit.json`. Look up the kit ID to see previous submissions and expand a run for its print setup, measurements, and optional connector observations. [Worksheet fields](../../core/README.md#calibration-results)
 
+To apply a seat result, select the named printer profile used for the measurement. Open the saved run, enter the material for this design, and choose **Use … mm gap change** on an eligible rung. Leave **Kit manifest path** pointing to the original manifest. RailWaffle fills the clearance per side and saves the measurement reference with the design. Enter the same material when planning manufacture. Use **Remove seat calibration** to restore the scale's starting clearance.
+
 ## Asset catalog
 
 Open **Asset catalog** and choose **Save new asset** to save the current design. Search by name or scale, filter by track type, and use **Saved revision** to view any version. **Edit saved design** loads the stored parameters into the Workshop.

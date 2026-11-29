@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from railwaffle import GENERATOR_VERSION, __version__
+from railwaffle.calibration import results as calibration_results
 from railwaffle.cad import handoff, returns, solidcraft
 from railwaffle.cad.primitives import AnnularSector, from_model
 from railwaffle.catalog import repeat
@@ -66,6 +67,46 @@ def calibration_list_results(kit_id: str) -> list[dict]:
     from railwaffle.calibration import results
 
     return results.list_results(project_root(), kit_id)
+
+
+def _same_label(first, second) -> bool:
+    return isinstance(first, str) and isinstance(second, str) and first.strip().casefold() == second.strip().casefold()
+
+
+def _seat_evidence(reference: dict, model: dict, printer: dict | None) -> dict:
+    fields = {"kit_id", "result_id", "delta_mm", "foot_width_mm"}
+    if not isinstance(reference, dict) or reference.keys() != fields:
+        raise ValueError("invalid seat calibration reference")
+    delta = reference["delta_mm"]
+    saved = calibration_results.seat_result(project_root(), reference["kit_id"], reference["result_id"], delta)
+    if ("custom" in (saved["scale"], saved["rail"])
+            or (saved["scale"], saved["rail"]) != (model["scale"]["id"], model["rail"]["id"])
+            or reference["foot_width_mm"] != model["rail"]["foot_width_mm"]):
+        raise ValueError("choose seat measurements for this named scale and rail profile")
+    if model["params"]["seat_clearance_mm"] != delta / 2:
+        raise ValueError("seat clearance differs from its measured rung; remove or reapply the calibration")
+    setup = saved["measurements"]
+    if printer is not None and (printer.get("id") == "custom" or setup["nozzle_mm"] != printer["nozzle_mm"]
+                                or not any(_same_label(setup["printer"], printer.get(field)) for field in ("id", "name"))):
+        raise ValueError("select the named printer profile and nozzle recorded in the seat measurements")
+    return {key: setup[key] for key in ("printer", "nozzle_mm", "material", "print_profile")}
+
+
+def calibration_apply_seat(params: dict, printer: dict, material: str, kit_id: str, result_id: str,
+                           delta_mm: float, manifest_path: str) -> dict:
+    if not isinstance(params, dict):
+        raise ValueError("params must be an object")
+    profile = _required_printer(printer)
+    saved = calibration_results.seat_result(project_root(), kit_id, result_id, delta_mm)
+    foot_width = calibration_results.kit_foot_width(_calibration_json(manifest_path, "manifest_path"), saved)
+    if not _same_label(material, saved["measurements"]["material"]):
+        raise ValueError("material must match the saved seat measurements")
+    reference = {"kit_id": kit_id, "result_id": result_id, "delta_mm": float(delta_mm), "foot_width_mm": foot_width}
+    applied = dict(params, seat_clearance_mm=delta_mm / 2, seat_calibration=reference)
+    generated = _generate_track(applied, profile, preview=False)
+    if generated["model"] is None:
+        raise ValueError("calibrated geometry is invalid: " + generated["findings"][0]["what"])
+    return {"params": applied}
 
 
 def meta() -> dict:
@@ -232,12 +273,17 @@ def _generate_track(params: dict, prof: dict | None, overrides: list | None = No
         return {"model": None, "findings": f, "statuses": statuses(f, prof is not None), "fit": None,
                 "preview": None, "overrides_rejected": []}
     fit = printers.fit(model["footprint"], model["printed_bbox"]["size"][2], prof) if prof else None
+    reference = params.get("seat_calibration")
+    evidence = _seat_evidence(reference, model, prof) if reference is not None else None
     findings = evaluate(reg, model, {"nozzle_mm": prof["nozzle_mm"]} if prof else None, fit)
     findings, rejected = apply_overrides(findings, overrides or [])
     st = statuses(findings, prof is not None)
     log_event(_log, "generate", job_id=job, param_hash=model["param_hash"], statuses=st)
-    return {"model": model, "findings": findings, "statuses": st, "fit": fit, "preview": _preview(model) if preview else None,
-            "overrides_rejected": rejected}
+    result = {"model": model, "findings": findings, "statuses": st, "fit": fit, "preview": _preview(model) if preview else None,
+              "overrides_rejected": rejected}
+    if evidence is not None:
+        result["seat_calibration_setup"] = evidence
+    return result
 
 
 def track_export(params: dict, formats: list[str], out_dir: str, printer: dict | None = None) -> dict:
@@ -276,7 +322,11 @@ def _required_printer(printer: dict) -> dict:
 def _manufacturing_request(params: dict, printer: dict, options: dict) -> delivery.PlanningRequest:
     profile = _required_printer(printer)
     # Use one resolved profile for both the source checks and the manufacturing bed.
-    return delivery.prepare(_generate_track(params, profile, preview=False), profile, options)
+    generated = _generate_track(params, profile, preview=False)
+    setup = generated.get("seat_calibration_setup")
+    if setup is not None and (not isinstance(options, dict) or not _same_label(options.get("material"), setup["material"])):
+        raise ValueError("enter the material recorded in the seat calibration for this manufacturing plan")
+    return delivery.prepare(generated, profile, options)
 
 
 def manufacturing_plan(params: dict, printer: dict, options: dict) -> dict:

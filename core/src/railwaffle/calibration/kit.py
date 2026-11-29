@@ -87,7 +87,8 @@ def _gauge_bar(reg, model):
 def build_kit(reg, raw: dict) -> dict:
     if not isinstance(raw, dict):
         raise ValueError("calibration params must be an object")
-    track_params = {key: value for key, value in raw.items() if key not in {"kind", "length_mm", "radius_mm", "angle_deg"}}
+    track_params = {key: value for key, value in raw.items()
+                    if key not in {"kind", "length_mm", "radius_mm", "angle_deg", "seat_calibration"}}
     model = generate(reg, {**track_params, "kind": "straight", "length_mm": len(DELTAS) * PITCH})
     kit_id = model["param_hash"][:12]
     seat = _seat_ladder(model)

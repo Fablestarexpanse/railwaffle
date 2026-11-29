@@ -37,7 +37,7 @@ function NumberField({ k, label, params, scale, setParams, copied = false }: {
 }
 
 export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scales: Scale[]; rails: RailProfile[];
-  copiedDefaults: string[]; advanced: boolean; setAdvanced: (b: boolean) => void }) {
+  copiedDefaults: string[]; advanced: boolean; setAdvanced: (b: boolean) => void; onRemoveSeatCalibration: () => void }) {
   const { params, setParams, scales, rails, copiedDefaults, advanced, setAdvanced } = props;
   const scale = scales.find((s) => s.id === params.scale_id);
   const kind = (params.kind as string) ?? "straight";
@@ -80,6 +80,10 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
           <input id={`cr_${k}`} type="number" step="any" value={(cr[k] as number) ?? ""}
             onChange={(e) => setParams({ ...params, custom_rail: { ...cr, [k]: e.target.value === "" ? undefined : e.target.valueAsNumber } })} />
         </div>))}
+      {params.seat_calibration != null && <section aria-label="Applied seat reading">
+        <p>Seat clearance {String(params.seat_clearance_mm)} mm per side · User-reported</p>
+        <button type="button" className="link" onClick={props.onRemoveSeatCalibration}>Remove seat calibration</button>
+      </section>}
       <h2>Manufacturing</h2>
       <div className="field">
         <label htmlFor="manufacturing_mode">Manufacturing mode</label>

@@ -18,6 +18,13 @@ const VIEWS: Record<View, string> = { "3d": "3D", top: "Top", side: "Side" };
 type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
 type Dialog = "track" | "calibration" | "calibration-results";
 
+function removeSeatCalibration(params: Record<string, unknown>, resetClearance: boolean) {
+  const next = { ...params };
+  delete next.seat_calibration;
+  if (resetClearance) delete next.seat_clearance_mm;
+  return next;
+}
+
 export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -49,24 +56,29 @@ export default function App() {
   const scale = catalog?.scales.find((entry) => entry.id === params.scale_id);
 
   function editParams(next: Record<string, unknown>) {
+    if (params.seat_calibration && next.seat_calibration === params.seat_calibration) {
+      if (params.rail_profile_id !== next.rail_profile_id) next = removeSeatCalibration(next, true);
+      else if (params.seat_clearance_mm !== next.seat_clearance_mm) next = removeSeatCalibration(next, false);
+    }
     setParams(next);
     setCopiedDefaults((defaults) => defaults.filter((key) => Object.is(params[key], next[key])));
     setOverrides([]);
   }
 
   function chooseScale(id: string) {
+    const current = params.seat_calibration ? removeSeatCalibration(params, true) : params;
     if (id === "custom" && scale) {
       const { rail_profile, ...defaults } = scale.experimental_defaults;
       const source = { ...defaults, rail_profile_id: rail_profile };
-      setCopiedDefaults(Object.keys(source).filter((key) => params[key] === undefined));
+      setCopiedDefaults(Object.keys(source).filter((key) => current[key] === undefined));
       setParams({
-        ...Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)),
-        ...Object.fromEntries(Object.entries(source).filter(([key]) => params[key] === undefined)),
+        ...Object.fromEntries(Object.entries(current).filter(([, value]) => value !== undefined)),
+        ...Object.fromEntries(Object.entries(source).filter(([key]) => current[key] === undefined)),
         scale_id: id,
         custom_scale: { label: "My scale", ratio: scale.ratio, model_gauge_mm: scale.model_gauge_mm },
       });
     } else {
-      setParams({ ...Object.fromEntries(Object.entries(params).filter(([key]) => key !== "custom_scale" && !copiedDefaults.includes(key))), scale_id: id });
+      setParams({ ...Object.fromEntries(Object.entries(current).filter(([key]) => key !== "custom_scale" && !copiedDefaults.includes(key))), scale_id: id });
       setCopiedDefaults([]);
     }
     setOverrides([]);
@@ -163,10 +175,13 @@ export default function App() {
           printer={printer} projectRoot={catalog.meta.project_root} />
       </main>}
       <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
-        copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />
+        copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced}
+        onRemoveSeatCalibration={() => editParams(removeSeatCalibration(params, true))} />
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
-      {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
+      {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root}
+        params={params} printer={printer} onClose={() => setDialog(null)}
+        onApply={(next) => { editParams(next); setWorkspace("track"); setDialog(null); }} />}
       {(dialog === "track" || dialog === "calibration") &&
         <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
     </div>

@@ -51,7 +51,11 @@ uv run rw calibration-record --manifest "C:\path\to\kit.json" --measurements "C:
 uv run rw calibration-results --kit-id 86a303f5c9d7
 ```
 
-The matching RPC calls are `calibration.record` with `manifest_path` and `measurements_path`, and `calibration.list_results` with `kit_id`. Results are saved under `.railwaffle/calibration` in the project folder. Include that directory when backing up the project. Resubmitting the same result returns the same ID. Changed observations are saved as a separate record. Saved results are user-reported observations. Applying them to new track designs is a separate workflow.
+The matching RPC calls are `calibration.record` with `manifest_path` and `measurements_path`, and `calibration.list_results` with `kit_id`. Results are saved under `.railwaffle/calibration` in the project folder. Include that directory when backing up the project. Resubmitting the same result returns the same ID. Changed observations are saved as a separate record.
+
+To apply a successful seat measurement over RPC, call `calibration.apply_seat` with the track `params`, selected `printer` reference, `material`, `kit_id`, `result_id`, chosen `delta_mm`, and the original `manifest_path`. Pass the returned `params` to generation and manufacturing. A total gap change of +0.05 mm becomes 0.025 mm clearance on each side. The selected rung must accept the rail by hand without rotation. Negative gap changes would place the shoulders inside the modelled rail foot and are refused.
+
+Seat calibration requires a named scale, rail profile and printer profile. The worksheet printer name or ID, nozzle and material must match the selected setup. Keep the original kit manifest for application and the project calibration results for regeneration. Enter the matching material in the manufacturing plan. The reading supplies user-reported fit evidence for the coupon. Physical verification of the complete track remains pending.
 
 ## Catalog RPC
 

@@ -102,7 +102,7 @@ test("custom scale and measured rail generate without borrowed standards", async
   await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
 });
 
-test("calibration kit exports verified files and Workshop reopens recorded results", async ({ page }) => {
+test("calibration kit exports verified files and Workshop applies a scoped seat reading", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Calibration kit…" }).click();
   const folder = await page.getByLabel("Export folder").inputValue();
@@ -116,10 +116,12 @@ test("calibration kit exports verified files and Workshop reopens recorded resul
   const worksheet = JSON.parse(fs.readFileSync(path.join(folder, "MEASUREMENTS_TEMPLATE.json"), "utf8"));
   const measured = path.join(folder, "SYNTHETIC-WORKSHOP-TEST.json");
   Object.assign(worksheet, {
-    printer: "Workshop synthetic printer", nozzle_mm: 0.4, material: "PLA", date: "2026-11-29",
+    printer: "Bambu Lab A1 mini", nozzle_mm: 0.4, material: "PLA", date: "2026-11-29",
     connector_fit: { coupon_plan_id: "b".repeat(64), assembles_by_hand: false, retains_engagement: null },
     repeatability: { assemblies_attempted: 4, assemblies_successful: 0 },
   });
+  Object.assign(worksheet.seat_ladder.find((seat: { delta_mm: number }) => seat.delta_mm === 0.05),
+    { inserts_by_hand: true, rotates: false, notes: "Synthetic Workshop test" });
   fs.writeFileSync(measured, JSON.stringify(worksheet));
   await page.getByRole("button", { name: "Calibration results…" }).click();
   let dialog = page.getByRole("dialog", { name: "Calibration results" });
@@ -133,12 +135,23 @@ test("calibration kit exports verified files and Workshop reopens recorded resul
   await expect(dialog.getByLabel("Kit ID")).toHaveValue(worksheet.kit_id);
 
   await page.reload();
+  await page.getByLabel("Printer", { exact: true }).selectOption({ value: "db:bambu-lab-a1-mini" });
   await page.getByRole("button", { name: "Calibration results…" }).click();
   dialog = page.getByRole("dialog", { name: "Calibration results" });
   await dialog.getByLabel("Kit ID").fill(worksheet.kit_id);
   await dialog.getByRole("button", { name: "Find results" }).click();
-  await dialog.getByText("Workshop synthetic printer", { exact: false }).click();
+  await dialog.locator("summary").filter({ hasText: "Bambu Lab A1 mini" }).click();
   await expect(dialog).toContainText("Assembly by hand · No");
   await expect(dialog).toContainText("Successful assemblies · 0 of 4");
   await expect(dialog).toContainText("User-reported");
+  await dialog.getByLabel("Material for this design").fill("PETG");
+  await dialog.getByRole("button", { name: "Use 0.05 mm gap change" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("material must match");
+  await dialog.getByLabel("Material for this design").fill("PLA");
+  await dialog.getByRole("button", { name: "Use 0.05 mm gap change" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("region", { name: "Applied seat reading" })).toContainText("0.025 mm per side");
+  await expect(page.getByTestId("findings")).toContainText("CAL-001");
+  await page.getByRole("button", { name: "Remove seat calibration" }).click();
+  await expect(page.getByTestId("findings")).not.toContainText("CAL-001");
 });

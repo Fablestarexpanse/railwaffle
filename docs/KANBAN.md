@@ -40,6 +40,6 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | Light theme | Backlog | Provide an accessible light appearance |
 | M5 Calibration worksheet intake | Complete | Save and reopen project-local kit observations through the CLI and RPC |
 | M5 Workshop results and fit observations | Complete | View recorded kit results and capture connector fit and repeatability |
-| M5 Apply calibration to later designs | Ready | Explicitly select relevant measurement evidence when generating new track |
+| M5 Apply calibration to later designs | Complete | Select a successful seat result for a matching print setup and retain its reference with the design |
 | M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |
