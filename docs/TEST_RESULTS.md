@@ -149,3 +149,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The TypeScript and Vite production build passed. Vitest passed four tests. The locked, offline Rust relay run passed three tests. The full Python core passed 189 tests in 104.47 s, including a polygon profile copy and an injected Windows rename denial during package publication.
 - All 11 Playwright scenarios passed in 1.2 minutes on the real core, using separate loopback ports to keep an existing Workshop open. The new cases checked automatic and manual cuts, protected-cut refusal, assembly IDs, usable and excluded bed areas, printer copying, placement acceptance and refusal, ordinary source export availability, and verified package hashes.
 - Native WebView2 over Tauri planned the A1 mini reference in 2.86 s. After an overlap refusal, the socket moved to a second plate. Track and coupon exports took 5.97 s and 0.85 s. The native packages each contained four verified files with matching hashes and a matching assembly hash. Local output is under `out/task21/native/manufacturing/`. [M2 acceptance](Milestones/M2.md)
+
+## 2026-11-28, Task 22 (catalog revisions)
+
+- All 193 core tests passed in 95.41 s. The four catalog RPC cases cover immutable snapshots, identical saves, unknown revisions, invalid geometry, and refusal of a newer database version.
+- Fresh installed `rw rpc` processes saved and reopened a 120 mm and 150 mm HO straight as revisions 1 and 2 of one asset. Reopening returned both stored snapshots without generator calls. SQLite's read-only integrity check passed.
+- Four simultaneous installed RPC writers assigned revisions 2 through 5 to a second asset. All five snapshots reopened with the recorded lengths. Local smoke databases are under `out/task22/`.

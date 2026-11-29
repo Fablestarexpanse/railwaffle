@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.cad.primitives import AnnularSector, from_model
+from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
 from railwaffle.export.files import export_step, export_stl
 from railwaffle.generators.track import EXPERIMENTAL_KEYS, GeometryInvalid, generate
@@ -275,3 +276,30 @@ def manufacturing_export(params: dict, printer: dict, options: dict, plan_id: st
 
 def manufacturing_connector_coupon(connector: dict, printer: dict, out_dir: str) -> dict:
     return delivery.export_coupon(connector, _required_printer(printer), safe_out_dir(out_dir))
+
+
+def _catalog() -> Catalog:
+    root = project_root()
+    path = (root / ".railwaffle" / "catalog.sqlite3").resolve()
+    if root not in path.parents:
+        raise PermissionError("the catalog database is outside the project folder")
+    return Catalog(path)
+
+
+def catalog_save_track(params: dict, name: str | None = None, asset_id: str | None = None,
+                       overrides: list | None = None) -> dict:
+    generated = track_generate(params, overrides=overrides)
+    if generated["model"] is None:
+        raise ValueError("geometry is invalid: " + generated["findings"][0]["what"])
+    if generated["overrides_rejected"]:
+        raise ValueError("resolve refused track overrides before saving the asset")
+    snapshot = {"params": params, "generator": GENERATOR_VERSION, **generated}
+    return _catalog().save(generated["model"]["param_hash"], snapshot, name=name, asset_id=asset_id)
+
+
+def catalog_get(asset_id: str, revision: int | None = None) -> dict:
+    return _catalog().get(asset_id, revision)
+
+
+def catalog_list() -> list[dict]:
+    return _catalog().list()

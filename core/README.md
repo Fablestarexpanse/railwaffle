@@ -19,3 +19,13 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 - For `manufacture place`, keep the original fields and add the returned `plan_id` and a flat `placements` array with every part's pose. To edit a previously accepted manual layout, also supply that layout's poses in `previous_placements`.
 - For `manufacture export`, keep the original fields, add the accepted `plan_id`, set `formats` to `["stl", "step"]` or either format alone, and supply an absolute `out_dir` inside the RailWaffle project folder. Include the accepted `placements` for a manual layout. The package includes verified part files, `manufacturing.json`, and `ASSEMBLY.md`.
 - For `manufacture coupon`, provide `connector`, `printer`, and `out_dir`. A `top_slot` connector requires `tongue_width_mm`, `tongue_length_mm`, `height_mm`, `clearance_mm`, and `provenance`. Set `provenance.kind` to `user_experimental` for trial dimensions.
+
+## Catalog RPC
+
+Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.
+
+```json
+{"id":"save","method":"catalog.save_track","params":{"name":"Yard lead","params":{"kind":"straight","scale_id":"nmra-ho","length_mm":120}}}
+```
+
+Pass the returned `asset_id` and new track `params` to `catalog.save_track` to add a revision. Use `catalog.get` with `asset_id` and an optional `revision` to reopen a saved snapshot. `catalog.list` takes no arguments and shows each asset's latest revision. The catalog lives in `.railwaffle/catalog.sqlite3` under the project folder.
