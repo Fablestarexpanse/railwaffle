@@ -49,6 +49,14 @@ def primitive_payload(primitive: Primitive) -> dict:
     return {"type": _TYPES[type(primitive)], **asdict(primitive)}
 
 
+def has_integral_rails(model: dict) -> bool:
+    return model.get("rails", {}).get("integral") is True
+
+
+def whole_part_only(model: dict) -> bool:
+    return model["centerline"]["kind"] == "transition" or has_integral_rails(model)
+
+
 def track_base(length: float, width: float, thickness: float, radius: float | None, sweep: float) -> Box | AnnularSector:
     if radius is None:
         return Box(length / 2, 0.0, 0.0, length, width, thickness, 0.0, "base")
@@ -64,11 +72,12 @@ def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
     rc, gap = seats["rail_centre_offset_mm"], seats["shoulder_inner_gap_mm"]
     shw, shh = seats["shoulder_width_mm"], seats["shoulder_height_mm"]
     across = [side * rc + k * (gap / 2 + shw / 2) for side in (1, -1) for k in (1, -1)]
+    integral = has_integral_rails(model)
     for x, y, h in model["sleepers"]["poses"]:
         # The sleeper ends extend past the base and must contact the bed there.
         group = [Box(x, y, 0.0, sw, sl, z["sleeper_top"], h, "sleeper")]
         pose = Pose(x, y, h)
-        for d in across:
+        for d in () if integral else across:
             ox, oy = offset_point(pose, d)
             group.append(Box(ox, oy, z["sleeper_top"], sw, shw, shh, h, "shoulder"))
         yield tuple(group)
@@ -82,4 +91,12 @@ def from_model(model: dict) -> list:
     else:
         base = track_base(path["length_mm"], params["base_width_mm"], params["base_thickness_mm"],
                           path["radius_mm"], path["angle_rad"])
-    return [base, *(primitive for group in sleeper_groups(model) for primitive in group)]
+    primitives = [base, *(primitive for group in sleeper_groups(model) for primitive in group)]
+    if has_integral_rails(model):
+        length = path["length_mm"]
+        offset = model["seats"]["rail_centre_offset_mm"]
+        height = model["z"]["rail_top"]
+        width = model["rail"]["head_width_mm"]
+        primitives.extend(Box(length / 2, side * offset, 0.0, length, width, height, 0.0, "rail")
+                          for side in (-1, 1))
+    return primitives

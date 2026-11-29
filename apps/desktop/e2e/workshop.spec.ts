@@ -172,3 +172,18 @@ test("transition track previews, plans one part and exports verified solids", as
   await page.getByRole("button", { name: "Recalculate", exact: true }).click();
   await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
 });
+
+test("fully printed straight exports integral rails and returns to hybrid on a curve", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Manufacturing mode").selectOption("fully_printed");
+  await expect(page.getByText("Printed rails · part of the solid")).toBeVisible();
+  await expect(page.getByTestId("findings")).toContainText("PRINT-001");
+  await page.getByRole("button", { name: "Export…" }).click();
+  await page.getByRole("button", { name: "Export now" }).click();
+  await expect(page.getByTestId("export-results")).toContainText("STL saved and verified", { timeout: 60_000 });
+  await expect(page.getByTestId("export-results")).toContainText("STEP saved and verified");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await expect(page.getByLabel("Manufacturing mode")).toHaveValue("hybrid_metal_rail");
+  await expect(page.getByText("Metal rails · preview only")).toBeVisible();
+});

@@ -13,7 +13,7 @@ INNER_RADIUS_MARGIN_MM = 1.0  # D-12: software sanity margin, not an engineering
 EXPERIMENTAL_KEYS = ("sleeper_length_mm", "sleeper_width_mm", "sleeper_thickness_mm", "sleeper_spacing_mm",
                      "base_thickness_mm", "base_width_mm", "seat_clearance_mm", "shoulder_height_mm",
                      "shoulder_width_mm")
-MODES = ("hybrid_metal_rail",)
+MODES = ("hybrid_metal_rail", "fully_printed")
 
 
 class GeometryInvalid(Exception):
@@ -81,6 +81,11 @@ def resolve_params(reg, raw: dict) -> tuple[dict, dict, dict]:
             raise ValueError(f"custom scale needs: {', '.join(missing)}")
     if p["manufacturing_mode"] not in MODES:
         raise ValueError(f"manufacturing_mode {p['manufacturing_mode']!r} is not available in this release")
+    if p["manufacturing_mode"] == "fully_printed":
+        if p["kind"] != "straight":
+            raise ValueError("fully printed rails are currently available for straight track")
+        if p.get("seat_calibration") is not None:
+            raise ValueError("metal rail-seat calibration does not apply to fully printed rails")
     p["experimental_fields"] = sorted(k for k in EXPERIMENTAL_KEYS if k in defaults and raw.get(k) is None)
     if raw.get("rail_profile_id") is None and scale["id"] != "custom":
         p["experimental_fields"].append("rail_profile_id")
@@ -109,6 +114,7 @@ def _path(p: dict):
 def generate(reg, raw: dict) -> dict:
     p, scale, rail = resolve_params(reg, raw)
     path = _path(p)
+    integral_rails = p["manufacturing_mode"] == "fully_printed"
     transition = isinstance(path, Transition)
     G = scale["model_gauge_mm"]
     half = max(p["sleeper_length_mm"], p["base_width_mm"]) / 2
@@ -130,7 +136,11 @@ def generate(reg, raw: dict) -> dict:
                               "A section with no sleepers has nothing to print.", "Increase the length.")
     rail_centre = G / 2 + rail["head_width_mm"] / 2
     seat_outer = rail_centre + (rail["foot_width_mm"] + 2 * p["seat_clearance_mm"]) / 2 + p["shoulder_width_mm"]
-    if seat_outer > p["sleeper_length_mm"] / 2:
+    if integral_rails and rail_centre + rail["head_width_mm"] / 2 > p["base_width_mm"] / 2:
+        raise GeometryInvalid("GEO-007", "The printed rails extend beyond the base.",
+                              "The base needs to support the full width of both rails.",
+                              f"Use a base at least {G + 2 * rail['head_width_mm']:.3f} mm wide.")
+    if not integral_rails and seat_outer > p["sleeper_length_mm"] / 2:
         raise GeometryInvalid(
             "GEO-005", f"Rail seats reach {seat_outer:.2f} mm from centre but sleepers end at {p['sleeper_length_mm'] / 2:.2f} mm.",
             "The outer shoulders would hang off the sleeper ends with nothing under them.",
@@ -142,7 +152,7 @@ def generate(reg, raw: dict) -> dict:
     z_base = p["base_thickness_mm"]
     z_sleeper = z_base + p["sleeper_thickness_mm"]
     z_rail = z_sleeper + rail["height_mm"]
-    z_printed = z_sleeper + p["shoulder_height_mm"]
+    z_printed = z_rail if integral_rails else z_sleeper + p["shoulder_height_mm"]
     end = path.pose_at(L)
 
     samples = max(2, math.ceil(L / 2.0) + 1)
@@ -232,6 +242,8 @@ def generate(reg, raw: dict) -> dict:
     }
     if transition:
         model["base_outline"] = [list(point) for point in base_outline]
+    if integral_rails:
+        model["rails"].update(integral=True, note="The rails are part of this print.")
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

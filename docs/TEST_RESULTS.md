@@ -218,3 +218,10 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The installed CLI exported left and right 120 mm HO transitions to STL and STEP. SolidCraft 0.47.0 independently read one closed body per STEP at 6,565.178 mm³. Both STLs and both reopened STEP tessellations passed flat-support verification.
 - Bambu Studio sliced both reference parts on the A1 mini 0.4 mm profile with 0.20 mm Standard, PLA Basic, and supports disabled. Both sliced archives passed integrity checks. Neither G-code file contained bridge, overhang-wall, or support toolpaths. Both included Bambu Studio's `Floating vertical shell` feature. The local outputs are under `out/m6-flat-or4lpeyp.uqj/`.
 - The installed manufacturing CLI planned and exported one transition with the same flat-support checks. A requested internal cut returned `transition_whole_only` and no plan ID.
+
+## 2026-11-29, fully printed straight rails
+
+- All 267 core tests passed in 159.15 s. The new cases covered two rails in one flat solid, intended gauge, whole-only planning, and zero metal rail stock in repeat orders.
+- The desktop production build, four Vitest cases, and 15 Playwright scenarios passed. The new real-core browser scenario switched to fully printed, exported both formats, and returned to hybrid mode when changing to a curve.
+- An installed CLI run exported the 120 mm HO fully printed straight as one connected flat STL and one independently inspected STEP solid. SolidCraft measured 7,282.703 mm³. An end section of the STL measured 16.50 mm between the inner faces, with a 5.3082 mm rail-top height.
+- Bambu Studio sliced the same STL on the A1 mini 0.4 mm profile using 0.20 mm Standard, PLA Basic and supports disabled. The sliced archive passed integrity checks and contained 703,158 G-code bytes. Toolpaths contained no bridges, overhang walls, or supports. The slicer's `Floating vertical shell` label appeared. The exported solids, end-view render and slice are under `out/printed-rail-q5d2crb5.ras/`.

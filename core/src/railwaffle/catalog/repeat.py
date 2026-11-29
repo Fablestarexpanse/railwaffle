@@ -43,8 +43,11 @@ def _orientations(mesh, bed, allowance):
 
 
 def _compatibility(saved, manifest, bed, material):
-    seats = saved["snapshot"]["model"]["seats"]
-    if seats["shoulder_width_mm"] < bed.nozzle_mm:
+    model = saved["snapshot"]["model"]
+    if model["rails"].get("integral"):
+        if model["rail"]["head_width_mm"] < bed.nozzle_mm:
+            raise ValueError("saved printed rails are narrower than the selected nozzle")
+    elif model["seats"]["shoulder_width_mm"] < bed.nozzle_mm:
         raise ValueError("saved rail-seat shoulders are narrower than the selected nozzle")
     connector = manifest["options"]["connector"]
     if connector["style"] == "none" or not manifest["joints"]:
@@ -92,7 +95,8 @@ def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_m
         if len(parts) + quantity * len(files) > _MAX_PARTS:
             raise ValueError("a repeat-print order may contain up to 256 parts")
         rail = record["snapshot"]["model"]["rails"]
-        rail_mm += quantity * (rail["left_gauge_line_mm"] + rail["right_gauge_line_mm"])
+        if not rail.get("integral"):
+            rail_mm += quantity * (rail["left_gauge_line_mm"] + rail["right_gauge_line_mm"])
         connectors += quantity * sum(joint["connector"]["style"] != "none" for joint in manifest["joints"])
         selections.append({"asset_id": record["asset_id"], "revision": record["revision"], "name": record["name"],
                            "package_id": receipt["package_id"], "quantity": quantity,

@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.calibration import results as calibration_results
 from railwaffle.cad import handoff, returns, solidcraft
-from railwaffle.cad.primitives import from_model, primitive_payload
+from railwaffle.cad.primitives import from_model, has_integral_rails, primitive_payload
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
@@ -229,6 +229,8 @@ def _with_margin(profile: dict, margin: float | None) -> dict:
 
 def _preview(model: dict) -> dict:
     prims = [primitive_payload(p) for p in from_model(model)]
+    if has_integral_rails(model):
+        return {"primitives": prims, "rails": []}
     cl, rail = model["centerline"], model["rail"]
     if cl["kind"] == "transition":
         path = Transition.from_centerline(cl)

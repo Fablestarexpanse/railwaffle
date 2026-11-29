@@ -18,6 +18,7 @@ def from_invalid(exc: GeometryInvalid) -> dict:
 
 def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[dict]:
     out, scale, p, rail = [], model["scale"], model["params"], model["rail"]
+    integral = model["rails"].get("integral", False)
     r = model["centerline"].get("min_radius_mm", model["centerline"]["radius_mm"])
     floor = scale.get("min_radius_floor_mm")
     if r is not None and floor and r < floor:
@@ -38,7 +39,7 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
             if tg["max"] >= model["gauge_mm"] >= tg["min"] - 0.05:
                 h = fw
                 break
-    if h is not None:
+    if h is not None and not integral:
         clear = rail["height_mm"] - p["shoulder_height_mm"]
         if clear < h["mm"]["min"]:
             out.append(_f("OPS-002", "elevated_risk",
@@ -46,11 +47,15 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
                           f"Wheel flanges need at least {h['mm']['min']:.2f} mm ({h['id']}); the flange may strike the shoulder.",
                           "Lower the shoulder height or use taller rail.", True, clear, h["mm"]["min"], [h["id"]]))
 
-    if rail.get("foot_width_semantics_confidence") == "M":
+    if not integral and rail.get("foot_width_semantics_confidence") == "M":
         out.append(_f("DATA-001", "unverified_design", "Rail seat width uses RP-15.1 letter B as the rail foot width.",
                       "The meaning of letter B in RP-15.1 has not been verified (RT-002); the seat may not fit real rail.",
                       "Measure your rail foot with calipers and enter it as a custom rail, or print the calibration kit.",
                       True, rail["foot_width_mm"], None, [rail["id"]]))
+    if integral:
+        out.append(_f("PRINT-001", "unverified_design", "Integral rectangular rails are experimental.",
+                      "Plastic rails are nonconductive. Wheel fit and wear depend on the print and rolling stock.",
+                      "Test unpowered rolling stock on a short section before printing more.", False))
     if p.get("experimental_fields"):
         out.append(_f("DATA-002", "unverified_design",
                       "Using experimental default values: " + ", ".join(p["experimental_fields"]) + ".",
@@ -73,7 +78,11 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
                       fit.get("reason", "Its footprint or height exceeds the usable print volume."),
                       "Shorten the piece, choose a larger printer, or wait for automatic segmentation (Milestone 2).", False,
                       fit.get("needed_mm"), fit.get("available_mm")))
-    if printer and p["shoulder_width_mm"] < printer["nozzle_mm"]:
+    if printer and integral and rail["head_width_mm"] < printer["nozzle_mm"]:
+        out.append(_f("MFG-004", "manufacturing_limitation",
+                      f"Printed rail width {rail['head_width_mm']:g} mm is narrower than the {printer['nozzle_mm']:g} mm nozzle.",
+                      "The rail can be lost or distorted during slicing.", "Use a smaller nozzle or a wider rail.", False))
+    if printer and not integral and p["shoulder_width_mm"] < printer["nozzle_mm"]:
         out.append(_f("MFG-002", "manufacturing_limitation",
                       f"Shoulder width {p['shoulder_width_mm']:g} mm is narrower than the {printer['nozzle_mm']:g} mm nozzle.",
                       "A wall narrower than the nozzle cannot be extruded reliably.", "Widen the shoulder.", False,

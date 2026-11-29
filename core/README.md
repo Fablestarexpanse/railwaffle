@@ -77,6 +77,16 @@ uv run rw export --scale nmra-ho --kind transition --length 120 --start-curvatur
 
 The exporters reopen the result and verify one connected body with its underside on the bed. A transition must fit the printer as a whole part, with cut connectors disabled. Use metal rail with the printed seats.
 
+## Fully printed straight track
+
+Use `--mode fully_printed` with a straight track, or put `"manufacturing_mode": "fully_printed"` in RPC track parameters.
+
+```powershell
+uv run rw export --scale nmra-ho --kind straight --length 120 --mode fully_printed --out "C:\path\to\project\exports"
+```
+
+The two rectangular rails, sleepers, and base form one solid. The re-opened outputs undergo flat-support checks. Plan and print it as one part with cut connectors disabled. Catalog repeat orders count the printed rails as part of the filament estimate and need zero metal stock. The experimental section is nonconductive and still requires physical wheel-fit and wear testing.
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

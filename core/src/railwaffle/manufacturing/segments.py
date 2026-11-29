@@ -6,7 +6,7 @@ from bisect import bisect_left
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from railwaffle.cad.primitives import Box, Primitive, from_model, sleeper_groups, track_base
+from railwaffle.cad.primitives import Box, Primitive, from_model, sleeper_groups, track_base, whole_part_only
 from railwaffle.geometry.path import Arc, Line, Pose, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
 
@@ -64,7 +64,7 @@ def _safe_gaps(model: dict) -> Iterator[Interval]:
 def cut_candidates(model: dict, protected: Sequence[Interval]) -> list[float]:
     """Offer the midpoint of each unprotected span of an inter-sleeper gap."""
     intervals = _protected_intervals(protected, model["centerline"]["length_mm"])
-    if model["centerline"]["kind"] == "transition":
+    if whole_part_only(model):
         return []
     cuts = []
     for low, high in _safe_gaps(model):
@@ -105,9 +105,9 @@ def _slice(model: dict, path: Line | Arc | Transition, start: float, stop: float
            local_stations: tuple[float, ...], groups: Sequence[tuple[Box, ...]]) -> Segment:
     segment_id = hashlib.sha256(f"{model['param_hash']}:{start:.6f}:{stop:.6f}".encode()).hexdigest()[:16]
     pose = path.pose_at(start)
-    if isinstance(path, Transition):
+    if whole_part_only(model):
         if start != 0 or stop != path.length:
-            raise ValueError("transition manufacturing requires a whole part")
+            raise ValueError("this track design can only be manufactured as a whole part")
         endpoints = tuple(Endpoint(
             f"{segment_id}:{frame['id']}", tuple(frame["position"]), tuple(frame["tangent"]), frame["curvature"],
             frame["rail_top_z"], frame["gauge_mm"], frame["rail_profile_id"],
@@ -155,8 +155,8 @@ def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequenc
     length = model["centerline"]["length_mm"]
     intervals = _protected_intervals(protected, length)
     cuts = tuple(stations_mm)
-    if cuts and model["centerline"]["kind"] == "transition":
-        raise ValueError("transition manufacturing requires a whole part")
+    if cuts and whole_part_only(model):
+        raise ValueError("this track design can only be manufactured as a whole part")
     if any(not _finite(cut) for cut in cuts):
         raise ValueError("cut stations must be finite numbers")
     if any(not 0 < cut < length for cut in cuts):

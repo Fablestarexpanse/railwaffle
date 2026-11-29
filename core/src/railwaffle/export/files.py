@@ -28,10 +28,10 @@ def _finish(res: dict, path: Path) -> dict:
     return res
 
 
-def _check_flat_transition(mesh, res: dict) -> None:
+def _check_flat_part(mesh, res: dict) -> None:
     require_flat_support(mesh)
     if mesh.body_count != 1:
-        raise ValueError("transition must export as one connected solid")
+        raise ValueError("track must export as one connected solid")
     res["checks"]["flat_support"] = True
 
 
@@ -51,7 +51,7 @@ def _check_mesh(path: Path, expected_bbox: dict, res: dict, *, flat: bool = Fals
         res["errors"].append("reopened volume differs from written volume by more than 0.5%")
     res["errors"] += _bbox_errors(back.extents, expected_bbox, back.bounds[0])
     if flat:
-        _check_flat_transition(back, res)
+        _check_flat_part(back, res)
     return volume
 
 
@@ -59,9 +59,8 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
     import numpy as np
     import trimesh
     path = Path(path)
-    flat = any(isinstance(p, PolygonPrism) for p in prims)
-    # OCCT preserves the planar faces of polygon-base transition solids. The
-    # Manifold tessellation can tilt sliver triangles along their intersections.
+    flat = any(isinstance(p, PolygonPrism) or p.role == "rail" for p in prims)
+    # Keep the planar intersections of verified flat parts in the B-rep.
     backend = "build123d" if flat else build.STL_BACKEND
     res = {"format": "stl", "path": str(path), "backend": backend, "checks": {}, "errors": []}
     try:
@@ -130,7 +129,7 @@ def _solidcraft_check(executable: Path, path: Path, expected: dict, volume: floa
 
 def export_step(prims, expected_bbox: dict, path) -> dict:
     return _export_step(lambda: build.to_build123d(prims), expected_bbox, path,
-                        flat=any(isinstance(p, PolygonPrism) for p in prims))
+                        flat=any(isinstance(p, PolygonPrism) or p.role == "rail" for p in prims))
 
 
 def export_step_solid(solid, expected_bbox: dict, path) -> dict:
@@ -161,7 +160,7 @@ def _export_step(make_solid, expected_bbox: dict, path, *, flat: bool = False) -
             import trimesh
 
             vertices, faces = back.tessellate(0.01, 0.1)
-            _check_flat_transition(trimesh.Trimesh(vertices=[tuple(vertex) for vertex in vertices], faces=faces), res)
+            _check_flat_part(trimesh.Trimesh(vertices=[tuple(vertex) for vertex in vertices], faces=faces), res)
         executable = solidcraft.discover()
         if executable is not None:
             _solidcraft_check(executable, path, expected_bbox, part.volume, res)

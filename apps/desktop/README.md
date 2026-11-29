@@ -6,6 +6,12 @@ For browser development, run `uv run rw rpc --http 8765` from `core`. Run `npm r
 
 Run the frontend build with `npm run build` and the relay tests with `cargo test --manifest-path src-tauri/Cargo.toml`.
 
+## Fully printed straight track
+
+Choose **Straight track**, then select **Fully printed (straight track)** under **Manufacturing mode**. Export STL or STEP, or plan the complete part on a printer bed with connectors set to **None**. The rails use a solid rectangular section over the flat base. The rail dimensions reference supplies the rail's height and top width. Gauge is the gap between the inner faces at the rail tops.
+
+This mode is experimental for display and unpowered rolling stock. Ordinary print material cannot conduct track power. Check wheel fit and wear on a short part before building a layout. The Workshop returns to hybrid metal rails when you switch to a curved generator.
+
 ## Transition track
 
 Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP or plan it on the selected printer bed with connectors set to **None**. Keep its flat orientation when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)

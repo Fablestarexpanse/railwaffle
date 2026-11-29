@@ -20,7 +20,7 @@ def _params(a) -> dict:
     if not isinstance(p, dict):
         raise ValueError("the track parameters file must contain a JSON object")
     for k in ("scale_id", "kind", "length_mm", "radius_mm", "angle_deg", "rail_profile_id",
-              "start_curvature_per_mm", "end_curvature_per_mm"):
+              "start_curvature_per_mm", "end_curvature_per_mm", "manufacturing_mode"):
         v = getattr(a, k, None)
         if v is not None:
             p[k] = v
@@ -44,6 +44,7 @@ def main(argv=None) -> int:
         if name != "calibration":
             s.add_argument("--start-curvature", dest="start_curvature_per_mm", type=float, help="Signed curvature per mm")
             s.add_argument("--end-curvature", dest="end_curvature_per_mm", type=float, help="Signed curvature per mm")
+            s.add_argument("--mode", dest="manufacturing_mode", choices=["hybrid_metal_rail", "fully_printed"])
         s.add_argument("--rail", dest="rail_profile_id")
         s.add_argument("--printer", help="db:<id>, user:<id>, bambu:<machine name>, or custom:XxYxZ")
         if name != "generate":

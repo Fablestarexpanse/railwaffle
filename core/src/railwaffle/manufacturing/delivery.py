@@ -134,6 +134,7 @@ class PlanningRequest:
     options: SegmentationOptions
     plan: ManufacturingPlan | None
     findings: tuple[dict, ...]
+    integral_rails: bool = False
 
     @property
     def plan_id(self) -> str | None:
@@ -151,7 +152,7 @@ class PlanningRequest:
 
     def payload(self, *, preview: bool = True) -> dict:
         plan = self.plan
-        return {
+        payload = {
             "schema": SCHEMA, "plan_id": self.plan_id, "source_hash": self.source_hash,
             "printer": self.printer, "bed": asdict(self.bed), "options": asdict(self.options),
             "parts": [_part(part, preview) for part in plan.parts] if plan else [],
@@ -160,6 +161,9 @@ class PlanningRequest:
             "plates": [asdict(plate) for plate in plan.plates] if plan else [],
             "findings": self.findings, "placement_method": plan.placement_method if plan else None,
         }
+        if self.integral_rails:
+            payload["manufacturing_mode"] = "fully_printed"
+        return payload
 
     def with_placements(self, placements: list) -> "PlanningRequest":
         if self.plan is None:
@@ -188,7 +192,8 @@ def prepare(generated: dict, printer: dict, raw_options: dict) -> PlanningReques
         return PlanningRequest(None, printer, bed, options, None, findings)
     result = plan_segmentation(model, bed, options)
     plan = choose_plan(result.candidates, bed, options) if result.candidates else None
-    return PlanningRequest(model["param_hash"], printer, bed, options, plan, (*findings, *result.findings))
+    return PlanningRequest(model["param_hash"], printer, bed, options, plan, (*findings, *result.findings),
+                           integral_rails=model["rails"].get("integral", False))
 
 
 def export_formats(formats: list[str]) -> tuple[str, ...]:
@@ -231,6 +236,8 @@ def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
 def _assembly(manifest: dict) -> str:
     lines = ["# Assembly", "", f"Package plan ID: `{manifest['plan_id']}`", ""]
     if manifest["kind"] == "track":
+        if manifest.get("manufacturing_mode") == "fully_printed":
+            lines.extend(["The two rails are part of the print. No metal rail is required.", ""])
         lines.extend(["## Assembly order and orientation", "",
                       "Use the local +X tangent to align each part. Poses below use the source track coordinates.", ""])
         for part in manifest["parts"]:

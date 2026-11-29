@@ -56,6 +56,9 @@ export default function App() {
   const scale = catalog?.scales.find((entry) => entry.id === params.scale_id);
 
   function editParams(next: Record<string, unknown>) {
+    if (next.manufacturing_mode === "fully_printed" && next.seat_calibration) {
+      next = removeSeatCalibration(next, true);
+    }
     if (params.seat_calibration && next.seat_calibration === params.seat_calibration) {
       if (params.rail_profile_id !== next.rail_profile_id) next = removeSeatCalibration(next, true);
       else if (params.seat_clearance_mm !== next.seat_clearance_mm) next = removeSeatCalibration(next, false);
@@ -87,7 +90,10 @@ export default function App() {
   function chooseGenerator(kind: "straight" | "curve" | "transition") {
     setWorkspace("track");
     if (params.kind === kind) return;
-    const next = { ...params, kind };
+    const next = { ...params, kind } as Record<string, unknown>;
+    if (kind !== "straight" && next.manufacturing_mode === "fully_printed") {
+      delete next.manufacturing_mode;
+    }
     if (kind === "curve") {
       editParams({ ...next, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
     } else if (kind === "transition") {
@@ -171,7 +177,9 @@ export default function App() {
           </div>
         </div>
         <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />
-        {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />Metal rails · preview only</div>}
+        {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
+          {state.result.preview.rails.length ? "Metal rails · preview only" : "Printed rails · part of the solid"}
+        </div>}
       </main>
       <main className="center manufacturing-shell" aria-label="Manufacturing" hidden={!manufacturing}>
         <ManufacturingPanel params={params} printer={printer} projectRoot={catalog.meta.project_root} catalogRecord={catalogRecord}

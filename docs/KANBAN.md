@@ -45,5 +45,6 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Planar transitions and endpoint alignment | Complete | A transition joins compatible straight and arc endpoints with continuous curvature |
 | M6 Flat transition solid and export | Complete | Left and right whole parts passed STL and STEP checks and sliced with supports disabled |
 | M6 Transition cuts and connectors | Backlog | Verify cut-face geometry and connector overlap before allowing segmented transitions |
-| Fully printed rail mode | Backlog | Generate integral rails with flat support and verify wheel fit for the intended rolling stock |
+| Fully printed straight rail mode | Complete | Whole HO reference passed flat checks and sliced with supports disabled |
+| Fully printed rail wheel fit and wear | Blocked | Requires physical parts and tests with the intended rolling stock |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

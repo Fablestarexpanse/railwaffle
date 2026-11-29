@@ -43,6 +43,7 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
   const { params, setParams, scales, rails, copiedDefaults, advanced, setAdvanced } = props;
   const scale = scales.find((s) => s.id === params.scale_id);
   const kind = (params.kind as string) ?? "straight";
+  const integral = params.manufacturing_mode === "fully_printed";
   const custom = params.scale_id === "custom";
   const cs = (params.custom_scale ?? {}) as Record<string, unknown>;
   const cr = (params.custom_rail ?? {}) as Record<string, unknown>;
@@ -63,7 +64,7 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
         </fieldset>)}
       <h2>Rail</h2>
       <div className="field">
-        <label htmlFor="rail_profile_id">Rail profile</label>
+        <label htmlFor="rail_profile_id">{integral ? "Rail dimensions reference" : "Rail profile"}</label>
         <select id="rail_profile_id" value={railId}
           onChange={(e) => {
             const next = { ...params, rail_profile_id: e.target.value };
@@ -71,7 +72,7 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
             setParams(next);
           }}>
           {rails.map((r) => <option key={r.id} value={r.id}>NMRA RP-15.1 Code {r.code}</option>)}
-          <option value="custom">Measured rail</option>
+          <option value="custom">{integral ? "Custom rail dimensions" : "Measured rail"}</option>
         </select>
         {(copiedDefaults.includes("rail_profile_id") || (!params.rail_profile_id && scale?.experimental_defaults.rail_profile)) &&
           <span className="badge exp" title={EXPERIMENTAL_TOOLTIP}>experimental</span>}
@@ -89,14 +90,20 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
       <h2>Manufacturing</h2>
       <div className="field">
         <label htmlFor="manufacturing_mode">Manufacturing mode</label>
-        <select id="manufacturing_mode" value="hybrid_metal_rail" onChange={() => undefined}>
+        <select id="manufacturing_mode" value={integral ? "fully_printed" : "hybrid_metal_rail"}
+          onChange={(event) => {
+            const next = { ...params };
+            if (event.target.value === "fully_printed") next.manufacturing_mode = "fully_printed";
+            else delete next.manufacturing_mode;
+            setParams(next);
+          }}>
           <option value="hybrid_metal_rail">Hybrid: printed base, your metal rail</option>
-          <option value="fully_printed" disabled title="Not available in this release">Fully printed (not available in this release)</option>
+          <option value="fully_printed" disabled={kind !== "straight"}>Fully printed (straight track)</option>
           <option value="conventional" disabled title="Not available in this release">Conventional track integration (not available in this release)</option>
         </select>
       </div>
       <label className="toggle"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced</label>
-      {advanced && ADVANCED.map(([id, title, fields]) => (
+      {advanced && ADVANCED.filter(([id]) => !integral || id !== "seat").map(([id, title, fields]) => (
         <fieldset key={id}><legend>{title}</legend>
           {fields.map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} copied={copiedDefaults.includes(k)} />)}
         </fieldset>))}

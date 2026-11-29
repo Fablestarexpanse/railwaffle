@@ -221,6 +221,9 @@ def plan_segmentation(model: dict, bed: Bed, options: SegmentationOptions) -> Se
         _validate(options, length, bed)
     except ValueError as error:
         return _refusal("invalid_options", str(error), "Correct the bounds, cut options, or connector calibration and try again.")
+    if model["rails"].get("integral") and (options.cut_stations_mm or options.connector.style != "none"):
+        return _refusal("printed_rail_whole_only", "Fully printed rails require a whole straight part without cut connectors.",
+                        "Remove cuts and connectors and use a printer bed that fits the entire part.")
     if model["centerline"]["kind"] == "transition" and (options.cut_stations_mm or options.connector.style != "none"):
         return _refusal("transition_whole_only", "Transition manufacturing requires a whole part without cut connectors.",
                         "Remove the cuts and connectors and use a printer bed that fits the complete transition.")
