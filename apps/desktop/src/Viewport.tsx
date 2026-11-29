@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { boxMatrices, polygonGeometry, sectorGeometry } from "./geometry";
 import type { Bbox, BoxPrim, CadMesh, PolygonPrim, Preview, SectorPrim, TrackModel } from "./types";
 
-const COLORS: Record<string, string> = { base: "#626b75", sleeper: "#936848", shoulder: "#d3a170", rail: "#98a9ba" };
+const COLORS: Record<string, string> = { base: "#626b75", sleeper: "#936848", shoulder: "#d3a170", rail: "#98a9ba",
+  tie_plate: "#a7a5a0", spike: "#c0c6cb", clip: "#c59067" };
 
 function Boxes({ boxes, color }: { boxes: BoxPrim[]; color: string }) {
   const ref = useRef<THREE.InstancedMesh>(null);

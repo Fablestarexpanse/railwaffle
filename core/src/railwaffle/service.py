@@ -289,7 +289,7 @@ def _generate_track(params: dict, prof: dict | None, overrides: list | None = No
     fit = printers.fit(model["footprint"], model["printed_bbox"]["size"][2], prof) if prof else None
     reference = params.get("seat_calibration")
     evidence = _seat_evidence(reference, model, prof) if reference is not None else None
-    findings = evaluate(reg, model, {"nozzle_mm": prof["nozzle_mm"]} if prof else None, fit)
+    findings = evaluate(reg, model, prof, fit)
     findings, rejected = apply_overrides(findings, overrides or [])
     st = statuses(findings, prof is not None)
     log_event(_log, "generate", job_id=job, param_hash=model["param_hash"], statuses=st)

@@ -87,6 +87,17 @@ def evaluate(reg, model: dict, printer: dict | None, fit: dict | None) -> list[d
                       f"Shoulder width {p['shoulder_width_mm']:g} mm is narrower than the {printer['nozzle_mm']:g} mm nozzle.",
                       "A wall narrower than the nozzle cannot be extruded reliably.", "Widen the shoulder.", False,
                       p["shoulder_width_mm"], printer["nozzle_mm"]))
+    details = model.get("sleeper_details", ())
+    undersized = []
+    if printer and printer.get("process", "fdm") == "fdm":
+        undersized = [detail for detail in details if min(detail["width"], detail["length"]) < printer["nozzle_mm"]]
+    if undersized:
+        names = {"tie_plate": "tie plates", "spike": "spike heads", "clip": "clip blocks"}
+        affected = ", ".join(names[detail["role"]] for detail in undersized)
+        out.append(_f("MFG-005", "manufacturing_limitation",
+                      f"Optional {affected} are narrower than the {printer['nozzle_mm']:g} mm nozzle.",
+                      "Small details may disappear during slicing.",
+                      "Increase detail size, use a finer nozzle, or turn off the affected details.", False))
     if printer and fit is None:
         out.append(_f("MFG-000", "informational", "Printer fit was not checked.",
                       "No footprint fit result was supplied, so RailWaffle cannot say whether the part fits.",

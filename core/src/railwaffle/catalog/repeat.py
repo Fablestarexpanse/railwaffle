@@ -42,13 +42,15 @@ def _orientations(mesh, bed, allowance):
     return poses
 
 
-def _compatibility(saved, manifest, bed, material):
+def _compatibility(saved, manifest, bed, material, *, fdm):
     model = saved["snapshot"]["model"]
     if model["rails"].get("integral"):
         if model["rail"]["head_width_mm"] < bed.nozzle_mm:
             raise ValueError("saved printed rails are narrower than the selected nozzle")
     elif model["seats"]["shoulder_width_mm"] < bed.nozzle_mm:
         raise ValueError("saved rail-seat shoulders are narrower than the selected nozzle")
+    if fdm and any(min(detail["width"], detail["length"]) < bed.nozzle_mm for detail in model.get("sleeper_details", ())):
+        raise ValueError("saved sleeper details are narrower than the selected nozzle")
     connector = manifest["options"]["connector"]
     if connector["style"] == "none" or not manifest["joints"]:
         return
@@ -90,7 +92,7 @@ def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_m
     connectors = 0
     for line, (record, receipt, quantity) in enumerate((selected[key] for key in sorted(selected)), 1):
         manifest = json.loads(catalog.blobs.read(receipt["package_id"]))
-        _compatibility(record, manifest, bed, material)
+        _compatibility(record, manifest, bed, material, fdm=printer.get("process", "fdm") == "fdm")
         files = {item["part_id"]: item["sha256"] for item in receipt["files"] if item["role"] == "stl"}
         if len(parts) + quantity * len(files) > _MAX_PARTS:
             raise ValueError("a repeat-print order may contain up to 256 parts")

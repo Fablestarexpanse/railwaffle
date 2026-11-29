@@ -12,6 +12,12 @@ Choose **Straight track**, then select **Fully printed (straight track)** under 
 
 This mode is experimental for display and unpowered rolling stock. Ordinary print material cannot conduct track power. Check wheel fit and wear on a short part before building a layout. The Workshop returns to hybrid metal rails when you switch to a curved generator.
 
+## Printed details
+
+Under **Printed details**, toggle **Tie plates** independently and set **Fasteners** to **None**, **Square spike heads**, or **Rectangular clip blocks**. These simplified details sit on the sleeper outside each rail or rail seat. They leave the gauge and metal-rail contact surfaces unchanged.
+
+Leave **Detail size (mm)** empty to size the features from the sleeper width, or enter a size that fits your design and printer. The selected FDM nozzle triggers a warning for features narrower than its nominal diameter. A clear width check still leaves layer-height and slicer behavior to verify. Switch both detail controls off for the plain part.
+
 ## Transition track
 
 Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP or plan it on the selected printer bed with connectors set to **None**. Keep its flat orientation when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)

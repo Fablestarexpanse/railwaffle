@@ -87,6 +87,12 @@ uv run rw export --scale nmra-ho --kind straight --length 120 --mode fully_print
 
 The two rectangular rails, sleepers, and base form one solid. The re-opened outputs undergo flat-support checks. Plan and print it as one part with cut connectors disabled. Catalog repeat orders count the printed rails as part of the filament estimate and need zero metal stock. The experimental section is nonconductive and still requires physical wheel-fit and wear testing.
 
+## Optional sleeper details
+
+In track parameters, `tie_plates: true` enables the simplified outer plate pads. Set `fastener_style` to `"none"`, `"spike"`, or `"clip"`. Both layers default to off. Omit `detail_width_mm` to use 35% of the resolved sleeper width as the base dimension, or pass a positive model-space size to choose it yourself. Details that would extend past the sleeper or above the railhead are refused. The generator reports nozzle-width findings for the selected FDM printer.
+
+The visual options represent tie plates with spikes and simplified clips seen on full-size track. Their dimensions are experimental model geometry. [Union Pacific industrial track specifications](https://www.up.com/content/dam/upcom/migration/uprr/customers/industrialdevelopment/operationsspecs/specifications/documents/up-pdf-nativedocs/pdf-up-ind-ind-trk-const.pdf) · [Amtrak track maintenance specifications](https://www.amtrak.com/content/dam/projects/dotcom/english/public/documents/corporate/engineering-practices/engineering-manuals/amtrak-mw-1000-limits-specifications-for-track-safety-maintenance-construction.pdf)
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

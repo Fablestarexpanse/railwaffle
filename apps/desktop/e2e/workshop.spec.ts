@@ -187,3 +187,19 @@ test("fully printed straight exports integral rails and returns to hybrid on a c
   await expect(page.getByLabel("Manufacturing mode")).toHaveValue("hybrid_metal_rail");
   await expect(page.getByText("Metal rails · preview only")).toBeVisible();
 });
+
+test("sleeper details are optional and show printer-specific nozzle feedback", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Printer", { exact: true }).selectOption({ value: "db:bambu-lab-a1-mini" });
+  await expect(page.getByLabel("Tie plates")).not.toBeChecked();
+  await page.getByLabel("Tie plates").check();
+  await page.getByLabel("Fasteners").selectOption("spike");
+  await page.getByLabel("Detail size (mm)").fill("0.25");
+  await expect(page.getByTestId("findings")).toContainText("MFG-005");
+  await page.getByLabel("Fasteners").selectOption("clip");
+  await expect(page.getByTestId("findings")).toContainText("clip blocks");
+  await page.getByLabel("Tie plates").uncheck();
+  await page.getByLabel("Fasteners").selectOption("none");
+  await expect(page.getByLabel("Detail size (mm)")).toHaveCount(0);
+  await expect(page.getByTestId("findings")).not.toContainText("MFG-005");
+});

@@ -111,6 +111,38 @@ def _path(p: dict):
     return Arc(float(r), math.radians(a))
 
 
+def _sleeper_details(params: dict, outer_edge: float, sleeper_top: float, rail_top: float) -> list[dict]:
+    plates = params.get("tie_plates", False)
+    style = params.get("fastener_style", "none")
+    if type(plates) is not bool or style not in ("none", "spike", "clip"):
+        raise ValueError("tie_plates must be a boolean and fastener_style must be none, spike or clip")
+    if not plates and style == "none":
+        return []
+    width = params.get("detail_width_mm", 0.35 * params["sleeper_width_mm"])
+    if type(width) not in (int, float) or not math.isfinite(width) or width <= 0:
+        raise ValueError("detail_width_mm must be a positive finite number")
+    layers = []
+    if plates:
+        layers.append(("tie_plate", 1.8 * width, 1.3 * width, 0.3 * width))
+    if style != "none":
+        layers.append((style, (1.5 if style == "clip" else 1) * width, width, 0.55 * width))
+    max_width = max(layer[2] for layer in layers)
+    across = outer_edge + 0.15 * width + max_width / 2
+    if (across + max_width / 2 > params["sleeper_length_mm"] / 2
+            or max(layer[1] for layer in layers) > params["sleeper_width_mm"]
+            or sleeper_top + sum(layer[3] for layer in layers) > rail_top):
+        raise GeometryInvalid("GEO-008", "The selected details do not fit on the sleeper below the railhead.",
+                              "The details need material underneath and clearance beside the rail or seat.",
+                              "Reduce detail size or turn off one of the detail layers.")
+    features = []
+    bottom = sleeper_top
+    for role, length, width, height in layers:
+        features.append({"role": role, "across_mm": across, "length": length, "width": width,
+                         "height": height, "z0": bottom})
+        bottom += height
+    return features
+
+
 def generate(reg, raw: dict) -> dict:
     p, scale, rail = resolve_params(reg, raw)
     path = _path(p)
@@ -153,6 +185,13 @@ def generate(reg, raw: dict) -> dict:
     z_sleeper = z_base + p["sleeper_thickness_mm"]
     z_rail = z_sleeper + rail["height_mm"]
     z_printed = z_rail if integral_rails else z_sleeper + p["shoulder_height_mm"]
+    detail_edge = rail_centre + rail["head_width_mm"] / 2 if integral_rails else seat_outer
+    details = _sleeper_details(p, detail_edge, z_sleeper, z_rail)
+    if details:
+        z_printed = max(z_printed, details[-1]["z0"] + details[-1]["height"])
+    else:
+        for key in ("tie_plates", "fastener_style", "detail_width_mm"):
+            p.pop(key, None)
     end = path.pose_at(L)
 
     samples = max(2, math.ceil(L / 2.0) + 1)
@@ -244,6 +283,8 @@ def generate(reg, raw: dict) -> dict:
         model["base_outline"] = [list(point) for point in base_outline]
     if integral_rails:
         model["rails"].update(integral=True, note="The rails are part of this print.")
+    if details:
+        model["sleeper_details"] = details
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

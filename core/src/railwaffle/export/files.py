@@ -35,6 +35,10 @@ def _check_flat_part(mesh, res: dict) -> None:
     res["checks"]["flat_support"] = True
 
 
+def needs_flat_check(primitives) -> bool:
+    return any(isinstance(p, PolygonPrism) or p.role in {"rail", "tie_plate", "spike", "clip"} for p in primitives)
+
+
 def _check_mesh(path: Path, expected_bbox: dict, res: dict, *, flat: bool = False) -> float:
     import trimesh
 
@@ -59,7 +63,7 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
     import numpy as np
     import trimesh
     path = Path(path)
-    flat = any(isinstance(p, PolygonPrism) or p.role == "rail" for p in prims)
+    flat = needs_flat_check(prims)
     # Keep the planar intersections of verified flat parts in the B-rep.
     backend = "build123d" if flat else build.STL_BACKEND
     res = {"format": "stl", "path": str(path), "backend": backend, "checks": {}, "errors": []}
@@ -96,7 +100,7 @@ def export_stl(prims, expected_bbox: dict, path) -> dict:
     return _finish(res, path)
 
 
-def export_stl_solid(solid, expected_bbox: dict, path) -> dict:
+def export_stl_solid(solid, expected_bbox: dict, path, *, flat: bool = False) -> dict:
     """Export a B-rep that includes subtractive features such as engraved text."""
     from build123d import export_stl as b_export
 
@@ -105,7 +109,7 @@ def export_stl_solid(solid, expected_bbox: dict, path) -> dict:
     try:
         b_export(solid, str(path), tolerance=0.01, angular_tolerance=0.1)
         res["checks"]["writer_volume"] = solid.volume
-        _check_mesh(path, expected_bbox, res)
+        _check_mesh(path, expected_bbox, res, flat=flat)
     except Exception as error:
         res["errors"].append(f"exception: {error!r}")
     return _finish(res, path)
@@ -129,11 +133,11 @@ def _solidcraft_check(executable: Path, path: Path, expected: dict, volume: floa
 
 def export_step(prims, expected_bbox: dict, path) -> dict:
     return _export_step(lambda: build.to_build123d(prims), expected_bbox, path,
-                        flat=any(isinstance(p, PolygonPrism) or p.role == "rail" for p in prims))
+                        flat=needs_flat_check(prims))
 
 
-def export_step_solid(solid, expected_bbox: dict, path) -> dict:
-    return _export_step(lambda: solid, expected_bbox, path)
+def export_step_solid(solid, expected_bbox: dict, path, *, flat: bool = False) -> dict:
+    return _export_step(lambda: solid, expected_bbox, path, flat=flat)
 
 
 def _export_step(make_solid, expected_bbox: dict, path, *, flat: bool = False) -> dict:

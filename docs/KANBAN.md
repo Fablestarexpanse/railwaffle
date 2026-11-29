@@ -47,4 +47,5 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Transition cuts and connectors | Backlog | Verify cut-face geometry and connector overlap before allowing segmented transitions |
 | Fully printed straight rail mode | Complete | Whole HO reference passed flat checks and sliced with supports disabled |
 | Fully printed rail wheel fit and wear | Blocked | Requires physical parts and tests with the intended rolling stock |
+| Optional sleeper details | Complete | Toggle tie plates, select fastener style, and resize detail to suit the printer |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

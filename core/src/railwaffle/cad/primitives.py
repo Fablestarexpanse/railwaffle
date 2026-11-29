@@ -80,6 +80,11 @@ def sleeper_groups(model: dict) -> Iterator[tuple[Box, ...]]:
         for d in () if integral else across:
             ox, oy = offset_point(pose, d)
             group.append(Box(ox, oy, z["sleeper_top"], sw, shw, shh, h, "shoulder"))
+        for detail in model.get("sleeper_details", ()):
+            for side in (-1, 1):
+                ox, oy = offset_point(pose, side * detail["across_mm"])
+                group.append(Box(ox, oy, detail["z0"], detail["length"], detail["width"], detail["height"],
+                                 h, detail["role"]))
         yield tuple(group)
 
 

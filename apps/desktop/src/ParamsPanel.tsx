@@ -44,6 +44,8 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
   const scale = scales.find((s) => s.id === params.scale_id);
   const kind = (params.kind as string) ?? "straight";
   const integral = params.manufacturing_mode === "fully_printed";
+  const plates = params.tie_plates === true;
+  const fastener = (params.fastener_style as string | undefined) ?? "none";
   const custom = params.scale_id === "custom";
   const cs = (params.custom_scale ?? {}) as Record<string, unknown>;
   const cr = (params.custom_rail ?? {}) as Record<string, unknown>;
@@ -102,6 +104,38 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
           <option value="conventional" disabled title="Not available in this release">Conventional track integration (not available in this release)</option>
         </select>
       </div>
+      <fieldset>
+        <legend>Printed details</legend>
+        <label className="toggle"><input type="checkbox" checked={plates} onChange={(event) => {
+          const next = { ...params };
+          if (event.target.checked) next.tie_plates = true;
+          else delete next.tie_plates;
+          setParams(next);
+        }} /> Tie plates</label>
+        <div className="field">
+          <label htmlFor="fastener_style">Fasteners</label>
+          <select id="fastener_style" value={fastener} onChange={(event) => {
+            const next = { ...params };
+            if (event.target.value === "none") delete next.fastener_style;
+            else next.fastener_style = event.target.value;
+            setParams(next);
+          }}>
+            <option value="none">None</option>
+            <option value="spike">Square spike heads</option>
+            <option value="clip">Rectangular clip blocks</option>
+          </select>
+        </div>
+        {(plates || fastener !== "none") && <div className="field">
+          <label htmlFor="detail_width_mm">Detail size (mm)</label>
+          <input id="detail_width_mm" type="number" step="any" value={(params.detail_width_mm as number | undefined) ?? ""}
+            placeholder="Auto" onChange={(event) => {
+              const next = { ...params };
+              if (event.target.value === "") delete next.detail_width_mm;
+              else next.detail_width_mm = event.target.valueAsNumber;
+              setParams(next);
+            }} />
+        </div>}
+      </fieldset>
       <label className="toggle"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Advanced</label>
       {advanced && ADVANCED.filter(([id]) => !integral || id !== "seat").map(([id, title, fields]) => (
         <fieldset key={id}><legend>{title}</legend>

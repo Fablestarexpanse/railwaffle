@@ -10,7 +10,7 @@ from time import sleep
 
 from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.primitives import primitive_payload
-from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid
+from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid, needs_flat_check
 from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
 from railwaffle.manufacturing.connectors import (
     ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
@@ -298,6 +298,7 @@ def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], form
     files = []
     for part_id, geometry in geometries.items():
         solid = geometry.solid() if geometry.slots else None
+        solid_checks = {"flat": True} if solid is not None and needs_flat_check(geometry.positives) else {}
         for fmt in formats:
             name = f"{part_id}.{fmt}"
             path = folder / name
@@ -306,7 +307,7 @@ def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], form
                 report = exporter(geometry.positives, _bounds(geometry), path)
             else:
                 exporter = export_stl_solid if fmt == "stl" else export_step_solid
-                report = exporter(solid, _bounds(geometry), path)
+                report = exporter(solid, _bounds(geometry), path, **solid_checks)
             if not report["ok"]:
                 raise ValueError(f"verification failed for {name}: {'; '.join(report['errors'])}")
             report["path"] = name
