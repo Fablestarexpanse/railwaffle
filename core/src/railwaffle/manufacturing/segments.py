@@ -120,10 +120,26 @@ def _slice(model: dict, path: Line | Arc, start: float, stop: float,
     return Segment(segment_id, pose, (start, stop), local_stations, primitives, endpoints)
 
 
+class TrackSlices:
+    """Reuse source primitives when evaluating several intervals at validated cuts."""
+
+    def __init__(self, model: dict):
+        self.model = model
+        self.path = _path(model)
+        self.stations = model["sleepers"]["stations_mm"]
+        self.groups = tuple(sleeper_groups(model))
+
+    def interval(self, start: float, stop: float) -> Segment:
+        first, end = bisect_left(self.stations, start), bisect_left(self.stations, stop)
+        if first == end:
+            raise ValueError(f"segment from {start:g} to {stop:g} mm must contain at least one whole sleeper")
+        local = tuple(station - start for station in self.stations[first:end])
+        return _slice(self.model, self.path, start, stop, local, self.groups[first:end])
+
+
 def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequence[Interval] = ()) -> list[Segment]:
     """Apply ordered, interior cuts and return each part in its own start frame."""
-    path = _path(model)
-    length = path.length
+    length = model["centerline"]["length_mm"]
     intervals = _protected_intervals(protected, length)
     cuts = tuple(stations_mm)
     if any(not _finite(cut) for cut in cuts):
@@ -140,14 +156,6 @@ def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequenc
         if not any(low + _STATION_EPSILON_MM < cut < high - _STATION_EPSILON_MM for low, high in gaps):
             raise ValueError(f"cut at {cut:g} mm must lie between whole sleepers")
 
-    stations = model["sleepers"]["stations_mm"]
-    groups = tuple(sleeper_groups(model))
     boundaries = (0.0, *cuts, length)
-    indexes = (0, *(bisect_left(stations, cut) for cut in cuts), len(stations))
-    segments = []
-    for start, stop, first, end in zip(boundaries, boundaries[1:], indexes, indexes[1:]):
-        if first == end:
-            raise ValueError(f"segment from {start:g} to {stop:g} mm must contain at least one whole sleeper")
-        local_stations = tuple(stations[index] - start for index in range(first, end))
-        segments.append(_slice(model, path, start, stop, local_stations, groups[first:end]))
-    return segments
+    source = TrackSlices(model)
+    return [source.interval(start, stop) for start, stop in zip(boundaries, boundaries[1:])]

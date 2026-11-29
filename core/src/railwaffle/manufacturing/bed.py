@@ -18,6 +18,8 @@ class Bed:
     max_z_mm: float
     description: str
     excluded_rects: tuple[Rect, ...]
+    printer_id: str | None = None
+    nozzle_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -159,7 +161,7 @@ def resolve_bed(profile: dict) -> Bed:
         usable = list(dict.fromkeys(piece for current in usable for piece in _subtract(current, rect)))
     if excluded:
         description += " and clearance around exclusions"
-    return Bed(outline, tuple(usable), max_z, description, tuple(excluded))
+    return Bed(outline, tuple(usable), max_z, description, tuple(excluded), profile.get("id"), profile.get("nozzle_mm"))
 
 
 def placement_candidates(primitives: Iterable[Primitive], bed: Bed, allowance_mm: float) -> Iterator[Placement]:

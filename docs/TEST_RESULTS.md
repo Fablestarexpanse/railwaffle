@@ -121,3 +121,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` reported 158 passed in 29.80 s. Six new segmentation cases covered the 300 mm straight, both 180° curve directions, protected and unsafe cuts, and a single-sleeper source.
 - A manual cut at 150 mm in the 300 mm HO straight preserved the neighboring source sleeper stations at 146.75 and 153.25 mm.
 - The downstream slices of HO R356 curves at +30° and −30° each retained 14 sleepers. Both STL meshes reopened watertight and both STEP files reopened as valid solids at 91.746 × 40.608 × 3.800 mm. Local exports are in `out/task17/`.
+
+## 2026-11-28, Task 18 (connector-aware segmentation)
+
+- From `core`, `.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` passed all 168 tests in 41.06 s. Ten new cases covered length limits, protected cuts, connector calibration metadata, automatic replanning, assembly clearance, and coupon exports.
+- A 300 mm HO straight on the A1 mini profile split at 150 mm. The 5 × 1 × 0.9 mm experimental tongue extended the upstream piece to 151 × 30 × 3.8 mm. The downstream piece was 150 × 30 × 3.8 mm. The slot gave 0.2 mm clearance on each side and at its far end. Assembled solids had no volumetric overlap.
+- Both track pieces and both coupon pieces reopened successfully from STL and STEP. Local exports are in `out/task18/`. Physical connector fit is unverified until measured.
