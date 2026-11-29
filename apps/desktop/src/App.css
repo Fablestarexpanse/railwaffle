@@ -164,6 +164,9 @@ legend { padding: 0 4px; color: var(--muted); }
 .dialog h2 { font-size: 19px; }
 .dialog input:not([type="checkbox"]) { display: block; width: 100%; margin: 5px 0 10px; }
 .dialog .format-options { display: flex; gap: 20px; padding-bottom: 4px; }
+.calibration-lookup { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.calibration-run { border-top: 1px solid var(--line); padding: 8px 0; }
+.calibration-run summary { cursor: pointer; }
 .package-path { overflow-wrap: anywhere; color: var(--good); }
 .row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
 [data-testid="export-results"] li { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }

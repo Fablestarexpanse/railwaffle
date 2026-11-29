@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 _KIT_ID = re.compile(r"[0-9a-f]{12}")
+_PLAN_ID = re.compile(r"[0-9a-f]{64}")
 _RECORD = re.compile(r"[0-9a-f]{64}\.json")
 _REQUIRED_TEXT = {"printer", "material"}
 _OPTIONAL_TEXT = {"material_lot", "slicer", "slicer_version", "print_profile"}
@@ -71,7 +72,32 @@ def _check_setup(sheet: dict, kit_id: str) -> None:
         raise ValueError("record the measurement date as YYYY-MM-DD") from None
 
 
-def _observations(sheet: dict, manifest: dict) -> tuple[list, dict, list]:
+def _connector_observations(sheet: dict) -> tuple[dict, list]:
+    fit = sheet.get("connector_fit")
+    repeatability = sheet.get("repeatability")
+    if fit is None and repeatability is None:
+        return {}, []
+    flags = ("assembles_by_hand", "retains_engagement")
+    if (not isinstance(fit, dict) or fit.keys() - {"coupon_plan_id", *flags}
+            or not isinstance(fit.get("coupon_plan_id"), str) or not _PLAN_ID.fullmatch(fit["coupon_plan_id"])):
+        raise ValueError("connector fit and repeatability need the 64-character coupon plan ID")
+    readings = [fit.get(field) for field in flags]
+    if any(not _optional_bool(reading) for reading in readings):
+        raise ValueError("connector fit observations must be boolean or null")
+    fields = {"connector_fit": {"coupon_plan_id": fit["coupon_plan_id"], **dict(zip(flags, readings, strict=True))}}
+    if repeatability is not None:
+        if not isinstance(repeatability, dict) or set(repeatability) != {"assemblies_attempted", "assemblies_successful"}:
+            raise ValueError("record both attempted and successful connector assemblies")
+        attempted = repeatability["assemblies_attempted"]
+        successful = repeatability["assemblies_successful"]
+        if type(attempted) is not int or type(successful) is not int or not (0 <= successful <= attempted and attempted > 0):
+            raise ValueError("connector assembly counts must be integers with 0 ≤ successful ≤ attempted and at least one attempt")
+        fields["repeatability"] = repeatability
+        readings.append(successful)
+    return fields, readings
+
+
+def _observations(sheet: dict, manifest: dict) -> dict:
     deltas = manifest.get("deltas_mm")
     seats = sheet.get("seat_ladder")
     if (not isinstance(deltas, list) or not deltas
@@ -99,9 +125,10 @@ def _observations(sheet: dict, manifest: dict) -> tuple[list, dict, list]:
     curve = sheet.get("curve_gauge_mm_at_stations")
     if not isinstance(curve, list) or len(curve) != 5 or any(v is not None and not _positive_mm(v) for v in curve):
         raise ValueError("record five curve stations using positive mm readings or null")
-    if all(value is None for value in [*readings, *gauge.values(), *curve]):
-        raise ValueError("record at least one seat, gauge, or curve observation")
-    return observations, gauge, curve
+    connector, connector_readings = _connector_observations(sheet)
+    if all(value is None for value in [*readings, *gauge.values(), *curve, *connector_readings]):
+        raise ValueError("record at least one seat, gauge, curve, or connector observation")
+    return {"seat_ladder": observations, "gauge": gauge, "curve_gauge_mm_at_stations": curve, **connector}
 
 
 def _reopen(path: Path) -> dict:
@@ -121,10 +148,9 @@ def record(root: Path, manifest_path: Path, measurements_path: Path) -> dict:
         raise ValueError("kit manifest is missing the scale or rail profile")
     _, sheet = _read_json(measurements_path)
     _check_setup(sheet, kit_id)
-    seats, gauge, curve = _observations(sheet, manifest)
     setup_fields = _REQUIRED_TEXT | _OPTIONAL_TEXT | {"nozzle_mm", "orientation", "date"}
     measurements = {field: sheet.get(field) for field in setup_fields}
-    measurements.update(seat_ladder=seats, gauge=gauge, curve_gauge_mm_at_stations=curve)
+    measurements.update(_observations(sheet, manifest))
     entry = {"kit_id": kit_id, "source": "user_reported", "scale": manifest["scale"], "rail": manifest["rail"],
              "kit_sha256": hashlib.sha256(raw_manifest).hexdigest(), "measurements": measurements}
     data = (json.dumps(entry, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")

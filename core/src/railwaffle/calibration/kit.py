@@ -153,7 +153,8 @@ def _measurements(kit):
             "material": None, "material_lot": None, "orientation": "flat", "slicer": None,
             "slicer_version": None, "print_profile": None, "date": None,
             "seat_ladder": [{"delta_mm": delta, "inserts_by_hand": None, "rotates": None, "notes": ""} for delta in DELTAS],
-            "gauge": gauge, "curve_gauge_mm_at_stations": [None] * 5}
+            "gauge": gauge, "curve_gauge_mm_at_stations": [None] * 5,
+            "connector_fit": None, "repeatability": None}
 
 
 def _instructions(kit) -> str:
@@ -170,6 +171,7 @@ Status is **{UNVERIFIED}**.
 2. SEAT. Test rail profile `{manifest['rail']}` in each labelled seat. The design uses a rail foot of {manifest['foot_width_mm']:.3f} mm.{provenance} Record which gaps accept the rail by hand without rotation.
 3. GAUGE. Turn the bar so the tabs face the track. {gauge}
 4. CURVE. Fit both rails and measure the inside spacing between railheads with calipers at five stations. Record the readings in order from end A to end B.
+5. Optional connector check. Export the connector coupon separately from the Workshop's Manufacturing plan. Print it flat using the worksheet's print setup. Copy the coupon plan ID from the coupon's `ASSEMBLY.md` into `connector_fit` as `coupon_plan_id`. Record `assembles_by_hand` and `retains_engagement` as true, false, or null for untested. In `repeatability` record integer counts as `assemblies_attempted` and `assemblies_successful`. Count each assembly against the same fit and engagement criteria.
 """
 
 

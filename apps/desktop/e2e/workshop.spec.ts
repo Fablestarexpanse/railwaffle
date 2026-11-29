@@ -102,12 +102,43 @@ test("custom scale and measured rail generate without borrowed standards", async
   await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
 });
 
-test("calibration kit exports verified files", async ({ page }) => {
+test("calibration kit exports verified files and Workshop reopens recorded results", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Calibration kit…" }).click();
+  const folder = await page.getByLabel("Export folder").inputValue();
   await page.getByRole("button", { name: "Export now" }).click();
   const r = page.getByTestId("export-results");
   await expect(r).toContainText("unverified until measured", { timeout: 90_000 });
   await expect(r.locator("li").filter({ hasText: "saved and verified" })).toHaveCount(6);
   await expect(r).not.toContainText("✗");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+
+  const worksheet = JSON.parse(fs.readFileSync(path.join(folder, "MEASUREMENTS_TEMPLATE.json"), "utf8"));
+  const measured = path.join(folder, "SYNTHETIC-WORKSHOP-TEST.json");
+  Object.assign(worksheet, {
+    printer: "Workshop synthetic printer", nozzle_mm: 0.4, material: "PLA", date: "2026-11-29",
+    connector_fit: { coupon_plan_id: "b".repeat(64), assembles_by_hand: false, retains_engagement: null },
+    repeatability: { assemblies_attempted: 4, assemblies_successful: 0 },
+  });
+  fs.writeFileSync(measured, JSON.stringify(worksheet));
+  await page.getByRole("button", { name: "Calibration results…" }).click();
+  let dialog = page.getByRole("dialog", { name: "Calibration results" });
+  await dialog.getByLabel("Kit manifest path").fill(path.join(folder, "kit.json"));
+  await dialog.getByLabel("Worksheet path").fill(path.join(folder, "MEASUREMENTS_TEMPLATE.json"));
+  await dialog.getByRole("button", { name: "Import worksheet" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("record the printer and material");
+  await dialog.getByLabel("Worksheet path").fill(measured);
+  await dialog.getByRole("button", { name: "Import worksheet" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Observation saved");
+  await expect(dialog.getByLabel("Kit ID")).toHaveValue(worksheet.kit_id);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Calibration results…" }).click();
+  dialog = page.getByRole("dialog", { name: "Calibration results" });
+  await dialog.getByLabel("Kit ID").fill(worksheet.kit_id);
+  await dialog.getByRole("button", { name: "Find results" }).click();
+  await dialog.getByText("Workshop synthetic printer", { exact: false }).click();
+  await expect(dialog).toContainText("Assembly by hand · No");
+  await expect(dialog).toContainText("Successful assemblies · 0 of 4");
+  await expect(dialog).toContainText("User-reported");
 });

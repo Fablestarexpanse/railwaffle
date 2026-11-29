@@ -26,6 +26,24 @@ Export a calibration kit from the Workshop or with `uv run rw calibration --scal
 
 Record the printer, nozzle diameter in mm, material and date in `YYYY-MM-DD` format. Keep the worksheet's flat orientation and kit ID. Enter the seat, gauge, or curve observations you made. Use `null` for unmeasured entries and `false` for an observed failure. Curve readings are in mm from end A to end B. Slicer, preset and filament lot are optional context.
 
+If you printed a connector coupon using the same setup, add the optional fields below. Copy its plan ID from the connector coupon's `ASSEMBLY.md`. Use consistent fit and engagement criteria across the repeated attempts. Older worksheets can add the same two fields.
+
+```json
+{
+  "connector_fit": {
+    "coupon_plan_id": "<64-character coupon plan ID>",
+    "assembles_by_hand": false,
+    "retains_engagement": null
+  },
+  "repeatability": {
+    "assemblies_attempted": 4,
+    "assemblies_successful": 0
+  }
+}
+```
+
+In the Workshop, open **Test prints → Calibration results…**. Import the worksheet with its `kit.json`, or search for the printed kit ID to reopen saved observations. Expand a result to see the print settings and readings.
+
 From `core`, with the same `RW_PROJECT_ROOT` as the Workshop, use the absolute paths to your files.
 
 ```powershell

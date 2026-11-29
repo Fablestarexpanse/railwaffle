@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import { CalibrationResults } from "./CalibrationResults";
 import { CatalogPanel } from "./CatalogPanel";
 import { ExportPanel } from "./ExportPanel";
 import { ManufacturingPanel } from "./ManufacturingPanel";
@@ -15,7 +16,7 @@ const INITIAL_PARAMS = { scale_id: "nmra-ho", kind: "straight", length_mm: 120 }
 const VIEWS: Record<View, string> = { "3d": "3D", top: "Top", side: "Side" };
 
 type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
-type Dialog = "track" | "calibration";
+type Dialog = "track" | "calibration" | "calibration-results";
 
 export default function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -133,6 +134,7 @@ export default function App() {
             onClick={() => setWorkspace(workspace === "catalog" ? "track" : "catalog")}>Asset catalog</button>
           <h2>Test prints</h2>
           <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
+          <button className="gen" onClick={() => setDialog("calibration-results")}>Calibration results…</button>
         </nav>
         <section className="printer-section" aria-labelledby="printer-heading">
           <h2 id="printer-heading">Print setup</h2>
@@ -164,7 +166,9 @@ export default function App() {
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
-      {dialog && <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
+      {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
+      {(dialog === "track" || dialog === "calibration") &&
+        <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
     </div>
   );
 }

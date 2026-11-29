@@ -1,4 +1,4 @@
-NEXT: M5 calibration intake. Add Workshop results access and capture fields for connector fit and repeatability. Physical measurements for kit `86a303f5c9d7` are pending. [M5 plan](superpowers/plans/2026-11-29-m5-calibration-intake.md)
+NEXT: M5 calibration use. Add explicit selection of applicable measurements for later generation. Physical measurements for kit `86a303f5c9d7` are pending. [M5 plan](superpowers/plans/2026-11-29-m5-calibration-intake.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -23,4 +23,5 @@ NEXT: M5 calibration intake. Add Workshop results access and capture fields for 
 - M4 Task 26 receives edited whole-track STEP files as new revisions. The SolidCraft pocket edit retained both end zones, preserved revision 1, and produced a repeat-print STL that sliced with supports disabled. [Test results](TEST_RESULTS.md)
 - M4 software acceptance is complete. The installed MCP integration exchanged a native SolidCraft design, reviewed and saved the edited revision, and exported one repeat-print plate. All 219 core tests passed. [M4 acceptance](Milestones/M4.md)
 - M5 worksheet intake saves and lists user-reported observations through the CLI and RPC, including partial readings and observed failures. [Calibration commands](../core/README.md#calibration-results)
+- M5 Workshop opens saved runs and imports worksheets that can include connector fit and repeat assembly counts. The real-core browser test reopened a synthetic failed fit and zero successes after reload. [Workshop guide](../apps/desktop/README.md#calibration-results)
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

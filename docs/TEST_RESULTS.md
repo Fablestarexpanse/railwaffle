@@ -192,3 +192,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 229 core tests passed in 143.00 s. The ten new cases cover partial results, mismatched worksheets, invalid print data, path containment, and refusal of tampered records.
 - Separate installed CLI processes refused the blank HO worksheet, captured a synthetic failed seat observation, reopened it, deduplicated a retry, and retained the original after the addition of a curve reading. Local proof is under `out/m5-intake-hykpqap4.5rk/`. The project used only synthetic test observations.
 - In a separate project, six concurrent installed CLI writers submitted the same worksheet. They returned one result ID and left one intact record.
+
+## 2026-11-29, M5 Workshop calibration results
+
+- All 236 core tests passed in 144.38 s. Seven new cases covered connector-only observations, zero successes, count and coupon reference validation, and unchanged IDs when optional fields are left blank.
+- The production desktop build and four Vitest cases passed.
+- All 13 Playwright scenarios passed in 1.4 minutes against the installed core on localhost. The calibration scenario exported six verified kit files, refused a blank worksheet, imported synthetic failed connector fit and zero of four successes, and reopened both observations after reload. The disposable project is under `apps/desktop/e2e-out/m5-live-onfnwitw.mza/`.

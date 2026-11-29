@@ -72,3 +72,40 @@ def test_changed_saved_record_is_refused_on_read_and_resubmission(worksheet):
     assert "hash differs" in call("list_results", kit_id=form["kit_id"])["error"]["message"]
     assert "hash differs" in submit(worksheet)["error"]["message"]
     assert saved.read_text(encoding="utf-8") == "{}"
+
+
+def test_connector_only_observations_survive_reopen(worksheet):
+    _, _, form = worksheet
+    form["connector_fit"] = {"coupon_plan_id": "b" * 64, "assembles_by_hand": False,
+                             "retains_engagement": None}
+    form["repeatability"] = {"assemblies_attempted": 5, "assemblies_successful": 0}
+    receipt = submit(worksheet)["result"]
+    stored = call("list_results", kit_id=form["kit_id"])["result"]
+    assert stored == [receipt]
+    assert stored[0]["measurements"]["connector_fit"]["assembles_by_hand"] is False
+    assert stored[0]["measurements"]["repeatability"]["assemblies_successful"] == 0
+
+
+@pytest.mark.parametrize("fit, repeatability", [
+    ({"coupon_plan_id": "bad", "assembles_by_hand": True}, None),
+    ({"coupon_plan_id": "b" * 64, "retains_engagement": 1}, None),
+    (None, {"assemblies_attempted": 4, "assemblies_successful": 3}),
+    ({"coupon_plan_id": "b" * 64}, {"assemblies_attempted": 3, "assemblies_successful": 4}),
+    ({"coupon_plan_id": "b" * 64}, {"assemblies_attempted": True, "assemblies_successful": 0}),
+])
+def test_refuses_invalid_connector_observations(worksheet, fit, repeatability):
+    _, _, form = worksheet
+    form["gauge"]["GO_enters"] = True
+    form["connector_fit"] = fit
+    form["repeatability"] = repeatability
+    assert submit(worksheet)["error"]["code"] == "invalid_params"
+
+
+def test_empty_new_fields_preserve_original_result_id(worksheet):
+    _, _, form = worksheet
+    form["gauge"]["GO_enters"] = False
+    form.pop("connector_fit", None)
+    form.pop("repeatability", None)
+    original = submit(worksheet)["result"]
+    form.update(connector_fit=None, repeatability=None)
+    assert submit(worksheet)["result"] == original
