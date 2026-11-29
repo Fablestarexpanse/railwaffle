@@ -173,6 +173,100 @@ test("transition track previews, plans one part and exports verified solids", as
   await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
 });
 
+test("layout snaps a straight, transition and curve and preserves the plan after a refusal", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  const layout = page.getByRole("region", { name: "Layout placement" });
+  const snap = layout.getByRole("button", { name: "Snap current piece" });
+  const pieces = layout.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem");
+
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await snap.click();
+  await expect(layout.getByRole("alert")).toContainText("use a matching transition");
+  await expect(pieces).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Transition curve" }).click();
+  await snap.click();
+  await expect(pieces.nth(1)).toHaveText("Transition · A to 1B");
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await snap.click();
+  await expect(pieces.nth(2)).toHaveText("Circular curve · A to 2B");
+
+  const plan = layout.getByRole("img", { name: "Track layout plan" });
+  const lines = await plan.locator("polyline").evaluateAll((elements) => elements.map((line) =>
+    line.getAttribute("points")!.split(" ").map((pair) => pair.split(",").map(Number))));
+  expect(lines).toHaveLength(3);
+  expect(lines[1][0][0]).toBeCloseTo(120, 8);
+  expect(lines[1][0][1]).toBeCloseTo(0, 8);
+  expect(lines[2][0][0]).toBeCloseTo(lines[1].at(-1)![0], 8);
+  expect(lines[2][0][1]).toBeCloseTo(lines[1].at(-1)![1], 8);
+  expect(lines[2].at(-1)![1]).toBeLessThan(lines[2][0][1]);
+
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await expect(pieces).toHaveCount(3);
+  await layout.getByRole("button", { name: "Remove last piece" }).click();
+  await expect(layout.getByLabel("Open end")).toHaveValue("2:B");
+  await expect(pieces).toHaveCount(2);
+});
+
+test("elevation meets a route target with adjustable piece grades and operating limit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  await page.getByLabel("Length (mm)", { exact: true }).fill("180");
+  await page.getByRole("button", { name: "Snap current piece" }).click();
+  await expect(page.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Elevation", exact: true }).click();
+  const elevation = page.getByRole("region", { name: "Elevation planning" });
+  await elevation.getByLabel("Start elevation (mm)").fill("10");
+  await elevation.getByLabel("Target elevation (mm)").fill("16");
+  await expect(elevation.getByRole("status")).toHaveText("End elevation 16.00 mm. Rise 6.00 mm.");
+  const rows = elevation.getByRole("table", { name: "Piece elevations" }).getByRole("row");
+  await expect(rows.nth(1).getByRole("cell").nth(3)).toHaveText("2.00");
+  await expect(rows.nth(2).getByRole("cell").nth(3)).toHaveText("2.00");
+
+  await elevation.getByLabel("Piece 1 locked grade (%)").fill("1");
+  await expect(rows.nth(2).getByRole("cell").nth(3)).toHaveText("2.67");
+  await expect(elevation.getByRole("alert")).toHaveText("Above 2% on piece 2.");
+  await elevation.getByLabel("Warn above (%)").fill("3");
+  await expect(elevation.getByRole("alert")).toHaveCount(0);
+  await elevation.getByLabel("Piece 2 locked grade (%)").fill("2");
+  await expect(elevation.getByRole("alert")).toContainText("miss the target elevation");
+
+  await elevation.getByLabel("Piece 1 locked grade (%)").clear();
+  await elevation.getByLabel("Piece 2 locked grade (%)").clear();
+  await elevation.getByLabel("Set by").selectOption("grade");
+  await elevation.getByLabel("Route grade (%)").fill("-2");
+  await expect(elevation.getByRole("status")).toHaveText("End elevation 4.00 mm. Rise -6.00 mm.");
+  await expect(elevation.getByRole("img", { name: "Side profile of track elevations" })).toBeVisible();
+});
+
+test("wooden tie jig export is optional and writes verified STL and STEP", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Export…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Export track" });
+  const toggle = dialog.getByRole("checkbox", { name: "Wooden tie jig" });
+  const clearance = dialog.getByLabel("Pocket clearance per side (mm)");
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(clearance).toHaveValue("0.30");
+  await toggle.uncheck();
+  await expect(clearance).toBeHidden();
+  await toggle.check();
+  const stock = dialog.getByRole("group", { name: "Measured wood tie dimensions" });
+  await expect(stock.getByLabel("Thickness (mm)")).not.toHaveValue("");
+  await stock.getByLabel("Length (mm)", { exact: true }).fill("28.4");
+  await stock.getByLabel("Width (mm)", { exact: true }).fill("2.2");
+  await stock.getByLabel("Thickness (mm)").fill("1.7");
+  await clearance.fill("0.40");
+  await dialog.getByRole("button", { name: "Export now" }).click();
+  const results = dialog.getByTestId("export-results");
+  await expect(results).toContainText(/STL saved and verified: .*rw_tie_jig_.*\.stl/);
+  await expect(results).toContainText(/STEP saved and verified: .*rw_tie_jig_.*\.step/);
+});
+
 test("fully printed straight exports integral rails and returns to hybrid on a curve", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Manufacturing mode").selectOption("fully_printed");

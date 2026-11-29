@@ -3,6 +3,7 @@ import "./App.css";
 import { CalibrationResults } from "./CalibrationResults";
 import { CatalogPanel } from "./CatalogPanel";
 import { ExportPanel } from "./ExportPanel";
+import { LayoutView } from "./LayoutView";
 import { ManufacturingPanel } from "./ManufacturingPanel";
 import { ParamsPanel } from "./ParamsPanel";
 import { PlanEditor } from "./PlanEditor";
@@ -14,7 +15,8 @@ import { useGenerate } from "./useGenerate";
 import { Viewport, type View } from "./Viewport";
 
 const INITIAL_PARAMS = { scale_id: "nmra-ho", kind: "straight", length_mm: 120 };
-const VIEWS: Record<View | "edit", string> = { "3d": "3D", top: "Top", side: "Side", edit: "Edit shape" };
+type WorkshopView = View | "edit" | "layout";
+const VIEWS: Record<WorkshopView, string> = { "3d": "3D", top: "Top", side: "Side", edit: "Edit shape", layout: "Layout" };
 
 type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
 type Dialog = "track" | "calibration" | "calibration-results";
@@ -37,7 +39,7 @@ export default function App() {
   const [custom, setCustom] = useState<CustomPrinter>({ x_mm: 256, y_mm: 256, z_mm: 250, nozzle_mm: 0.4, margin_mm: 5 });
   const [overrides, setOverrides] = useState<object[]>([]);
   const [advanced, setAdvanced] = useState(false);
-  const [view, setView] = useState<View | "edit">("3d");
+  const [view, setView] = useState<WorkshopView>("3d");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [workspace, setWorkspace] = useState<"track" | "manufacturing" | "catalog">("track");
   const [catalogRecord, setCatalogRecord] = useState<CatalogRecord | null>(null);
@@ -179,13 +181,15 @@ export default function App() {
         <div className="viewport-toolbar">
           <h2>Preview</h2>
           <div className="views" role="group" aria-label="Camera view">
-            {(Object.keys(VIEWS) as (View | "edit")[]).map((key) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEWS[key]}</button>)}
+            {(Object.keys(VIEWS) as WorkshopView[]).map((key) => <button key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEWS[key]}</button>)}
           </div>
         </div>
-        {view === "edit" ? state.result?.model &&
-          <PlanEditor model={state.result.model} preview={state.result.preview} params={params} onChange={editParams} /> :
+        {view === "edit" && state.result?.model &&
+          <PlanEditor model={state.result.model} preview={state.result.preview} params={params} onChange={editParams} />}
+        {view !== "edit" && view !== "layout" &&
           <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />}
-        {view !== "edit" && state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
+        <LayoutView hidden={view !== "layout"} result={!state.busy && !state.error ? state.result : null} />
+        {view !== "edit" && view !== "layout" && state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
           {state.result.preview.rails.length ? "Metal rails · preview only" : "Printed rails · part of the solid"}
         </div>}
       </main>
@@ -208,7 +212,8 @@ export default function App() {
         params={params} printer={printer} onClose={() => setDialog(null)}
         onApply={(next) => { editParams(next); setWorkspace("track"); setDialog(null); }} />}
       {(dialog === "track" || dialog === "calibration") &&
-        <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
+        <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root}
+          tieSize={state.result?.model?.sleepers.size_mm} onClose={() => setDialog(null)} />}
     </div>
   );
 }

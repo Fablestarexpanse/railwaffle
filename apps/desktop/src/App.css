@@ -107,6 +107,31 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .plan-editor svg { flex: 1; min-height: 0; width: 100%; touch-action: none; }
 .plan-editor text { fill: var(--text); pointer-events: none; }
 .plan-editor p { padding: 0 14px 10px; color: var(--muted); }
+.layout-view { position: absolute; inset: 57px 0 0; display: flex; flex-direction: column; }
+.layout-view[hidden] { display: none; }
+.layout-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 8px 14px; }
+.layout-controls label { display: grid; gap: 4px; color: var(--muted); }
+.layout-view svg { flex: 1; min-height: 0; width: 100%; }
+.layout-view svg text { fill: var(--text); }
+.layout-error, .layout-empty, .layout-info { margin: 0; padding: 10px 14px; }
+.layout-error { color: #ffb3ab; }
+.layout-empty, .layout-info { color: var(--muted); }
+.layout-info { margin-top: auto; max-height: 28%; overflow: auto; }
+.layout-info p { margin: 0; }
+.layout-info ol { margin: 6px 0 0; padding-left: 24px; }
+.elevation-shell { flex: 1; min-height: 0; overflow: auto; }
+.elevation-view > p, .elevation-view > figure { margin: 10px 14px; padding: 0; }
+.elevation-view .layout-controls input { width: 10em; }
+.elevation-view table { width: calc(100% - 28px); margin: 12px 14px; border-collapse: collapse; text-align: left; }
+.elevation-view th, .elevation-view td { border-bottom: 1px solid var(--line); padding: 5px; }
+.elevation-view td input { width: 7em; }
+.elevation-view figure { color: var(--muted); }
+.elevation-view figure svg { max-height: 130px; }
+.elevation-view figure circle { fill: #eabf8b; }
+.elevation-line { fill: none; stroke: #eabf8b; stroke-width: 2; }
+.stock-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.stock-options label { flex: 1; min-width: 90px; }
+.stock-options label input { width: 100%; }
 .edit-centerline { fill: none; stroke: #677989; stroke-linecap: butt; }
 .edit-anchor { fill: #d0dae1; }
 .edit-handle { fill: #ffad66; stroke: #512e13; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: grab; }

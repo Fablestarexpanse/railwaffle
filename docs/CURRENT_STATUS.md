@@ -1,4 +1,4 @@
-NEXT: Build multi-piece placement and endpoint alignment into the Workshop. Physical printer, connector and wheel-fit checks are pending.
+NEXT: Verify transition cut faces and connector fit before enabling segmented transitions. Prototype printable grade supports separately. Physical printer, connector, jig and wheel-fit checks are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -27,6 +27,8 @@ NEXT: Build multi-piece placement and endpoint alignment into the Workshop. Phys
 - M5 calibration can apply an eligible seat observation to matching track and print settings. The synthetic +0.05 mm reference produced a flat STL at 0.025 mm clearance per side. The full track still requires physical validation. [Test results](TEST_RESULTS.md)
 - M6 planar transitions and endpoint alignment are available over RPC. The 120 mm HO reference joined a straight to a 457.2 mm radius arc with matching position, tangent and curvature. [Test results](TEST_RESULTS.md)
 - M6 whole transitions are printable through the Workshop and CLI. Both handed HO references passed the flat-support checks and sliced with supports disabled. Transition cutting and connectors are pending. [Test results](TEST_RESULTS.md)
+- The Workshop snaps compatible pieces into a session layout and calculates grades and rail heights from a route target with optional locked piece grades. Export stays flat. Printable supports and vertical transitions are future work. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
+- The export dialog can make a flat wooden tie jig from the current track's tie positions and skew. Measure the finished tie with calipers and enter its length, width and thickness before export. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 - Fully printed straight track exports integral rails in a single solid. The HO reference retained 16.50 mm gauge and sliced with supports disabled. Wheel fit and wear still require physical testing. [Workshop guide](../apps/desktop/README.md#fully-printed-straight-track)
 - Optional tie plates, spike heads, and clip blocks can be switched off or resized. The default HO examples sliced with supports disabled, and the nozzle-width finding followed the selected printer. [Workshop guide](../apps/desktop/README.md#printed-details)
 - The Workshop supports optional base holes and straight-track joiners, visual sizing from a fixed endpoint, timber/concrete tie presets, and seeded irregular spacing and skew. A joined HO reference passed independent STEP and slicer checks. [Test results](TEST_RESULTS.md)

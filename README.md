@@ -18,9 +18,9 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 ## Status
 
-The Workshop generates straights, circular curves, and whole transition curves. Drag the free endpoint to resize the default preview or use the dimension fields. Track options include integral rails on whole straights, timber and concrete tie presets, seeded irregular sleepers, optional details, paired mounting holes, and drop-in dovetail joiners. [Track Workshop guide](apps/desktop/README.md)
+The Workshop generates straights, circular curves, and whole transition curves. Drag the free endpoint to resize the default preview or use the dimension fields. Track options include integral rails on whole straights, timber and concrete tie presets, seeded irregular sleepers, optional details, paired mounting holes, and drop-in dovetail joiners. You can also export a wooden tie jig sized to your measured stock. [Track Workshop guide](apps/desktop/README.md)
 
-Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. M6 planar transition generation and endpoint alignment are in place. Multi-piece layout editing is next. [Current status](docs/CURRENT_STATUS.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. The Workshop can snap multiple pieces into a plan and calculate grades and rail heights for the route. [Layout and elevation guide](apps/desktop/README.md#layout-and-elevation) · [Current status](docs/CURRENT_STATUS.md)
 
 ## Architecture
 

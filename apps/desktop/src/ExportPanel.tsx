@@ -11,7 +11,7 @@ type Props = {
   projectRoot: string;
   onClose: () => void;
 } & (
-  | { kind: "track" | "calibration"; params: Record<string, unknown>; printer: PrinterRef | null }
+  | { kind: "track" | "calibration"; params: Record<string, unknown>; printer: PrinterRef | null; tieSize?: number[] }
   | { kind: "manufacturing"; request: ManufacturingRequest & { plan_id: string; placements?: PlatePlacement[] } }
   | { kind: "coupon"; request: { connector: Connector; printer: PrinterRef } }
 );
@@ -22,6 +22,7 @@ const destinations = {
   manufacturing: ["Export manufacturing plan", "manufacturing"],
   coupon: ["Export connector coupon", "manufacturing"],
 };
+const STOCK_DIMENSIONS = ["Length", "Width", "Thickness"];
 
 function fileResult(report: ExportReport, part?: string): string {
   const label = [part, report.format.toUpperCase()].filter(Boolean).join(" ");
@@ -38,6 +39,10 @@ export function ExportPanel(props: Props) {
   const separator = projectRoot.includes("\\") ? "\\" : "/";
   const [dir, setDir] = useState(`${projectRoot.replace(/[\\/]$/, "")}${separator}${folder}`);
   const [formats, setFormats] = useState({ stl: true, step: true });
+  const [tieJig, setTieJig] = useState(false);
+  const [jigClearance, setJigClearance] = useState("0.30");
+  const [woodStock, setWoodStock] = useState(() => STOCK_DIMENSIONS.map((_, index) =>
+    "tieSize" in props && props.tieSize?.[index] !== undefined ? String(props.tieSize[index]) : ""));
   const [lines, setLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [packageDir, setPackageDir] = useState("");
@@ -64,7 +69,8 @@ export function ExportPanel(props: Props) {
           ...result.manifest.files.map((entry) => fileResult(entry.verification, entry.part_id))]);
       } else if (props.kind === "track") {
         const result = await rpc<{ exports: ExportReport[] }>("track.export",
-          { params: props.params, printer: props.printer, out_dir, formats: selected });
+          { params: props.params, printer: props.printer, out_dir, formats: selected,
+            ...(tieJig ? { tie_jig_clearance_mm: Number(jigClearance), tie_jig_stock_mm: woodStock.map(Number) } : {}) });
         setLines(result.exports.map((report) => fileResult(report)));
       } else {
         const result = await rpc<CalibrationReport>("calibration.export", { params: props.params, printer: props.printer, out_dir });
@@ -90,6 +96,22 @@ export function ExportPanel(props: Props) {
       <form onSubmit={(event) => { event.preventDefault(); if (!busy && dir.trim() && (!chooseFormats || selected.length)) void run(); }}>
         <label htmlFor="export_dir">Export folder</label>
         <input id="export_dir" value={dir} disabled={busy} onChange={(event) => setDir(event.target.value)} />
+        {kind === "track" && <>
+          <label className="toggle"><input type="checkbox" checked={tieJig} disabled={busy}
+            onChange={(event) => { setTieJig(event.target.checked); setLines([]); }} /> Wooden tie jig</label>
+          {tieJig && <>
+            <p>Export an open tray for spacing wooden ties. Lift them out with masking tape and glue them to the roadbed.</p>
+            <fieldset className="stock-options"><legend>Measured wood tie dimensions</legend>
+              {STOCK_DIMENSIONS.map((dimension, index) => <label key={dimension}>{dimension} (mm)
+                <input type="number" min="0" step="any" required value={woodStock[index]} disabled={busy}
+                  onChange={(event) => setWoodStock((stock) => stock.map((value, i) => i === index ? event.target.value : value))} />
+              </label>)}
+            </fieldset>
+            <label htmlFor="tie_jig_clearance">Pocket clearance per side (mm)</label>
+            <input id="tie_jig_clearance" type="number" min="0" step="any" required value={jigClearance} disabled={busy}
+              onChange={(event) => setJigClearance(event.target.value)} />
+          </>}
+        </>}
         {chooseFormats && <fieldset className="format-options"><legend>File formats</legend>
           {(["stl", "step"] as const).map((format) => (
             <label key={format} className="toggle"><input type="checkbox" checked={formats[format]} disabled={busy}

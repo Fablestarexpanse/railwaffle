@@ -2,6 +2,10 @@
 
 The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or transition curve and use the geometry fields or **Edit shape** to drag the free endpoint. Whole straights can print their own rails. Use hybrid metal rails for other generators.
 
+Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and see the rail heights along the route. Exports remain flat for printing. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
+
+Turn on **Wooden tie jig** in **Export…** for a tray with pockets at the generated tie positions. Use masking tape to lift the ties together and transfer them to the roadbed. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
+
 Choose timber or concrete tie presets, seeded spacing and skew, or optional decorative details. Mounting holes are paired between sleepers with adjustable tie spacing, pair count, and diameter.
 
 For joined straight pieces, choose an end configuration under **Fastening**. A **Drop-in dovetail** lowers into the socket and resists pulling straight apart when flat. Lift to release. Connector clearance starts at 0.40 mm on each side and at the back, with a 0.30 mm minimum on new joints.

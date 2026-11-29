@@ -42,6 +42,20 @@ Leave **Detail size (mm)** empty to size the features from the sleeper width, or
 
 Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP or plan it on the selected printer bed with connectors set to **None**. Keep its flat orientation when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)
 
+## Layout and elevation
+
+Open **Layout** and choose **Place first piece**. Set up your next track in the Workshop, select an open end and the end of the current piece, then choose **Snap current piece**. The solver checks matching gauge, rail profile, rail-top height, and curvature. For example, use a transition between a straight and a circular curve. **Remove last piece** reopens the joint it occupied. The plan stays available as you switch views during the session. The plan shows centerlines and open ends.
+
+Open **Elevation** in the layout to set a starting rail height and a target end height or route grade. To reach a target height, RailWaffle distributes the remaining rise across unlocked pieces by their horizontal lengths. Enter a percentage to lock a piece's grade in the direction shown in the table. The chart and table show the resulting rail heights and flag grades above your adjustable warning threshold. A 2% grade rises 2 mm per 100 mm of horizontal run. The 2% default reflects NMRA guidance on locomotive performance and train length. [NMRA layout planning guide](https://www.nmra.org/beginners-guide-part-2-layout-planning)
+
+Export still produces the current flat track piece. Use the reported heights when planning the installed roadbed. Saveable layouts, crossing and clearance checks, vertical transitions and printable grade supports are future work.
+
+## Wooden tie jig
+
+Set the track shape and tie spacing in the Workshop. Seeded variation and skew carry through to the jig. In **Export…**, turn on **Wooden tie jig** and enter the length, width, and thickness of a finished tie measured with calipers. The app fills in the current track's tie dimensions as a starting point. **Pocket clearance per side** starts at 0.30 mm. Choose STL or STEP. Test-fit a few ties before printing a long jig. The export checks the tray footprint against the selected printer.
+
+Print the jig flat with a solid pocket floor. The A1 mini reference sliced without bridges with eight bottom shell layers at 0.20 mm and supports disabled. Drop the ties into the open pockets, press masking tape across their exposed tops, then lift and transfer the row to the glued roadbed. Remove the tape after the adhesive takes hold. Use track gauges when securing the rails to the wood. [Fast Tracks tie jig instructions](https://handlaidtrack.com/wp-content/uploads/ug13.pdf) · [NMRA guide to laying track](https://www.nmra.com/beginners-guide-part-4-laying-track)
+
 ## Calibration results
 
 Under **Test prints**, export a calibration kit and follow its `PRINT_AND_TEST.md`. Open **Calibration results…** to import the filled worksheet and its original `kit.json`. Look up the kit ID to see previous submissions and expand a run for its print setup, measurements, and optional connector observations. [Worksheet fields](../../core/README.md#calibration-results)

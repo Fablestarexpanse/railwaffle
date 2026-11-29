@@ -32,12 +32,16 @@ export interface Preview {
   }[];
 }
 export interface Bbox { min: number[]; max: number[]; size: number[] }
+export type TrackEndpoint = {
+  id: string; position: number[]; tangent: number[]; curvature: number;
+  rail_top_z: number; gauge_mm: number; rail_profile_id: string;
+};
 export interface TrackModel {
   param_hash: string; gauge_mm: number; params: Record<string, unknown> & { experimental_fields: string[] };
   centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number; sagitta_mm: number | null };
   rails: { left_gauge_line_mm: number; right_gauge_line_mm: number; inner_gauge_line_mm: number; outer_gauge_line_mm: number; note: string };
   sleepers: { count: number; spacing_mm: number; size_mm: number[] };
-  endpoints: { id: string; position: number[]; tangent: number[]; curvature: number; rail_top_z: number }[];
+  endpoints: TrackEndpoint[];
   printed_bbox: Bbox; assembly_bbox: Bbox; rail: { id: string; height_mm: number };
 }
 export interface TrackResult { model: TrackModel | null; findings: Finding[]; statuses: Statuses; fit: Fit | null; preview: Preview | null; overrides_rejected: unknown[] }

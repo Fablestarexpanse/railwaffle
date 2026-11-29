@@ -44,7 +44,10 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | M6 Planar transitions and endpoint alignment | Complete | A transition joins compatible straight and arc endpoints with continuous curvature |
 | M6 Flat transition solid and export | Complete | Left and right whole parts passed STL and STEP checks and sliced with supports disabled |
+| M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |
+| Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |
 | M6 Transition cuts and connectors | Backlog | Verify cut-face geometry and connector overlap before allowing segmented transitions |
+| M6 Printable grade supports | Backlog | Prototype wedges or adjustable supports for mounting flat track at planned elevations |
 | Fully printed straight rail mode | Complete | Whole HO reference passed flat checks and sliced with supports disabled |
 | Fully printed rail wheel fit and wear | Blocked | Requires physical parts and tests with the intended rolling stock |
 | Optional sleeper details | Complete | Toggle tie plates, select fastener style, and resize detail to suit the printer |

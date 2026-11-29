@@ -51,6 +51,9 @@ def main(argv=None) -> int:
             s.add_argument("--out", required=True)
         if name == "export":
             s.add_argument("--format", action="append", choices=["stl", "step"])
+            s.add_argument("--tie-jig-clearance", type=float, help="Export a wooden-tie jig with this clearance per side in mm")
+            s.add_argument("--tie-stock", nargs=3, type=float, metavar=("LENGTH", "WIDTH", "THICKNESS"),
+                           help="Measured wooden tie dimensions in mm for the jig")
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
     record = sub.add_parser("calibration-record", help="Save a filled calibration worksheet")
@@ -98,6 +101,10 @@ def main(argv=None) -> int:
                 params = {"params": _params(a), "printer": _printer(a.printer)}
             if a.cmd == "export":
                 params.update(formats=a.format or ["stl", "step"], out_dir=a.out)
+                if a.tie_jig_clearance is not None:
+                    params["tie_jig_clearance_mm"] = a.tie_jig_clearance
+                if a.tie_stock is not None:
+                    params["tie_jig_stock_mm"] = a.tie_stock
             if a.cmd == "calibration":
                 params["out_dir"] = a.out
             resp = rpc.handle({"id": "cli", "method": method, "params": params})
