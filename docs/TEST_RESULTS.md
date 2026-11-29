@@ -155,3 +155,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 193 core tests passed in 95.41 s. The four catalog RPC cases cover immutable snapshots, identical saves, unknown revisions, invalid geometry, and refusal of a newer database version.
 - Fresh installed `rw rpc` processes saved and reopened a 120 mm and 150 mm HO straight as revisions 1 and 2 of one asset. Reopening returned both stored snapshots without generator calls. SQLite's read-only integrity check passed.
 - Four simultaneous installed RPC writers assigned revisions 2 through 5 to a second asset. All five snapshots reopened with the recorded lengths. Local smoke databases are under `out/task22/`.
+
+## 2026-11-28, Task 23 (managed geometry and Workshop catalog)
+
+- The core suite passed 199 tests in 103.41 s. The final focused catalog suite passed 10 tests, including file deduplication, failed export, missing or corrupt files, STEP-only production refusal, and migration from catalog schema 1.
+- The desktop build and four Vitest tests passed. The 12 real-core Playwright scenarios passed in 1.3 minutes. The catalog scenario saved and filtered an asset, attached verified geometry, marked revision 1 for production, saved revision 2, and reopened both revisions after reload.
+- Fresh installed RPC processes migrated a copy of the actual Task 22 catalog from schema 1 to 2, verified four managed file hashes, and reopened revision 1 as production with revision 2 still available. SQLite integrity passed. The local smoke catalog is under `out/task23/migrated-qlxdikt2/`.

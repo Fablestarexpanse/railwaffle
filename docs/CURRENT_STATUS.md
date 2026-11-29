@@ -1,4 +1,4 @@
-NEXT: M3 Task 23. Attach verified geometry to catalog revisions and expose the catalog in the Workshop. [M3 implementation plan](superpowers/plans/2026-11-28-m3-asset-catalog.md)
+NEXT: M3 Task 24. Build repeat-print orders and batch export from saved geometry. [M3 implementation plan](superpowers/plans/2026-11-28-m3-asset-catalog.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -17,4 +17,5 @@ NEXT: M3 Task 23. Attach verified geometry to catalog revisions and expose the c
 - M2 Task 20 exposes manufacturing plans, manual placement, track packages, and connector coupons through RPC and the CLI. The installed CLI produced complete verified packages for the 300 mm HO reference and its coupon. All 187 core tests passed.
 - M2 software acceptance is complete. The native Workshop planned and exported the 300 mm HO reference and connector coupon. All 189 core, 11 Playwright, four Vitest, and three Rust relay tests passed. [M2 acceptance](Milestones/M2.md)
 - M3 Task 22 saves immutable track snapshots in SQLite. Separate installed RPC processes reopened revisions without running the generator, and all 193 core tests passed. [Test results](TEST_RESULTS.md)
+- M3 Task 23 adds managed geometry, production revision selection, and a searchable Workshop catalog. The Task 22 database migrated, and the Workshop reopened an earlier production revision. [Test results](TEST_RESULTS.md)
 - Standard track STL uses Manifold. STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.

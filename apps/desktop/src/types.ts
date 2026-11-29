@@ -75,12 +75,25 @@ export type ManufacturingPart = {
 };
 export type ManufacturingFinding = { code?: string; rule_id?: string; what?: string; why: string; action: string };
 export type ManufacturingPlan = {
-  plan_id: string | null; bed: PrintBed; parts: ManufacturingPart[]; plates: Plate[];
+  plan_id: string | null; source_hash: string | null; bed: PrintBed; parts: ManufacturingPart[]; plates: Plate[];
   joints: { id: string; endpoint_ids: [string, string]; verification: string }[];
   findings: ManufacturingFinding[]; placement_method: "heuristic" | "manual" | null;
 };
 export type ManufacturingPackage = {
   package_dir: string; reused: boolean; manifest: { files: { part_id: string; verification: ExportReport }[] };
+};
+
+export type CatalogAsset = {
+  asset_id: string; name: string; latest_revision: number; kind: string; scale_id: string;
+  production_revision: number | null;
+};
+export type CatalogRecord = {
+  asset_id: string; name: string; revision: number; source_hash: string;
+  snapshot: TrackResult & { params: Record<string, unknown> };
+};
+export type CatalogRevision = { revision: number; package_count: number; production: boolean };
+export type CatalogGeometry = {
+  package_id: string; formats: string[]; files: { file: string; role: string; sha256: string }[];
 };
 export type PrinterProfile = {
   name: string; process: "fdm" | "msla" | "sls" | "belt"; nozzle_mm: number; margin_mm: number;

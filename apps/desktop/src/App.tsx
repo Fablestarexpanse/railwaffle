@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import { CatalogPanel } from "./CatalogPanel";
 import { ExportPanel } from "./ExportPanel";
 import { ManufacturingPanel } from "./ManufacturingPanel";
 import { ParamsPanel } from "./ParamsPanel";
 import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
 import { rpc } from "./rpc";
 import { StatusBar } from "./StatusBar";
-import type { Finding, Meta, PrinterRef, PrinterSummary, RailProfile, Scale } from "./types";
+import type { CatalogRecord, Finding, Meta, PrinterRef, PrinterSummary, RailProfile, Scale } from "./types";
 import { useGenerate } from "./useGenerate";
 import { Viewport, type View } from "./Viewport";
 
@@ -29,7 +30,9 @@ export default function App() {
   const [advanced, setAdvanced] = useState(false);
   const [view, setView] = useState<View>("3d");
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [manufacturing, setManufacturing] = useState(false);
+  const [workspace, setWorkspace] = useState<"track" | "manufacturing" | "catalog">("track");
+  const [catalogRecord, setCatalogRecord] = useState<CatalogRecord | null>(null);
+  const manufacturing = workspace === "manufacturing";
 
   useEffect(() => {
     let current = true;
@@ -69,10 +72,18 @@ export default function App() {
   }
 
   function chooseGenerator(kind: "straight" | "curve") {
+    setWorkspace("track");
     if (params.kind === kind) return;
     editParams(kind === "straight"
       ? { ...params, kind, length_mm: params.length_mm ?? 120 }
       : { ...params, kind, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
+  }
+
+  function editSaved(record: CatalogRecord) {
+    setParams(record.snapshot.params);
+    setCopiedDefaults([]);
+    setOverrides(record.snapshot.findings.flatMap((finding) => finding.override ? [finding.override] : []));
+    setWorkspace("track");
   }
 
   async function printerSaved(id: string) {
@@ -96,7 +107,7 @@ export default function App() {
   );
 
   return (
-    <div className={manufacturing ? "app manufacturing-open" : "app"}>
+    <div className={workspace !== "track" ? "app manufacturing-open" : "app"}>
       <header className="top">
         <div className="identity"><span className="rail-mark" aria-hidden="true" /><span className="brand">RailWaffle</span></div>
         <h1>Track Workshop</h1>
@@ -115,9 +126,11 @@ export default function App() {
           <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
           <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
           <h2>Production</h2>
-          <button className="gen" aria-pressed={manufacturing} onClick={() => setManufacturing((open) => !open)}>
+          <button className="gen" aria-pressed={manufacturing} onClick={() => setWorkspace(manufacturing ? "track" : "manufacturing")}>
             Manufacturing plan
           </button>
+          <button className="gen" aria-pressed={workspace === "catalog"}
+            onClick={() => setWorkspace(workspace === "catalog" ? "track" : "catalog")}>Asset catalog</button>
           <h2>Test prints</h2>
           <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
         </nav>
@@ -128,7 +141,7 @@ export default function App() {
         </section>
         <p className="engine">Core {catalog.meta.version} · mm</p>
       </aside>
-      <main className="center" aria-label="Track preview" hidden={manufacturing}>
+      <main className="center" aria-label="Track preview" hidden={workspace !== "track"}>
         <div className="viewport-toolbar">
           <h2>Preview</h2>
           <div className="views" role="group" aria-label="Camera view">
@@ -139,12 +152,16 @@ export default function App() {
         {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />Metal rails · preview only</div>}
       </main>
       <main className="center manufacturing-shell" aria-label="Manufacturing" hidden={!manufacturing}>
-        <ManufacturingPanel params={params} printer={printer} projectRoot={catalog.meta.project_root}
+        <ManufacturingPanel params={params} printer={printer} projectRoot={catalog.meta.project_root} catalogRecord={catalogRecord}
           sourceReady={!state.busy && state.result?.statuses.geometry === "valid"} />
       </main>
+      {workspace === "catalog" && <main className="center manufacturing-shell" aria-label="Catalog">
+        <CatalogPanel record={catalogRecord} onSelect={setCatalogRecord} onEdit={editSaved}
+          params={params} overrides={overrides} canSave={!state.busy && state.result?.statuses.geometry === "valid"} />
+      </main>}
       <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />
-      <StatusBar state={state} showSourceTitle={manufacturing} onOverride={recordOverride}
+      <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
       {dialog && <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
     </div>

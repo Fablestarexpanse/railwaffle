@@ -14,9 +14,9 @@
 
 ## Task 23. Attach verified files to catalog revisions
 
-- [ ] Reuse manufacturing delivery verification. Store approved package manifests and geometry in the project-local managed store. Record file roles and hashes per revision.
-- [ ] Test file deduplication, missing or corrupt geometry, incomplete verification, and old revision readability. Allow selecting a production revision after its required geometry verifies.
-- [ ] Add a catalog list, previews, metadata search and filtering, and revision history to the Workshop. Verify saving, closing, reopening, and loading a prior revision.
+- [x] Reuse manufacturing delivery verification. Store approved package manifests and geometry in the project-local managed store. Record file roles and hashes per revision.
+- [x] Test file deduplication, missing or corrupt geometry, incomplete verification, and old revision readability. Allow selecting a production revision after its required geometry verifies.
+- [x] Add a catalog list, previews, metadata search and filtering, and revision history to the Workshop. Verify saving, reopening in the Workshop, and loading a prior revision from fresh RPC processes.
 
 ## Task 24. Repeat-print orders and batch export
 

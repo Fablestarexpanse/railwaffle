@@ -1,12 +1,16 @@
 """Project-local SQLite storage for saved track revisions."""
 
+from __future__ import annotations
+
 import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-_SCHEMA_VERSION = 1
+from railwaffle.catalog.blobs import Blobs, package_files
+
+_SCHEMA_VERSION = 2
 _SCHEMA = (
     """
     CREATE TABLE assets (
@@ -24,6 +28,28 @@ _SCHEMA = (
     )
     """,
 )
+_GEOMETRY_SCHEMA = (
+    """
+    CREATE TABLE geometry (
+        asset_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        plan_key TEXT NOT NULL,
+        package_id TEXT NOT NULL,
+        receipt TEXT NOT NULL,
+        PRIMARY KEY (asset_id, revision, package_id),
+        UNIQUE (asset_id, revision, plan_key),
+        FOREIGN KEY (asset_id, revision) REFERENCES revisions (asset_id, revision)
+    )
+    """,
+    """
+    CREATE TABLE production (
+        asset_id TEXT PRIMARY KEY,
+        revision INTEGER NOT NULL,
+        package_id TEXT NOT NULL,
+        FOREIGN KEY (asset_id, revision, package_id) REFERENCES geometry (asset_id, revision, package_id)
+    )
+    """,
+)
 
 
 def _check_asset_id(asset_id: str) -> None:
@@ -31,9 +57,15 @@ def _check_asset_id(asset_id: str) -> None:
         raise ValueError("asset_id must be a non-empty string")
 
 
+def _check_revision(revision: int) -> None:
+    if type(revision) is not int or revision < 1:
+        raise ValueError("revision must be a positive integer")
+
+
 class Catalog:
     def __init__(self, path: Path):
         self.path = path
+        self.blobs = Blobs(path.parent / "blobs")
 
     @contextmanager
     def _connection(self):
@@ -51,7 +83,7 @@ class Catalog:
     @staticmethod
     def _initialize(db: sqlite3.Connection) -> None:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 0:
+        if version in (0, 1):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -59,6 +91,10 @@ class Catalog:
                     if db.execute("SELECT 1 FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*' LIMIT 1").fetchone():
                         raise ValueError("catalog path contains an unrecognized SQLite database")
                     for definition in _SCHEMA:
+                        db.execute(definition)
+                    version = 1
+                if version == 1:
+                    for definition in _GEOMETRY_SCHEMA:
                         db.execute(definition)
                     db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
                     version = _SCHEMA_VERSION
@@ -108,8 +144,8 @@ class Catalog:
 
     def get(self, asset_id: str, revision: int | None = None) -> dict:
         _check_asset_id(asset_id)
-        if revision is not None and (type(revision) is not int or revision < 1):
-            raise ValueError("revision must be a positive integer")
+        if revision is not None:
+            _check_revision(revision)
         with self._connection() as db:
             asset = self._asset(db, asset_id)
             if revision is None:
@@ -126,8 +162,21 @@ class Catalog:
                 raise KeyError(f"revision {revision} for asset {asset_id}")
             return self._record(asset, row["revision"], row["source_hash"], row["snapshot"])
 
-    def list(self) -> list[dict]:
+    def list(self, details: bool = False) -> list[dict]:
+        if type(details) is not bool:
+            raise ValueError("details must be a boolean")
         with self._connection() as db:
+            if details:
+                return [dict(row) for row in db.execute("""
+                    SELECT a.id AS asset_id, a.name, r.revision AS latest_revision,
+                           json_extract(r.snapshot, '$.params.kind') AS kind,
+                           json_extract(r.snapshot, '$.params.scale_id') AS scale_id,
+                           p.revision AS production_revision
+                    FROM assets a JOIN revisions r ON r.asset_id = a.id
+                    LEFT JOIN production p ON p.asset_id = a.id
+                    WHERE r.revision = (SELECT MAX(revision) FROM revisions WHERE asset_id = a.id)
+                    ORDER BY a.name COLLATE NOCASE, a.id
+                """)]
             rows = db.execute("""
                 SELECT assets.id AS asset_id, assets.name, MAX(revisions.revision) AS latest_revision
                 FROM assets JOIN revisions ON revisions.asset_id = assets.id
@@ -135,3 +184,83 @@ class Catalog:
                 ORDER BY assets.name COLLATE NOCASE, assets.id
             """)
             return [dict(row) for row in rows]
+
+    def history(self, asset_id: str) -> list[dict]:
+        _check_asset_id(asset_id)
+        with self._connection() as db:
+            self._asset(db, asset_id)
+            rows = db.execute("""
+                SELECT r.revision, r.source_hash, COUNT(g.package_id) AS package_count,
+                       COALESCE(p.revision = r.revision, 0) AS production
+                FROM revisions r
+                LEFT JOIN geometry g ON g.asset_id = r.asset_id AND g.revision = r.revision
+                LEFT JOIN production p ON p.asset_id = r.asset_id
+                WHERE r.asset_id = ?
+                GROUP BY r.revision
+                ORDER BY r.revision DESC
+            """, (asset_id,))
+            return [dict(row, production=bool(row["production"])) for row in rows]
+
+    def _checked_receipt(self, receipt: str) -> dict:
+        package = json.loads(receipt)
+        for item in package["files"]:
+            self.blobs.verify(item["sha256"])
+        return package
+
+    def geometry(self, asset_id: str, revision: int) -> list[dict]:
+        _check_revision(revision)
+        self.get(asset_id, revision)
+        with self._connection() as db:
+            rows = db.execute(
+                "SELECT receipt FROM geometry WHERE asset_id = ? AND revision = ? ORDER BY package_id",
+                (asset_id, revision),
+            )
+            return [self._checked_receipt(row["receipt"]) for row in rows]
+
+    @staticmethod
+    def _matching_geometry(db: sqlite3.Connection, asset_id: str, revision: int, plan_key: str):
+        return db.execute("SELECT receipt FROM geometry WHERE asset_id = ? AND revision = ? AND plan_key = ?",
+                          (asset_id, revision, plan_key)).fetchone()
+
+    def matching_geometry(self, asset_id: str, revision: int, plan_key: str) -> dict | None:
+        with self._connection() as db:
+            previous = self._matching_geometry(db, asset_id, revision, plan_key)
+            return self._checked_receipt(previous["receipt"]) if previous else None
+
+    def attach(self, asset_id: str, revision: int, plan_key: str, folder: Path, manifest: dict) -> dict:
+        files = package_files(folder, manifest)
+        package_id = files[-1]["sha256"]
+        receipt = {"package_id": package_id, "plan_id": manifest["plan_id"], "formats": list(manifest["formats"]),
+                   "files": files}
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = self._matching_geometry(db, asset_id, revision, plan_key)
+            if previous:
+                return self._checked_receipt(previous["receipt"])
+            db.execute("""
+                INSERT INTO geometry (asset_id, revision, plan_key, package_id, receipt) VALUES (?, ?, ?, ?, ?)
+            """, (asset_id, revision, plan_key, package_id, json.dumps(receipt, allow_nan=False)))
+            for item in files:
+                self.blobs.put(folder / item["file"], item["sha256"])
+        return receipt
+
+    def set_production(self, asset_id: str, revision: int, package_id: str) -> dict:
+        _check_revision(revision)
+        self.get(asset_id, revision)
+        if not isinstance(package_id, str) or not package_id:
+            raise ValueError("package_id must be a non-empty string")
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT receipt FROM geometry WHERE asset_id = ? AND revision = ? AND package_id = ?",
+                (asset_id, revision, package_id),
+            ).fetchone()
+            if row is None:
+                raise KeyError("geometry package for this revision")
+            if "stl" not in self._checked_receipt(row["receipt"])["formats"]:
+                raise ValueError("production requires a verified STL for every part")
+            db.execute("""
+                INSERT INTO production (asset_id, revision, package_id) VALUES (?, ?, ?)
+                ON CONFLICT(asset_id) DO UPDATE SET revision = excluded.revision, package_id = excluded.package_id
+            """, (asset_id, revision, package_id))
+        return {"asset_id": asset_id, "revision": revision, "package_id": package_id}

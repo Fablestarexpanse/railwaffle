@@ -28,4 +28,8 @@ Start `uv run rw rpc` from `core` and send one JSON object per line. This reques
 {"id":"save","method":"catalog.save_track","params":{"name":"Yard lead","params":{"kind":"straight","scale_id":"nmra-ho","length_mm":120}}}
 ```
 
-Pass the returned `asset_id` and new track `params` to `catalog.save_track` to add a revision. Use `catalog.get` with `asset_id` and an optional `revision` to reopen a saved snapshot. `catalog.list` takes no arguments and shows each asset's latest revision. The catalog lives in `.railwaffle/catalog.sqlite3` under the project folder.
+Pass the returned `asset_id` and new track `params` to `catalog.save_track` to add a revision. Use `catalog.get` with `asset_id` and an optional `revision` to reopen a saved snapshot. `catalog.list` shows each asset's latest revision by default. The catalog lives in `.railwaffle/catalog.sqlite3` under the project folder.
+
+Set `details: true` on `catalog.list` for track type, scale, and production revision metadata. Use `catalog.history` with `asset_id` for available revisions.
+
+To attach managed geometry, call `catalog.attach_geometry` with `asset_id`, `revision`, and the `printer`, `options`, `plan_id`, `formats`, and optional accepted manual `placements` from a matching manufacturing plan. `catalog.geometry` rechecks and lists packages for an asset revision. Pass its `package_id` to `catalog.set_production` along with `asset_id` and `revision`. Production requires verified STL files for every part.

@@ -44,6 +44,10 @@ METHODS = {
     "catalog.save_track": lambda p: service.catalog_save_track(**p),
     "catalog.get": lambda p: service.catalog_get(**p),
     "catalog.list": lambda p: service.catalog_list(**p),
+    "catalog.history": lambda p: service.catalog_history(**p),
+    "catalog.geometry": lambda p: service.catalog_geometry(**p),
+    "catalog.set_production": lambda p: service.catalog_set_production(**p),
+    "catalog.attach_geometry": lambda p: service.catalog_attach_geometry(**p),
 }
 
 

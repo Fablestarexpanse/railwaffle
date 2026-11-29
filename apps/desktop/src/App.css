@@ -203,9 +203,23 @@ legend { padding: 0 4px; color: var(--muted); }
 .assembly ol { padding-left: 21px; margin: 5px 0 8px; }
 .assembly li span { color: var(--muted); margin-left: 8px; }
 .printer-copy button { margin: 4px 0; width: 100%; }
+.catalog-panel { padding: 16px; }
+.catalog-panel h2 { font-size: 17px; }
+.catalog-grid { display: grid; grid-template-columns: minmax(170px, 235px) minmax(0, 1fr); gap: 18px; }
+.catalog-assets label, .catalog-details label { display: grid; gap: 3px; margin-bottom: 7px; color: var(--muted); }
+.catalog-list, .catalog-packages { margin: 0; padding: 0; list-style: none; }
+.catalog-list button { width: 100%; margin-bottom: 5px; text-align: left; }
+.catalog-list span, .catalog-packages small { display: block; font-size: 12px; color: var(--muted); }
+.catalog-assets fieldset { padding-bottom: 8px; }
+.catalog-title, .catalog-packages li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.catalog-title h3 { margin: 0; font-size: 16px; }
+.catalog-packages li { border-top: 1px solid var(--line); padding: 7px 0; }
+.catalog-production { color: var(--good); font-size: 12px; }
+.catalog-preview { display: flex; height: 230px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
 
 @container (max-width: 560px) {
   .manufacturing-grid { grid-template-columns: minmax(0, 1fr); }
+  .catalog-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 1050px) {

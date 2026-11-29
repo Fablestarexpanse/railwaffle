@@ -3,7 +3,7 @@ import { ExportPanel } from "./ExportPanel";
 import { PlatePreview } from "./PlatePreview";
 import { rpc } from "./rpc";
 import type {
-  Connector, ManufacturingFinding, ManufacturingOptions, ManufacturingPlan, ManufacturingRequest,
+  CatalogRecord, Connector, ManufacturingFinding, ManufacturingOptions, ManufacturingPlan, ManufacturingRequest,
   PlatePlacement, Point2, PrinterRef,
 } from "./types";
 
@@ -68,12 +68,14 @@ function short(value: number): string {
   return Number(value.toFixed(3)).toString();
 }
 
-export function ManufacturingPanel({ params, printer, sourceReady, projectRoot }: {
+export function ManufacturingPanel({ params, printer, sourceReady, projectRoot, catalogRecord }: {
   params: Record<string, unknown>; printer: PrinterRef | null; sourceReady: boolean; projectRoot: string;
+  catalogRecord: CatalogRecord | null;
 }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [accepted, setAccepted] = useState<Accepted | null>(null);
-  const [busy, setBusy] = useState<"plan" | "place" | null>(null);
+  const [busy, setBusy] = useState<"plan" | "place" | "attach" | null>(null);
+  const [attachment, setAttachment] = useState<{ planId: string; assetId: string; revision: number } | null>(null);
   const [error, setError] = useState("");
   const [findings, setFindings] = useState<ManufacturingFinding[]>([]);
   const [refused, setRefused] = useState<"plan" | "place" | null>(null);
@@ -91,6 +93,9 @@ export function ManufacturingPanel({ params, printer, sourceReady, projectRoot }
   const editor = move ?? (active ? moveFrom(active) : null);
   const freshForPlacement = fresh && refused !== "plan" && !busy;
   const canExport = fresh && !busy && !move && !refused && !!plan?.plan_id;
+  const matchesCatalog = catalogRecord !== null && plan?.source_hash === catalogRecord.source_hash;
+  const attached = attachment !== null && attachment.planId === plan?.plan_id &&
+    attachment.assetId === catalogRecord?.asset_id && attachment.revision === catalogRecord?.revision;
   const nextPlate = plan ? Math.max(...plan.plates.map((plate) => plate.plate_index)) + 1 : 0;
   const shownFindings = [...findings, ...(plan?.findings ?? []).filter((finding) =>
     !findings.some((refusal) => (refusal.code ?? refusal.rule_id) === (finding.code ?? finding.rule_id)))];
@@ -184,6 +189,24 @@ export function ManufacturingPanel({ params, printer, sourceReady, projectRoot }
     }
   }
 
+  async function attachGeometry() {
+    if (!canExport || !accepted || !plan?.plan_id || !catalogRecord || !matchesCatalog) return;
+    setError("");
+    setBusy("attach");
+    try {
+      const { printer, options } = accepted.request;
+      await rpc("catalog.attach_geometry", {
+        asset_id: catalogRecord.asset_id, revision: catalogRecord.revision, printer, options,
+        plan_id: plan.plan_id, placements: accepted.manual, formats: ["stl", "step"],
+      });
+      setAttachment({ planId: plan.plan_id, assetId: catalogRecord.asset_id, revision: catalogRecord.revision });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <section className="manufacturing-panel" aria-labelledby="manufacturing-heading">
       <div className="manufacturing-title">
@@ -191,8 +214,15 @@ export function ManufacturingPanel({ params, printer, sourceReady, projectRoot }
           <h2 id="manufacturing-heading">Manufacturing plan</h2>
           {accepted && !fresh && <span className="manufacturing-hint">Inputs changed. Recalculate to export.</span>}
         </div>
-        <button className="primary" disabled={!canExport} onClick={() => setDialog("manufacturing")}>Export plan…</button>
+        <div className="row">
+          {catalogRecord && <button disabled={!canExport || !matchesCatalog} onClick={() => void attachGeometry()}>
+            Attach geometry to catalog
+          </button>}
+          <button className="primary" disabled={!canExport} onClick={() => setDialog("manufacturing")}>Export plan…</button>
+        </div>
       </div>
+      {catalogRecord && <p className="manufacturing-hint">Catalog target · {catalogRecord.name} · Revision {catalogRecord.revision}</p>}
+      {attached && fresh && <p className="catalog-production" role="status">Verified geometry saved to the catalog.</p>}
       <div className="manufacturing-grid">
         <div className="manufacturing-options">
           <form onSubmit={(event) => { event.preventDefault(); void recalculate(); }}>
@@ -242,7 +272,8 @@ export function ManufacturingPanel({ params, printer, sourceReady, projectRoot }
               </>}
             </fieldset>
             <button type="submit" className="primary" disabled={!printer || !sourceReady || !!busy}>Recalculate</button>
-            {busy && <span className="manufacturing-hint" role="status">{busy === "plan" ? "Calculating plan…" : "Checking placement…"}</span>}
+            {busy && <span className="manufacturing-hint" role="status">{busy === "plan" ? "Calculating plan…" :
+              busy === "place" ? "Checking placement…" : "Verifying and storing geometry…"}</span>}
             {!printer && <p className="manufacturing-hint">Select a printer to plan a layout.</p>}
           </form>
         </div>

@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -63,8 +64,96 @@ def test_newer_database_version_is_refused_without_mutation(project_root):
     folder = project_root / ".railwaffle"
     folder.mkdir()
     path = folder / "catalog.sqlite3"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("PRAGMA user_version=99")
     before = path.read_bytes()
     assert call("list")["error"]["code"] == "invalid_params"
     assert path.read_bytes() == before
+
+
+PRINTER = {"id": "db:bambu-lab-a1-mini"}
+
+
+def attach(record, formats=None):
+    request = {"printer": PRINTER, "options": {}}
+    plan = rpc.handle({"id": "plan", "method": "manufacturing.plan",
+                       "params": dict(request, params=record["snapshot"]["params"])})["result"]
+    return call("attach_geometry", asset_id=record["asset_id"], revision=record["revision"],
+                **request, formats=formats or ["stl", "step"], plan_id=plan["plan_id"])
+
+
+def test_geometry_deduplicates_and_preserves_revision_history(project_root):
+    first = result("save_track", name="Yard lead", params=STRAIGHT)
+    second_asset = result("save_track", name="Other yard", params=STRAIGHT)
+    args = {"asset_id": first["asset_id"], "revision": first["revision"]}
+    attached = attach(first)
+    assert attached["ok"], attached
+    package = attached["result"]
+    other = attach(second_asset, ["stl"])["result"]
+    stl = next(item for item in package["files"] if item["role"] == "stl")
+    assert next(item for item in other["files"] if item["role"] == "stl")["sha256"] == stl["sha256"]
+    assert attach(first)["result"] == package
+    hashes = {item["sha256"] for receipt in (package, other) for item in receipt["files"]}
+    assert {path.name for path in (project_root / ".railwaffle" / "blobs").iterdir()} == hashes
+    geometry = result("geometry", **args)
+    assert geometry == [package]
+    assert result("set_production", **args, package_id=package["package_id"])["revision"] == 1
+    second = result("save_track", asset_id=first["asset_id"], params=dict(STRAIGHT, length_mm=130))
+    assert second["revision"] == 2
+    history = result("history", asset_id=first["asset_id"])
+    assert [(item["revision"], item["production"]) for item in history] == [(2, False), (1, True)]
+    assert result("get", **args) == first
+
+
+@pytest.mark.parametrize("mode", ["missing", "corrupt"])
+def test_missing_or_corrupt_geometry_refuses_production(project_root, mode):
+    first = result("save_track", name="Yard lead", params=STRAIGHT)
+    args = {"asset_id": first["asset_id"], "revision": 1}
+    attached = attach(first, ["stl"])
+    assert attached["ok"], attached
+    package = attached["result"]
+    file = next(item for item in package["files"] if item["role"] == "stl")
+    path = project_root / ".railwaffle" / "blobs" / file["sha256"]
+    if mode == "missing":
+        path.unlink()
+    else:
+        path.write_bytes(b"damaged")
+    assert call("geometry", **args)["error"]["code"] == "invalid_params"
+    assert call("set_production", **args, package_id=package["package_id"])["error"]["code"] == "invalid_params"
+    assert not result("history", asset_id=first["asset_id"])[0]["production"]
+
+
+def test_step_only_package_cannot_become_production():
+    first = result("save_track", name="Yard lead", params=STRAIGHT)
+    package = attach(first, ["step"])["result"]
+    reply = call("set_production", asset_id=first["asset_id"], revision=1, package_id=package["package_id"])
+    assert "STL" in reply["error"]["message"]
+
+
+def test_failed_verification_cannot_attach(monkeypatch):
+    from railwaffle.manufacturing import delivery
+
+    first = result("save_track", name="Yard lead", params=STRAIGHT)
+    monkeypatch.setattr(delivery, "export_stl", lambda *_: {"ok": False, "errors": ["simulated failed reopening"]})
+    reply = attach(first, ["stl"])
+    assert "simulated failed reopening" in reply["error"]["message"]
+    assert result("geometry", asset_id=first["asset_id"], revision=1) == []
+
+
+def test_existing_v1_snapshot_is_preserved_when_opening_catalog(project_root):
+    from railwaffle.catalog.store import _SCHEMA
+
+    folder = project_root / ".railwaffle"
+    folder.mkdir()
+    path = folder / "catalog.sqlite3"
+    snapshot = {"params": STRAIGHT}
+    with closing(sqlite3.connect(path)) as db, db:
+        for table in _SCHEMA:
+            db.execute(table)
+        db.execute("INSERT INTO assets VALUES (?, ?)", ("old-asset", "Old track"))
+        db.execute("INSERT INTO revisions VALUES (?, ?, ?, ?)", ("old-asset", 1, "source", json.dumps(snapshot)))
+        db.execute("PRAGMA user_version=1")
+    assert result("get", asset_id="old-asset")["snapshot"] == snapshot
+    assert result("geometry", asset_id="old-asset", revision=1) == []
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)

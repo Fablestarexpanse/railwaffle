@@ -301,5 +301,39 @@ def catalog_get(asset_id: str, revision: int | None = None) -> dict:
     return _catalog().get(asset_id, revision)
 
 
-def catalog_list() -> list[dict]:
-    return _catalog().list()
+def catalog_list(details: bool = False) -> list[dict]:
+    return _catalog().list(details)
+
+
+def catalog_history(asset_id: str) -> list[dict]:
+    return _catalog().history(asset_id)
+
+
+def catalog_geometry(asset_id: str, revision: int) -> list[dict]:
+    return _catalog().geometry(asset_id, revision)
+
+
+def catalog_set_production(asset_id: str, revision: int, package_id: str) -> dict:
+    return _catalog().set_production(asset_id, revision, package_id)
+
+
+def catalog_attach_geometry(asset_id: str, revision: int, printer: dict, options: dict, plan_id: str,
+                            formats: list[str], placements: list | None = None) -> dict:
+    selected = delivery.export_formats(formats)
+    if type(revision) is not int or revision < 1:
+        raise ValueError("revision must be a positive integer")
+    catalog = _catalog()
+    record = catalog.get(asset_id, revision)
+    request = _manufacturing_request(record["snapshot"]["params"], printer, options)
+    if request.source_hash != record["source_hash"]:
+        raise ValueError("the saved source is stale against the current generator")
+    if placements is not None:
+        request = request.with_placements(placements)
+    request.require_id(plan_id)
+    plan_key = f"{plan_id}:{','.join(selected)}"
+    previous = catalog.matching_geometry(asset_id, revision, plan_key)
+    if previous is not None:
+        return previous
+    with TemporaryDirectory(prefix="catalog-geometry-", dir=catalog.path.parent) as staging:
+        exported = delivery.export_plan(request, selected, Path(staging))
+        return catalog.attach(asset_id, revision, plan_key, Path(exported["package_dir"]), exported["manifest"])
