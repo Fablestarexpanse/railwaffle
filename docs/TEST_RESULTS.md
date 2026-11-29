@@ -186,3 +186,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - All 219 core tests passed in 146.09 s. The two new stdio tests verified tool discovery, the shared scale results, invalid argument and out-of-project refusal, and opt-in catalog writes without production approval access.
 - The installed `rw mcp` served protocol 2025-11-25 and used SolidCraft 0.47.0 over 2025-06-18 to stage the 120 mm HO track as a native design and return an edited STEP. Both connection zones matched. The revised solid measured 6,564.400 mm³ and passed the flat-support check. MCP saved revision 2, preserved the source package at revision 1, and exported a one-plate repeat order with verified hashes.
 - After an initial Bambu Studio process failure, the same STL sliced successfully from a shorter path on the A1 mini 0.4 mm preset, with 0.20 mm Standard, PLA Basic and supports disabled. The 3MF archive passed its integrity check and contained 652,009 bytes of G-code. There were no support, bridge, or overhang-wall toolpaths. The G-code also contained a `Floating vertical shell` feature. Local artifacts are under `out/task27/mcp-nk1k4ciz/`. [M4 acceptance](Milestones/M4.md)
+
+## 2026-11-29, M5 calibration worksheet intake
+
+- All 229 core tests passed in 143.00 s. The ten new cases cover partial results, mismatched worksheets, invalid print data, path containment, and refusal of tampered records.
+- Separate installed CLI processes refused the blank HO worksheet, captured a synthetic failed seat observation, reopened it, deduplicated a retry, and retained the original after the addition of a curve reading. Local proof is under `out/m5-intake-hykpqap4.5rk/`. The project used only synthetic test observations.
+- In a separate project, six concurrent installed CLI writers submitted the same worksheet. They returned one result ID and left one intact record.

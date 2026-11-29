@@ -38,5 +38,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | Home workspace | Backlog | Open and resume projects |
 | Diagnostics panel | Backlog | Inspect core, toolchain, and integration status |
 | Light theme | Backlog | Provide an accessible light appearance |
+| M5 Calibration worksheet intake | Complete | Save and reopen project-local kit observations through the CLI and RPC |
+| M5 Workshop results and fit observations | Ready | View recorded kit results and capture connector fit and repeatability |
 | M5 Hardware check for kit `86a303f5c9d7` | Blocked | Waiting on owner to print and record measurements |
 | RT-001..RT-009 | Research | See Engineering/RESEARCH_TASKS.md |

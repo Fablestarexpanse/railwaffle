@@ -20,6 +20,21 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 - For `manufacture export`, keep the original fields, add the accepted `plan_id`, set `formats` to `["stl", "step"]` or either format alone, and supply an absolute `out_dir` inside the RailWaffle project folder. Include the accepted `placements` for a manual layout. The package includes verified part files, `manufacturing.json`, and `ASSEMBLY.md`.
 - For `manufacture coupon`, provide `connector`, `printer`, and `out_dir`. A `top_slot` connector requires `tongue_width_mm`, `tongue_length_mm`, `height_mm`, `clearance_mm`, and `provenance`. Set `provenance.kind` to `user_experimental` for trial dimensions.
 
+## Calibration results
+
+Export a calibration kit from the Workshop or with `uv run rw calibration --scale nmra-ho --out <project-folder>`. Follow its `PRINT_AND_TEST.md`. Copy `MEASUREMENTS_TEMPLATE.json` to `MEASUREMENTS.json` and keep it with the original `kit.json` inside the project.
+
+Record the printer, nozzle diameter in mm, material and date in `YYYY-MM-DD` format. Keep the worksheet's flat orientation and kit ID. Enter the seat, gauge, or curve observations you made. Use `null` for unmeasured entries and `false` for an observed failure. Curve readings are in mm from end A to end B. Slicer, preset and filament lot are optional context.
+
+From `core`, with the same `RW_PROJECT_ROOT` as the Workshop, use the absolute paths to your files.
+
+```powershell
+uv run rw calibration-record --manifest "C:\path\to\kit.json" --measurements "C:\path\to\MEASUREMENTS.json"
+uv run rw calibration-results --kit-id 86a303f5c9d7
+```
+
+The matching RPC calls are `calibration.record` with `manifest_path` and `measurements_path`, and `calibration.list_results` with `kit_id`. Results are saved under `.railwaffle/calibration` in the project folder. Include that directory when backing up the project. Resubmitting the same result returns the same ID. Changed observations are saved as a separate record. Saved results are user-reported observations. Applying them to new track designs is a separate workflow.
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

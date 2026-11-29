@@ -48,6 +48,11 @@ def main(argv=None) -> int:
             s.add_argument("--format", action="append", choices=["stl", "step"])
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
+    record = sub.add_parser("calibration-record", help="Save a filled calibration worksheet")
+    record.add_argument("--manifest", required=True, help="Project-local kit.json")
+    record.add_argument("--measurements", required=True, help="Project-local filled worksheet JSON")
+    results = sub.add_parser("calibration-results", help="List saved observations for a calibration kit")
+    results.add_argument("--kit-id", required=True)
     mcp_command = sub.add_parser("mcp", help="Serve selected local RailWaffle tools over MCP stdio")
     mcp_command.add_argument("--allow-catalog-writes", action="store_true",
                              help="Enable saving a reviewed STEP return as a new catalog revision")
@@ -69,7 +74,12 @@ def main(argv=None) -> int:
         return 0
     try:
         params = {}
-        if a.cmd == "manufacture":
+        if a.cmd == "calibration-record":
+            resp = rpc.handle({"id": "cli", "method": "calibration.record",
+                               "params": {"manifest_path": a.manifest, "measurements_path": a.measurements}})
+        elif a.cmd == "calibration-results":
+            resp = rpc.handle({"id": "cli", "method": "calibration.list_results", "params": {"kit_id": a.kit_id}})
+        elif a.cmd == "manufacture":
             operation = "connector_coupon" if a.operation == "coupon" else a.operation
             raw = a.request
             if not raw.lstrip().startswith(("{", "[")):

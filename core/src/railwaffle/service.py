@@ -43,6 +43,31 @@ def safe_out_dir(out_dir: str) -> Path:
     return target
 
 
+def _calibration_json(value: str, parameter: str) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{parameter} must be a project-local JSON file")
+    path = Path(value).resolve()
+    if project_root() not in path.parents:
+        raise PermissionError(f"{parameter} is outside the project folder")
+    if path.suffix.lower() != ".json" or not path.is_file():
+        raise ValueError(f"{parameter} must be an existing JSON file")
+    return path
+
+
+def calibration_record(manifest_path: str, measurements_path: str) -> dict:
+    from railwaffle.calibration import results
+
+    manifest = _calibration_json(manifest_path, "manifest_path")
+    measurements = _calibration_json(measurements_path, "measurements_path")
+    return results.record(project_root(), manifest, measurements)
+
+
+def calibration_list_results(kit_id: str) -> list[dict]:
+    from railwaffle.calibration import results
+
+    return results.list_results(project_root(), kit_id)
+
+
 def meta() -> dict:
     return {"version": __version__, "generator": GENERATOR_VERSION, "rpc": "railwaffle.rpc/1",
             "python": platform.python_version(),
