@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import { ExportPanel } from "./ExportPanel";
+import { ManufacturingPanel } from "./ManufacturingPanel";
 import { ParamsPanel } from "./ParamsPanel";
 import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
 import { rpc } from "./rpc";
@@ -28,6 +29,7 @@ export default function App() {
   const [advanced, setAdvanced] = useState(false);
   const [view, setView] = useState<View>("3d");
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [manufacturing, setManufacturing] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -94,7 +96,7 @@ export default function App() {
   );
 
   return (
-    <div className="app">
+    <div className={manufacturing ? "app manufacturing-open" : "app"}>
       <header className="top">
         <div className="identity"><span className="rail-mark" aria-hidden="true" /><span className="brand">RailWaffle</span></div>
         <h1>Track Workshop</h1>
@@ -112,6 +114,10 @@ export default function App() {
           <h2>Track generators</h2>
           <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
           <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
+          <h2>Production</h2>
+          <button className="gen" aria-pressed={manufacturing} onClick={() => setManufacturing((open) => !open)}>
+            Manufacturing plan
+          </button>
           <h2>Test prints</h2>
           <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
         </nav>
@@ -122,7 +128,7 @@ export default function App() {
         </section>
         <p className="engine">Core {catalog.meta.version} · mm</p>
       </aside>
-      <main className="center" aria-label="Track preview">
+      <main className="center" aria-label="Track preview" hidden={manufacturing}>
         <div className="viewport-toolbar">
           <h2>Preview</h2>
           <div className="views" role="group" aria-label="Camera view">
@@ -132,9 +138,14 @@ export default function App() {
         <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />
         {state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />Metal rails · preview only</div>}
       </main>
+      <main className="center manufacturing-shell" aria-label="Manufacturing" hidden={!manufacturing}>
+        <ManufacturingPanel params={params} printer={printer} projectRoot={catalog.meta.project_root}
+          sourceReady={!state.busy && state.result?.statuses.geometry === "valid"} />
+      </main>
       <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced} />
-      <StatusBar state={state} onOverride={recordOverride} onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
+      <StatusBar state={state} showSourceTitle={manufacturing} onOverride={recordOverride}
+        onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
       {dialog && <ExportPanel kind={dialog} params={params} printer={printer} projectRoot={catalog.meta.project_root} onClose={() => setDialog(null)} />}
     </div>
   );

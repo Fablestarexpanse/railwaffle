@@ -8,7 +8,7 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 ## Status
 
-Milestones 0 and 1 are complete. The [desktop Track Workshop](apps/desktop/README.md) can generate, preview, check, and export straight and curved track. See the [software acceptance results](docs/Milestones/M1.md) and the [development roadmap](docs/DEVELOPMENT_ROADMAP.md). Physical measurements are pending.
+Milestones 0 through 2 are complete. The desktop Workshop generates and verifies straight and curved track, plans cuts and print plates for a selected printer, and exports STL and STEP packages. Physical measurements are pending. [Track Workshop](apps/desktop/README.md) · [Manufacturing acceptance](docs/Milestones/M2.md) · [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 
 ## Planned architecture
 

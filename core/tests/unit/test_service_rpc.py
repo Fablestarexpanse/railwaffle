@@ -83,6 +83,22 @@ def test_saved_user_printer_is_listed_and_usable(project_root):
     assert r["result"]["fit"]["fits"] and r["result"]["fit"]["rotation_deg"] == 0
 
 
+def test_user_printer_copy_preserves_polygon_and_refuses_name_collision():
+    outline = [[-100, -80], [100, -80], [70, 90], [-75, 90]]
+    entry = {"manufacturer": "My printers", "model": "Tilted bed copy", "process": "fdm",
+             "nozzle_mm_default": 0.4, "margin_mm_default": 7,
+             "bed": {"shape": "polygon", "polygon_mm": outline, "max_z_mm": 140}}
+    copied = call("printer.save_user", {"entry": entry, "replace_existing": False})
+    assert copied["ok"], copied
+    printer = {"id": f"user:{copied['result']['id']}"}
+    assert call("printer.list")["ok"]
+    denied = call("printer.save_user", {"entry": dict(entry, margin_mm_default=15), "replace_existing": False})
+    assert denied["error"]["code"] == "invalid_params"
+    result = call("printer.get", {"printer": printer})["result"]
+    assert result["bed"]["polygon_mm"] == outline
+    assert result["margin_mm"] == 7
+
+
 def test_unknown_method():
     assert call("rw.magic")["error"]["code"] == "not_found"
 

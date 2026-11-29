@@ -15,13 +15,14 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M1-T13 Desktop shell and RPC relay | Complete | Real Python version and HO geometry through native and browser RPC |
 | M1-T14 Track Workshop | Complete | Native preview, editing, findings, printer fit, and verified track and calibration exports |
 | M1-T15 End-to-end acceptance | Complete | Eight browser scenarios passed against the real core and the first usability baseline was recorded |
-| M2 Printer-aware manufacturing plan | Complete | Implementation tasks 16–21, with measured M1 baselines |
+| M2 Printer-aware manufacturing | Complete | Tasks 16–21 and native Workshop acceptance for the A1 mini reference |
 | M2-T16 Usable bed and rotated bounds | Complete | Triangular false fit refused, bounds compared with CAD, installed profiles checked |
 | M2-T17 Split from source track | Complete | Sleeper positions and endpoint frames preserved for straight and both curve directions |
 | M2-T18 Connector-aware segmentation | Complete | Auto and manual cuts use connector-equipped solids and reject parts that exceed bed limits |
 | M2-T19 Multiple-plate placement | Complete | Deterministic placements, overlap checks, and manual pose validation |
 | M2-T20 Service and verified delivery | Complete | RPC and CLI rebuild plans before export, verify both formats, reject stale or overlapping poses, and preserve existing packages |
-| M2-T21 Workshop bed view and planning controls | Ready | Plan and edit plate layouts in the Workshop and export a verified package |
+| M2-T21 Workshop bed view and planning controls | Complete | Plan and edit plate layouts in the Workshop, retain the last accepted layout on refusal, and export verified track and coupon packages |
+| M3 Asset catalog and repeat printing | Ready | Scope storage, saved revisions, and repeat printing from the roadmap |
 | M2 Async job queue | Backlog | Progress and cancellation for long exports without making previews wait (spec §26 and §28) |
 | Project files and undo/redo | Backlog | Save editable project inputs and reverse edits |
 | Additional viewport tools | Backlog | Section, exploded, and wireframe views plus a measurement tool |

@@ -15,25 +15,34 @@
       "required": ["shape", "max_z_mm"],
       "additionalProperties": false,
       "properties": {
-        "shape": {"enum": ["rect", "circle"]},
+        "shape": {"enum": ["rect", "circle", "polygon"]},
         "x_mm": {"$ref": "#/$defs/positive"},
         "y_mm": {"$ref": "#/$defs/positive"},
         "diameter_mm": {"$ref": "#/$defs/positive"},
         "max_z_mm": {"$ref": "#/$defs/positive"},
+        "polygon_mm": {"$ref": "#/$defs/polygon"},
         "excluded_regions": {
           "type": "array",
-          "items": {
-            "type": "array",
-            "minItems": 3,
-            "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
-          }
+          "items": {"$ref": "#/$defs/polygon"}
         }
       },
-      "if": {"properties": {"shape": {"const": "rect"}}},
-      "then": {"required": ["x_mm", "y_mm"], "properties": {"diameter_mm": false}},
-      "else": {"required": ["diameter_mm"], "properties": {"x_mm": false, "y_mm": false}}
+      "allOf": [
+        {
+          "if": {"properties": {"shape": {"const": "rect"}}},
+          "then": {"required": ["x_mm", "y_mm"], "properties": {"diameter_mm": false, "polygon_mm": false}}
+        },
+        {
+          "if": {"properties": {"shape": {"const": "circle"}}},
+          "then": {"required": ["diameter_mm"], "properties": {"x_mm": false, "y_mm": false, "polygon_mm": false}}
+        },
+        {
+          "if": {"properties": {"shape": {"const": "polygon"}}},
+          "then": {"required": ["polygon_mm"], "properties": {"x_mm": false, "y_mm": false, "diameter_mm": false}}
+        }
+      ]
     },
     "nozzle_mm_default": {"$ref": "#/$defs/positive"},
+    "margin_mm_default": {"type": "number", "minimum": 0},
     "source": {
       "type": "object",
       "required": ["type"],
@@ -67,6 +76,11 @@
     }
   },
   "$defs": {
-    "positive": {"type": "number", "exclusiveMinimum": 0}
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+    }
   }
 }

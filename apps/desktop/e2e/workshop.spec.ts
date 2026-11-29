@@ -14,7 +14,7 @@ test("beginner: first straight section, inspect, export STL+STEP", async ({ page
   await page.goto("/");
   await h.select(page.getByLabel("Scale"), { label: "HO (NMRA, 1:87.1)" });
   await h.click(page.getByRole("button", { name: "Straight track" }));
-  await h.type(page.getByLabel("Length (mm)"), "120");
+  await h.type(page.getByLabel("Length (mm)", { exact: true }), "120");
   await expect(page.getByTestId("sleeper-count")).toHaveText("19");
   await expect(page.getByTestId("status-geometry")).toHaveText("Geometry: valid");
   await h.read(200);
@@ -47,7 +47,7 @@ test("small printer: oversize part is reported and cannot be overridden", async 
   await h.select(page.getByLabel("Printer", { exact: true }), { label: "Custom printer…" });
   await h.type(page.getByLabel("Bed X"), "100");
   await h.type(page.getByLabel("Bed Y"), "100");
-  await h.type(page.getByLabel("Length (mm)"), "200");
+  await h.type(page.getByLabel("Length (mm)", { exact: true }), "200");
   await expect(page.getByTestId("findings")).toContainText("MFG-001");
   await expect(page.getByTestId("status-manufacturing")).toHaveText("Manufacturing: not_ready");
   await expect(page.getByTestId("findings")).toContainText("Cannot be overridden");
@@ -60,7 +60,7 @@ test("printer database: find a printer by search and get its bed size without an
   await h.type(page.getByLabel("Search printers"), "a1 mini");
   await h.select(page.getByLabel("Printer", { exact: true }), { value: "db:bambu-lab-a1-mini" });
   await expect(page.getByTestId("printer-bed")).toHaveText("180 × 180 × 180 mm nominal");
-  await h.type(page.getByLabel("Length (mm)"), "240");
+  await h.type(page.getByLabel("Length (mm)", { exact: true }), "240");
   await expect(page.getByTestId("findings")).toContainText("MFG-001");
   results.push(h.report("printer-database-search"));
 });

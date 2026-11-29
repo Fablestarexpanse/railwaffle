@@ -30,13 +30,16 @@ function FindingRow({ f, onOverride, busy }: { f: Finding; onOverride: Override;
   );
 }
 
-export function StatusBar({ state, onOverride, onRetry }: { state: GenerationState; onOverride: Override; onRetry: () => void }) {
+export function StatusBar({ state, onOverride, onRetry, showSourceTitle = false }: {
+  state: GenerationState; onOverride: Override; onRetry: () => void; showSourceTitle?: boolean;
+}) {
   const { result, busy, error } = state;
   if (error) return <footer className="status"><p className="error" role="alert">{error}</p><button onClick={onRetry}>Retry generation</button></footer>;
   if (!result) return <footer className="status" role="status">{busy ? "Generating…" : "Waiting for parameters"}</footer>;
   const m = result.model;
   return (
     <footer className="status">
+      {showSourceTitle && <h2>Source track</h2>}
       <div className="chips" role="status">
         <span data-tone={result.statuses.geometry === "valid" ? "good" : "bad"} data-testid="status-geometry">Geometry: {result.statuses.geometry}</span>
         <span data-tone={result.statuses.manufacturing === "not_ready" ? "bad" : "neutral"} data-testid="status-manufacturing">Manufacturing: {result.statuses.manufacturing}</span>

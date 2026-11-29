@@ -6,6 +6,7 @@ import math
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 
 from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.primitives import AnnularSector
@@ -330,11 +331,16 @@ def _publish(manifest: dict, geometries: dict[str, PrintableGeometry], target: P
         (folder / "manufacturing.json").write_text(
             json.dumps(complete, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8", newline="\n",
         )
-        try:
-            folder.rename(package)
-        except OSError:
-            if not (package.exists() or package.is_symlink() or package.is_junction()):
-                raise
-            existing = _existing(package, manifest, names, assembly_hash)
-            return {"package_dir": str(package), "manifest": existing, "reused": True}
+        # A short-lived Windows handle can deny the rename after all writers have closed.
+        for delay in (0.025, 0.05, 0.1, 0.2, 0.4, None):
+            try:
+                folder.rename(package)
+                break
+            except OSError as error:
+                if package.exists() or package.is_symlink() or package.is_junction():
+                    existing = _existing(package, manifest, names, assembly_hash)
+                    return {"package_dir": str(package), "manifest": existing, "reused": True}
+                if delay is None or getattr(error, "winerror", None) != 5:
+                    raise
+                sleep(delay)
     return {"package_dir": str(package), "manifest": complete, "reused": False}

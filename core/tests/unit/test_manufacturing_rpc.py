@@ -189,3 +189,23 @@ def test_connector_coupon_uses_verified_delivery(request_data, tmp_path):
     assert {part["id"] for part in manifest["parts"]} == {"tongue", "socket"}
     assert len(manifest["files"]) == 4
     assert all(entry["verification"]["ok"] for entry in manifest["files"])
+
+
+def test_verified_package_retries_transient_windows_rename_denial(request_data, tmp_path, monkeypatch):
+    original_rename = Path.rename
+    calls = []
+
+    def rename(path, target):
+        calls.append(target)
+        if len(calls) == 1:
+            error = PermissionError("transient Windows access denial")
+            error.winerror = 5
+            raise error
+        return original_rename(path, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    result = call("connector_coupon", connector=CONNECTOR, printer=request_data["printer"], out_dir=str(tmp_path))
+    assert result["ok"], result
+    package = Path(result["result"]["package_dir"])
+    assert calls == [package, package]
+    assert list(tmp_path.iterdir()) == [package]

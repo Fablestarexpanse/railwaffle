@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator
 
 from railwaffle import REPO_ROOT
+from railwaffle.manufacturing.bed import resolve_bed
 from railwaffle.manufacturing.printers import DEFAULT_MARGIN_MM
 
 _DATA_ROOT = REPO_ROOT / "engineering-data"
@@ -43,9 +44,11 @@ def _check(validator: Draft202012Validator, entry: dict, label: str | int) -> No
         field = ".".join(map(str, error.absolute_path))
         raise ValueError(f"printer {label}: {field or 'entry'}: {error.message}")
     bed = entry["bed"]
-    dimensions = (bed["x_mm"], bed["y_mm"]) if bed["shape"] == "rect" else (bed["diameter_mm"],)
-    exclusions = (value for region in bed.get("excluded_regions", []) for point in region for value in point)
-    if not all(math.isfinite(value) for value in (*dimensions, bed["max_z_mm"], entry["nozzle_mm_default"], *exclusions)):
+    dimensions = (bed[key] for key in ("x_mm", "y_mm", "diameter_mm", "max_z_mm") if key in bed)
+    regions = (bed.get("polygon_mm", []), *bed.get("excluded_regions", []))
+    coordinates = (value for region in regions for point in region for value in point)
+    controls = (entry["nozzle_mm_default"], entry.get("margin_mm_default", DEFAULT_MARGIN_MM))
+    if not all(math.isfinite(value) for value in (*dimensions, *controls, *coordinates)):
         raise ValueError(f"printer {label}: dimensions and coordinates must be finite")
     if entry["verification"] == "verified_manufacturer":
         try:
@@ -75,17 +78,19 @@ def search(entries: list[dict], query: str) -> list[dict]:
 
 def to_profile(entry: dict, margin_mm: float | None = None) -> dict:
     """Convert a catalog entry into a printer profile for footprint fit."""
-    margin = DEFAULT_MARGIN_MM if margin_mm is None else margin_mm
+    margin = entry.get("margin_mm_default", DEFAULT_MARGIN_MM) if margin_mm is None else margin_mm
     if not math.isfinite(margin) or margin < 0:
         raise ValueError("printer margin must be finite and non-negative")
     bed = entry["bed"]
     if bed["shape"] == "rect":
         x, y = bed["x_mm"], bed["y_mm"]
         polygon = [[0, 0], [x, 0], [x, y], [0, y]]
-    else:
+    elif bed["shape"] == "circle":
         radius = bed["diameter_mm"] / 2
         angles = (math.tau * index / 64 for index in range(64))
         polygon = [[radius * math.cos(angle), radius * math.sin(angle)] for angle in angles]
+    else:
+        polygon = bed["polygon_mm"]
     is_user = entry["source"]["type"] == "user"
     prefix = "user" if is_user else "db"
     return {
@@ -103,7 +108,7 @@ def to_profile(entry: dict, margin_mm: float | None = None) -> dict:
             "excluded_regions": bed.get("excluded_regions", []),
         },
         "margin_mm": margin,
-        "margin_provenance": "experimental_user_default" if margin_mm is None else "user",
+        "margin_provenance": "user" if margin_mm is not None or "margin_mm_default" in entry else "experimental_user_default",
         "verification": entry["verification"],
     }
 
@@ -120,8 +125,8 @@ def load_user(path: Path) -> list[dict]:
     return entries
 
 
-def save_user(path: Path, entry: dict) -> dict:
-    """Save a user-defined copy, replacing a previous entry with the same ID."""
+def save_user(path: Path, entry: dict, *, replace_existing: bool = True) -> dict:
+    """Save a user-defined profile, optionally replacing a previous entry with the same ID."""
     path = Path(path)
     manufacturer, model = entry.get("manufacturer"), entry.get("model")
     if not isinstance(manufacturer, str) or not isinstance(model, str):
@@ -138,8 +143,12 @@ def save_user(path: Path, entry: dict) -> dict:
         "confidence": "M",
     }
     _check(_validator(_DATA_ROOT), saved, saved["id"])
+    resolve_bed(to_profile(saved))
     with _USER_FILE_LOCK:
-        entries = [current for current in load_user(path) if current["id"] != saved["id"]]
+        previous = load_user(path)
+        if not replace_existing and any(current["id"] == saved["id"] for current in previous):
+            raise ValueError("A saved printer already uses this name. Choose a new name for the copy.")
+        entries = [current for current in previous if current["id"] != saved["id"]]
         entries.append(saved)
         temporary_path = None
         try:

@@ -59,7 +59,13 @@ def _user_printers_path() -> Path:
 
 def _summary(e: dict) -> str:
     b = e["bed"]
-    size = f"{b['x_mm']:g} × {b['y_mm']:g}" if b["shape"] == "rect" else f"Ø{b['diameter_mm']:g}"
+    if b["shape"] == "rect":
+        size = f"{b['x_mm']:g} × {b['y_mm']:g}"
+    elif b["shape"] == "circle":
+        size = f"Ø{b['diameter_mm']:g}"
+    else:
+        xs, ys = zip(*b["polygon_mm"])
+        size = f"{max(xs) - min(xs):g} × {max(ys) - min(ys):g}"
     return f"{size} × {b['max_z_mm']:g} mm"
 
 
@@ -81,12 +87,12 @@ def printer_list() -> list:
     return out
 
 
-def printer_save_user(entry: dict) -> dict:
-    if not isinstance(entry, dict):
-        raise ValueError("entry must be an object")
+def printer_save_user(entry: dict, replace_existing: bool = True) -> dict:
+    if not isinstance(entry, dict) or not isinstance(replace_existing, bool):
+        raise ValueError("entry must be an object and replace_existing must be a boolean")
     path = _user_printers_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    return printer_db.save_user(path, entry)
+    return printer_db.save_user(path, entry, replace_existing=replace_existing)
 
 
 def _number(value, name: str) -> float:
