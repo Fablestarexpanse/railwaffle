@@ -103,6 +103,10 @@ Set `mounting_holes: true` for two vertical bores side by side in each chosen sl
 
 `tie_style` accepts `"default"`, `"timber"`, or `"concrete"`. Explicit sleeper dimensions override the preset. Turn on `irregular_ties` for uneven spacing, optionally set `skew_ties: true`, and use the integer `tie_seed` to reproduce a pattern. The rail geometry and gauge stay independent of the tie pattern. [Workshop walkthrough](../apps/desktop/README.md#visual-sizing-and-tie-styles)
 
+## Wooden tie jig export
+
+For a wooden tie jig, pass `--tie-jig-clearance 0.30` and optionally `--tie-stock 28.4 2.2 1.7` for measured length, width and thickness in millimeters. `--tie-jig-options FILE` reads the same JSON object accepted as `tie_jig_options` by `track.export`. Set `port_diameter_mm` to add push-out ports and `mark_width_mm` to engrave a full-length centerline. `mark_depth_mm` defaults to 0.30, `floor_mm` defaults to 1.20, and `pocket_depth_mm` defaults to half the tie thickness. Omit `minimum_wall_mm` to use the selected nozzle or 0.40 mm, or set it to zero to turn that check off. [Workshop jig guide](../apps/desktop/README.md#wooden-tie-jig)
+
 ## Catalog RPC
 
 Start `uv run rw rpc` from `core` and send one JSON object per line. This request saves the first revision of a 120 mm HO straight.

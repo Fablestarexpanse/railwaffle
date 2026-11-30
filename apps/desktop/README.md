@@ -54,6 +54,10 @@ Export still produces the current flat track piece. Use the reported heights whe
 
 Set the track shape and tie spacing in the Workshop. Seeded variation and skew carry through to the jig. In **Export…**, turn on **Wooden tie jig** and enter the length, width, and thickness of a finished tie measured with calipers. The app fills in the current track's tie dimensions as a starting point. **Pocket clearance per side** starts at 0.30 mm. Choose STL or STEP. Test-fit a few ties before printing a long jig. The export checks the tray footprint against the selected printer.
 
+Under **Jig options**, switch **Push-out ports**, **Centerline groove**, and **Check minimum wall thickness** on or off independently. All three start enabled in the Workshop. Push a stuck tie from below with a blunt probe through its port. Adjust port diameter or the width and depth of the recessed centerline. The groove follows the full track path through the pocket floors and the walls between pockets. On arcs over 180°, it ends at the track endpoints to avoid crossing the ends inside the tray. Use the groove to line up the transfer tape with the roadbed centerline. The wall check uses the selected nozzle diameter, or 0.40 mm without a printer. Enter a custom minimum for the separators and the rim around each port. The exporter always refuses overlapping pockets.
+
+Adjust **Floor thickness** for the stiffness you want. **Pocket depth** starts at half the tie thickness and must leave the tie standing proud of the tray for tape pickup.
+
 Print the jig flat with a solid pocket floor. The A1 mini reference sliced without bridges with eight bottom shell layers at 0.20 mm and supports disabled. Drop the ties into the open pockets, press masking tape across their exposed tops, then lift and transfer the row to the glued roadbed. Remove the tape after the adhesive takes hold. Use track gauges when securing the rails to the wood. [Fast Tracks tie jig instructions](https://handlaidtrack.com/wp-content/uploads/ug13.pdf) · [NMRA guide to laying track](https://www.nmra.com/beginners-guide-part-4-laying-track)
 
 ## Calibration results

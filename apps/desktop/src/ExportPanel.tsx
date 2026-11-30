@@ -23,6 +23,7 @@ const destinations = {
   coupon: ["Export connector coupon", "manufacturing"],
 };
 const STOCK_DIMENSIONS = ["Length", "Width", "Thickness"];
+const JIG_DEFAULTS = { port: "1.0", markWidth: "0.8", markDepth: "0.3", floor: "1.2", pocketDepth: "", wall: "" };
 
 function fileResult(report: ExportReport, part?: string): string {
   const label = [part, report.format.toUpperCase()].filter(Boolean).join(" ");
@@ -43,6 +44,10 @@ export function ExportPanel(props: Props) {
   const [jigClearance, setJigClearance] = useState("0.30");
   const [woodStock, setWoodStock] = useState(() => STOCK_DIMENSIONS.map((_, index) =>
     "tieSize" in props && props.tieSize?.[index] !== undefined ? String(props.tieSize[index]) : ""));
+  const [jig, setJig] = useState(JIG_DEFAULTS);
+  const [pushOut, setPushOut] = useState(true);
+  const [alignment, setAlignment] = useState(true);
+  const [wallCheck, setWallCheck] = useState(true);
   const [lines, setLines] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [packageDir, setPackageDir] = useState("");
@@ -53,6 +58,11 @@ export function ExportPanel(props: Props) {
     element?.showModal();
     return () => element?.close();
   }, []);
+
+  function jigNumber(field: keyof typeof JIG_DEFAULTS, label: string, placeholder?: string) {
+    return <label>{label}<input type="number" min="0" step="any" value={jig[field]} placeholder={placeholder}
+      required={placeholder === undefined} disabled={busy} onChange={(event) => setJig({ ...jig, [field]: event.target.value })} /></label>;
+  }
 
   async function run() {
     setBusy(true);
@@ -70,7 +80,15 @@ export function ExportPanel(props: Props) {
       } else if (props.kind === "track") {
         const result = await rpc<{ exports: ExportReport[] }>("track.export",
           { params: props.params, printer: props.printer, out_dir, formats: selected,
-            ...(tieJig ? { tie_jig_clearance_mm: Number(jigClearance), tie_jig_stock_mm: woodStock.map(Number) } : {}) });
+            ...(tieJig ? {
+              tie_jig_clearance_mm: Number(jigClearance), tie_jig_stock_mm: woodStock.map(Number),
+              tie_jig_options: {
+                floor_mm: Number(jig.floor), pocket_depth_mm: jig.pocketDepth === "" ? null : Number(jig.pocketDepth),
+                ...(pushOut ? { port_diameter_mm: Number(jig.port) } : {}),
+                ...(alignment ? { mark_width_mm: Number(jig.markWidth), mark_depth_mm: Number(jig.markDepth) } : {}),
+                minimum_wall_mm: wallCheck ? (jig.wall === "" ? null : Number(jig.wall)) : 0,
+              },
+            } : {}) });
         setLines(result.exports.map((report) => fileResult(report)));
       } else {
         const result = await rpc<CalibrationReport>("calibration.export", { params: props.params, printer: props.printer, out_dir });
@@ -110,6 +128,22 @@ export function ExportPanel(props: Props) {
             <label htmlFor="tie_jig_clearance">Pocket clearance per side (mm)</label>
             <input id="tie_jig_clearance" type="number" min="0" step="any" required value={jigClearance} disabled={busy}
               onChange={(event) => setJigClearance(event.target.value)} />
+            <fieldset><legend>Jig options</legend>
+              <label className="toggle"><input type="checkbox" checked={pushOut} disabled={busy}
+                onChange={(event) => setPushOut(event.target.checked)} /> Push-out ports</label>
+              {pushOut && jigNumber("port", "Port diameter (mm)")}
+              <label className="toggle"><input type="checkbox" checked={alignment} disabled={busy}
+                onChange={(event) => setAlignment(event.target.checked)} /> Centerline groove</label>
+              {alignment && <div className="stock-options">
+                {jigNumber("markWidth", "Groove width (mm)")}{jigNumber("markDepth", "Groove depth (mm)")}
+              </div>}
+              <label className="toggle"><input type="checkbox" checked={wallCheck} disabled={busy}
+                onChange={(event) => setWallCheck(event.target.checked)} /> Check minimum wall thickness</label>
+              {wallCheck && jigNumber("wall", "Minimum wall (mm)", "Printer nozzle or 0.40 mm")}
+              <div className="stock-options">
+                {jigNumber("floor", "Floor thickness (mm)")}{jigNumber("pocketDepth", "Pocket depth (mm)", "Half the tie thickness")}
+              </div>
+            </fieldset>
           </>}
         </>}
         {chooseFormats && <fieldset className="format-options"><legend>File formats</legend>

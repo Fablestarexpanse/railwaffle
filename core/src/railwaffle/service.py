@@ -23,7 +23,7 @@ from railwaffle.geometry.transition import Transition
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.manufacturing.connectors import fastened_track
-from railwaffle.manufacturing.tie_jig import build_tie_jig
+from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
 _log = get_logger("service")
@@ -308,14 +308,15 @@ def _generate_track(params: dict, prof: dict | None, overrides: list | None = No
 
 
 def track_export(params: dict, formats: list[str], out_dir: str, printer: dict | None = None, *,
-                 tie_jig_clearance_mm: float | None = None, tie_jig_stock_mm: list[float] | None = None) -> dict:
+                 tie_jig_clearance_mm: float | None = None, tie_jig_stock_mm: list[float] | None = None,
+                 tie_jig_options: dict | None = None) -> dict:
     exporters = {"stl": export_stl, "step": export_step}
     if not isinstance(formats, list) or not formats or any(fmt not in ("stl", "step") for fmt in formats):
         raise ValueError("formats must be a non-empty array of stl or step")
     if len(formats) != len(set(formats)):
         raise ValueError("formats must be unique")
-    if tie_jig_stock_mm is not None and tie_jig_clearance_mm is None:
-        raise ValueError("wood stock dimensions require a tie jig export")
+    if (tie_jig_stock_mm is not None or tie_jig_options is not None) and tie_jig_clearance_mm is None:
+        raise ValueError("wood stock dimensions and jig options require a tie jig export")
     profile = printer_get(printer)
     res = _generate_track(params, profile, preview=False)
     if res["model"] is None:
@@ -336,8 +337,9 @@ def track_export(params: dict, formats: list[str], out_dir: str, printer: dict |
         if min(length, width, thickness) <= 0:
             raise ValueError("wood tie dimensions must be positive")
         measured = (length, width, thickness)
-        solid, bounds = build_tie_jig(m, measured, clearance, profile)
-        jig_key = hashlib.sha256(f"tie-jig/1:{m['param_hash']}:{measured}:{clearance.hex()}".encode()).hexdigest()[:8]
+        options = TieJigOptions.read(tie_jig_options)
+        solid, bounds = build_tie_jig(m, measured, clearance, profile, options)
+        jig_key = hashlib.sha256(f"tie-jig/2:{m['param_hash']}:{measured}:{clearance.hex()}:{options}".encode()).hexdigest()[:8]
         stem = f"rw_tie_jig_{m['scale']['id']}_{m['centerline']['kind']}_{jig_key}"
     prims = from_model(m) if solid is None else None
     solid_exporters = {"stl": export_stl_solid, "step": export_step_solid}

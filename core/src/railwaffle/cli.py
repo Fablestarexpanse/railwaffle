@@ -54,6 +54,7 @@ def main(argv=None) -> int:
             s.add_argument("--tie-jig-clearance", type=float, help="Export a wooden-tie jig with this clearance per side in mm")
             s.add_argument("--tie-stock", nargs=3, type=float, metavar=("LENGTH", "WIDTH", "THICKNESS"),
                            help="Measured wooden tie dimensions in mm for the jig")
+            s.add_argument("--tie-jig-options", metavar="FILE", help="Read optional jig dimensions from a JSON file")
     r = sub.add_parser("rpc")
     r.add_argument("--http", type=int)
     record = sub.add_parser("calibration-record", help="Save a filled calibration worksheet")
@@ -105,6 +106,8 @@ def main(argv=None) -> int:
                     params["tie_jig_clearance_mm"] = a.tie_jig_clearance
                 if a.tie_stock is not None:
                     params["tie_jig_stock_mm"] = a.tie_stock
+                if a.tie_jig_options is not None:
+                    params["tie_jig_options"] = json.loads(Path(a.tie_jig_options).read_text(encoding="utf-8-sig"))
             if a.cmd == "calibration":
                 params["out_dir"] = a.out
             resp = rpc.handle({"id": "cli", "method": method, "params": params})

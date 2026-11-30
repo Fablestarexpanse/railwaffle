@@ -4,7 +4,7 @@ The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or t
 
 Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and see the rail heights along the route. Exports remain flat for printing. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 
-Turn on **Wooden tie jig** in **Export…** for a tray with pockets at the generated tie positions. Use masking tape to lift the ties together and transfer them to the roadbed. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
+Turn on **Wooden tie jig** in **Export…** for a tray with pockets at the generated tie positions. Size the pockets to your measured stock and configure optional push-out ports, a full-length centerline groove and a minimum-wall check. Use masking tape to lift the ties together and transfer them to the roadbed. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 
 Choose timber or concrete tie presets, seeded spacing and skew, or optional decorative details. Mounting holes are paired between sleepers with adjustable tie spacing, pair count, and diameter.
 
