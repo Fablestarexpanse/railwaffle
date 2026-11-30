@@ -48,9 +48,11 @@ Open **Layout** and choose **Place first piece**. Set up your next track in the 
 
 Open **Elevation** in the layout to set a starting rail height and a target end height or route grade. To reach a target height, RailWaffle distributes the remaining rise across unlocked pieces by their horizontal lengths. Enter a percentage to lock a piece's grade in the direction shown in the table. The chart and table show the resulting rail heights and flag grades above your adjustable warning threshold. A 2% grade rises 2 mm per 100 mm of horizontal run. The 2% default reflects NMRA guidance on locomotive performance and train length. [NMRA layout planning guide](https://www.nmra.org/beginners-guide-part-2-layout-planning)
 
+Turn on **Smooth grade changes** when the plotted route has a grade break. Set a **Default easement length** or override it for one joint. Enter `0` to leave that joint sharp. Each blue curve spans an equal distance on each side of its joint and matches the adjoining grades at its ends. The table reports the smoothed heights at piece ends and the original tangent grades. The route keeps its starting and ending elevations. Shorten any curves that overlap or extend past the adjoining pieces.
+
 **Printable grade supports** exports separate, flat-bottom risers for a selected straight. Choose the number of supports, their horizontal length, and the benchwork elevation. Leave benchwork blank to place it 2 mm below the lowest estimated base in the route. Pick the same benchwork elevation for all pieces sharing a bench. The STL and STEP package includes `ASSEMBLY.md` with support positions, heights, and the placement direction. Dry-fit the straight before gluing it to the sloped tops.
 
-Track exports remain flat. Printable supports for curved track, saveable layouts, crossing and clearance checks, and vertical transitions are future work.
+Track exports remain flat. The riser exporter skips straight pieces crossed by an easement. Printable vertical transition geometry, supports for curved track, saveable layouts, and crossing and clearance checks are future work.
 
 ## Wooden tie jig
 

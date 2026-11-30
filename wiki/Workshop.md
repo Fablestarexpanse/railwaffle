@@ -2,7 +2,7 @@
 
 The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or transition curve and use the geometry fields or **Edit shape** to drag the free endpoint. Whole straights can print their own rails. Use hybrid metal rails for other generators.
 
-Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and see the rail heights along the route. **Printable grade supports** exports separate risers to seat a straight at its planned height after printing. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
+Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and smooth the joints with adjustable vertical easements. **Printable grade supports** exports separate risers to seat a straight at its planned height after printing. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 
 Turn on **Wooden tie jig** in **Export…** for a tray with pockets at the generated tie positions. Size the pockets to your measured stock and configure optional push-out ports, a full-length centerline groove and a minimum-wall check. Use masking tape to lift the ties together and transfer them to the roadbed. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 

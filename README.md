@@ -20,7 +20,7 @@ RailWaffle exports STL/STEP for your slicer of choice; RailWaffle does not slice
 
 The Workshop generates straights, circular curves, and transition curves. Use **Manufacturing plan** to split an oversized transition into parts that fit the printer bed. Drag the free endpoint to resize the default preview or use the dimension fields. Track options include integral rails on whole straights, timber and concrete tie presets, seeded irregular sleepers, optional details, paired mounting holes, and drop-in dovetail joiners. You can also export a wooden tie jig sized to your measured stock. [Track Workshop guide](apps/desktop/README.md)
 
-Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. The Workshop snaps multiple pieces into a plan, calculates grades and rail heights, and exports separate printable risers for a straight. [Layout and elevation guide](apps/desktop/README.md#layout-and-elevation) · [Current status](docs/CURRENT_STATUS.md)
+Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. The Workshop snaps multiple pieces into a plan, smooths grade changes with adjustable vertical easements, and exports separate printable risers for a straight. [Layout and elevation guide](apps/desktop/README.md#layout-and-elevation) · [Current status](docs/CURRENT_STATUS.md)
 
 ## Architecture
 

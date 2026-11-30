@@ -267,6 +267,41 @@ test("elevation exports verified flat grade supports for the selected laid strai
   expect(manifest.files.every((file: { verification: { checks: { flat_support: boolean } } }) => file.verification.checks.flat_support)).toBe(true);
 });
 
+test("vertical easement smooths the grade change and keeps the endpoint heights", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  await page.getByRole("button", { name: "Snap current piece" }).click();
+  await expect(page.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Snap current piece" }).click();
+  await expect(page.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("button", { name: "Elevation", exact: true }).click();
+  const elevation = page.getByRole("region", { name: "Elevation planning" });
+  await elevation.getByLabel("Start elevation (mm)").fill("10");
+  await elevation.getByLabel("Set by").selectOption("grade");
+  await elevation.getByLabel("Route grade (%)").fill("2");
+  await elevation.getByLabel("Piece 1 locked grade (%)").fill("0");
+  await elevation.getByRole("checkbox", { name: "Smooth grade changes" }).check();
+  const defaultLength = elevation.getByLabel("Default easement length (mm)");
+  await defaultLength.fill("245");
+  await expect(elevation.getByRole("alert")).toContainText("must fit in the adjoining pieces");
+  await defaultLength.fill("60");
+  const joint = elevation.getByRole("table", { name: "Vertical easement joints" });
+  await expect(joint).toContainText("90.00–150.00");
+  const rows = elevation.getByRole("table", { name: "Piece elevations" }).getByRole("row");
+  await expect(rows.nth(1).getByRole("cell").nth(2)).toHaveText("10.15");
+  await expect(rows.nth(2).getByRole("cell").nth(1)).toHaveText("10.15");
+  await expect(elevation.getByRole("status")).toContainText("End elevation 14.80 mm");
+  await expect(elevation.getByRole("img", { name: "Side profile of track elevations" }).locator(".elevation-curve")).toHaveCount(1);
+  const supports = elevation.getByRole("group", { name: "Printable grade supports" });
+  await expect(supports.getByLabel("Track piece").locator("option")).toHaveCount(1);
+  await expect(supports.getByLabel("Track piece")).toHaveValue("3");
+  await joint.getByRole("spinbutton").fill("0");
+  await expect(joint).toContainText("Sharp joint");
+  await expect(rows.nth(1).getByRole("cell").nth(2)).toHaveText("10.00");
+  await expect(supports.getByLabel("Track piece").locator("option")).toHaveCount(3);
+});
+
 test("wooden tie jig export is optional and writes verified STL and STEP", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Export…" }).click();

@@ -280,3 +280,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The CLI exported three flat STL and STEP risers for a 120 mm HO straight rising from 10.0 to 12.4 mm above the benchwork. Measured support center heights were 5.093, 5.893, and 6.693 mm at horizontal stations 19.996, 59.988, and 99.980 mm. The tilted STEP track seated on all three with zero solid overlap. A regression test also checked a downhill installation from end B, package reuse and refusal of impossible placements.
 - Bambu Studio produced 125,977, 141,699 and 157,366 G-code bytes at 0.20 mm on the A1 mini profile with 48 solid bottom layers and supports disabled. No bridge, overhang or support toolpaths appeared. The sample package, render and slicer evidence are under `out/grade-support-proof/`. Physical attachment remains pending.
 - All 304 core tests, 23 browser scenarios, four Vitest cases and the desktop production build passed. The browser exported all six verified files for a three-riser set from the elevation planner.
+
+### Vertical easement planning
+
+- The browser placed three 120 mm straights and applied a 60 mm easement from 0% to 2%. The curve ran from station 90 to 150 mm. Rail height was 10.15 mm at the joint, and the route retained its 14.80 mm target. Riser export stayed available for the third piece. A zero override restored the sharp joint, and an oversize length was refused.
+- All 24 browser scenarios, seven Vitest cases, and the desktop production build passed. Unit tests checked adjoining tangent heights and grades for rising and falling curves, overlap refusal, and adjoining easements that meet at a common tangent. The rendered example and profile data are under `out/vertical-easement-proof/`.

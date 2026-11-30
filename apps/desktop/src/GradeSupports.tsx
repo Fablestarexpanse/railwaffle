@@ -9,8 +9,8 @@ type SupportPackage = {
   manifest: { parts: { id: string; center_from_start_mm: number }[] };
 };
 
-export function GradeSupports({ pieces, printer, projectRoot }: {
-  pieces: ProfilePiece[]; printer: PrinterRef | null; projectRoot: string;
+export function GradeSupports({ pieces, blockedPieces, printer, projectRoot }: {
+  pieces: ProfilePiece[]; blockedPieces: ReadonlySet<number>; printer: PrinterRef | null; projectRoot: string;
 }) {
   const [pieceId, setPieceId] = useState("");
   const [bench, setBench] = useState("");
@@ -18,8 +18,8 @@ export function GradeSupports({ pieces, printer, projectRoot }: {
   const [run, setRun] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [output, setOutput] = useState<{ label: string; supports: SupportPackage } | null>(null);
-  const straights = pieces.filter(({ kind }) => kind === "straight");
+  const [output, setOutput] = useState<{ id: number; label: string; supports: SupportPackage } | null>(null);
+  const straights = pieces.filter(({ kind, id }) => kind === "straight" && !blockedPieces.has(id));
   const selected = straights.find(({ id }) => String(id) === pieceId) ?? straights[0];
   if (!selected) return null;
   const defaultBench = Math.min(...pieces.map((piece) => Math.min(piece.fromElevation, piece.toElevation) - piece.railTop)) - 2;
@@ -38,7 +38,7 @@ export function GradeSupports({ pieces, printer, projectRoot }: {
         run_mm: run === "" ? defaultRun : Number(run), printer,
         formats: ["stl", "step"], out_dir: `${projectRoot.replace(/[\\/]$/, "")}${separator}grade-supports`,
       });
-      setOutput({ label: `${selected.from} → ${selected.to}`, supports });
+      setOutput({ id: selected.id, label: `${selected.from} → ${selected.to}`, supports });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -65,7 +65,7 @@ export function GradeSupports({ pieces, printer, projectRoot }: {
     </fieldset>
     {busy && <p role="status">Verifying support files…</p>}
     {error && <p className="layout-error" role="alert">{error}</p>}
-    {output && <p role="status" data-testid="grade-support-package">
+    {output && !blockedPieces.has(output.id) && <p role="status" data-testid="grade-support-package">
       {output.supports.manifest.parts.length} supports for {output.label} saved and verified as STL and STEP.
       <br /><code>{output.supports.package_dir}</code><br />See ASSEMBLY.md for placement and orientation.
     </p>}
