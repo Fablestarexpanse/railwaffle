@@ -303,3 +303,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The installed CLI exported three STL and three STEP risers for a 30° HO curve at a 228 mm radius, with rail center heights of 10 and 13 mm above the benchwork. The installed chord measured 117.983 mm. The end grades were 2.456% and the maximum grade was 2.543%. Maximum rail cross-level was 0.115 mm. The reopened STEP track seated on all three risers with zero solid interference. Regression cases covered both curve directions, downhill installation from end B, and level installation.
 - Bambu Studio sliced the curve and all three risers on an A1 mini at 0.20 mm with supports disabled and 48 solid bottom layers. The slices contained no bridge, overhang or support toolpaths. The export, render and slicer evidence are under `out/curved-grade-support-proof/`. Physical fit and running tests are pending.
 - All 327 core tests, 25 browser scenarios, seven Vitest cases and the desktop production build passed. The Workshop exported the six verified riser files and displayed the installed grade range and cross-level.
+
+### Flat-print S-curve
+
+- The Workshop seeded a transition between left and right 457.2 mm radius bends. The browser edited the length to 150 mm, snapped both ends to matching circular pieces, and exported verified STL and STEP files. The equivalent CLI sample crossed zero curvature at 75 mm and finished parallel to the start at (149.731, 8.196) mm. Reopened STL was one flat solid and reopened STEP passed CAD validity checks.
+- Bambu Studio sliced the sample on the A1 mini at 0.20 mm with supports disabled. Its 807,859 G-code bytes contained no bridge, overhang or support toolpaths. Evidence is under `out/s-curve-proof/`. Rail seating and running clearance require a physical trial.
+- All 26 Workshop browser scenarios, 22 focused core tests, seven Vitest cases and the desktop production build passed.

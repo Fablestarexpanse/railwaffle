@@ -10,6 +10,7 @@ import { PlanEditor } from "./PlanEditor";
 import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
 import { rpc } from "./rpc";
 import { StatusBar } from "./StatusBar";
+import { isSCurve } from "./trackShape";
 import type { CatalogRecord, Finding, Meta, PrinterRef, PrinterSummary, RailProfile, Scale } from "./types";
 import { useGenerate } from "./useGenerate";
 import { Viewport, type View } from "./Viewport";
@@ -57,6 +58,7 @@ export default function App() {
   const printer: PrinterRef | null = printerId === "" ? null : printerId === "custom" ? { id: "custom", ...custom } : { id: printerId };
   const state = useGenerate(params, printer, overrides, catalog !== null, generationAttempt);
   const scale = catalog?.scales.find((entry) => entry.id === params.scale_id);
+  const sCurve = isSCurve(params);
 
   function editParams(next: Record<string, unknown>) {
     if (next.manufacturing_mode === "fully_printed" && next.seat_calibration) {
@@ -90,9 +92,9 @@ export default function App() {
     setOverrides([]);
   }
 
-  function chooseGenerator(kind: "straight" | "curve" | "transition") {
+  function chooseGenerator(kind: "straight" | "curve" | "transition", reverse = false) {
     setWorkspace("track");
-    if (params.kind === kind) return;
+    if (params.kind === kind && sCurve === reverse) return;
     const next = { ...params, kind } as Record<string, unknown>;
     if (kind !== "straight" && next.manufacturing_mode === "fully_printed") {
       delete next.manufacturing_mode;
@@ -105,9 +107,12 @@ export default function App() {
     if (kind === "curve") {
       editParams({ ...next, radius_mm: params.radius_mm ?? 457.2, angle_deg: params.angle_deg ?? 30 });
     } else if (kind === "transition") {
+      const radius = typeof params.radius_mm === "number" && params.radius_mm > 0 ? params.radius_mm : 457.2;
+      const sign = typeof params.angle_deg === "number" && params.angle_deg < 0 ? -1 : 1;
+      const start = isSCurve(next) ? 0 : (params.start_curvature_per_mm ?? 0);
       editParams({ ...next, length_mm: params.length_mm ?? 120,
-        start_curvature_per_mm: params.start_curvature_per_mm ?? 0,
-        end_curvature_per_mm: params.end_curvature_per_mm ?? 1 / 457.2 });
+        start_curvature_per_mm: reverse ? sign / radius : start,
+        end_curvature_per_mm: reverse ? -sign / radius : (params.end_curvature_per_mm ?? 1 / 457.2) });
     } else {
       editParams({ ...next, length_mm: params.length_mm ?? 120 });
     }
@@ -159,7 +164,8 @@ export default function App() {
           <h2>Track generators</h2>
           <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
           <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
-          <button className="gen" aria-pressed={params.kind === "transition"} onClick={() => chooseGenerator("transition")}>Transition curve</button>
+          <button className="gen" aria-pressed={params.kind === "transition" && !sCurve} onClick={() => chooseGenerator("transition")}>Transition curve</button>
+          <button className="gen" aria-pressed={sCurve} onClick={() => chooseGenerator("transition", true)}>S-curve</button>
           <h2>Production</h2>
           <button className="gen" aria-pressed={manufacturing} onClick={() => setWorkspace(manufacturing ? "track" : "manufacturing")}>
             Manufacturing plan

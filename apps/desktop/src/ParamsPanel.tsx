@@ -56,6 +56,7 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
     <aside className="panel right">
       <h2>Geometry</h2>
       {GEOMETRY[kind].map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} />)}
+      {kind === "transition" && <p>Positive curvature bends left. Negative curvature bends right.</p>}
       {custom && (
         <fieldset>
           <legend>Custom scale</legend>

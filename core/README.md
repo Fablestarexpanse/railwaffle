@@ -96,7 +96,7 @@ The path begins at the origin pointing along +X. Positive curvature turns left. 
 
 Pass an endpoint in world coordinates as `fixed` and an endpoint in its piece's local coordinates as `moving` to `geometry.solve_endpoint`. Endpoint IDs are `A`, `B`, or end in `:A` or `:B`. Rotate the moving piece around its local origin by `rotation_rad`, then add `translation_mm` to its XY coordinates. The solver matches gauge, rail profile, rail-top elevation, and signed curvature along the joint. It uses numerical equality tolerances of 0.000001 mm for gauge and elevation and 0.000000001 per mm for curvature. These are calculation tolerances. Connector fit and running clearance require their own checks.
 
-To make printable hybrid track from a transition, use the normal generation and export commands with `kind: "transition"`. Track parameters use `length_mm`, `start_curvature_per_mm` and `end_curvature_per_mm`; gauge and rail data come from the scale and rail profile.
+To make printable hybrid track from a transition, use the normal generation and export commands with `kind: "transition"`. Set `length_mm`, `start_curvature_per_mm` and `end_curvature_per_mm`. Gauge and rail data come from the scale and rail profile. Use opposite signs for an S-curve. For example, use `0.0021872265966754157` at the start and `-0.0021872265966754157` at the end to match opposite 457.2 mm radius bends.
 
 ```powershell
 uv run rw export --scale nmra-ho --kind transition --length 120 --start-curvature 0 --end-curvature 0.0021872265966754157 --out "C:\path\to\project\exports"

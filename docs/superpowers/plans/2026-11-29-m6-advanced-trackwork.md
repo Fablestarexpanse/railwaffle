@@ -9,6 +9,7 @@
 - [x] Check compatible graded endpoint frames in XYZ and report sharp grade joints in the Workshop.
 - [x] Export a flat-bottom vertical transition for a straight-in-plan easement. Verify seat elevations and clearance with adjoining tilted track.
 - [x] Export curved grade supports with verified seat geometry and installed grade and cross-level.
-- [ ] Prototype S-curves, cant, and turnouts in tested slices.
+- [x] Add an S-curve preset to the Workshop. Reuse the signed-curvature transition so existing geometry, layout, saved designs, and manufacturing accept the preset. Verify both circular joins and slice a representative flat export.
+- [ ] Prototype cant and turnouts in tested slices.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

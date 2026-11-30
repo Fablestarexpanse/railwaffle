@@ -173,6 +173,42 @@ test("transition track previews, plans one part and exports verified solids", as
   await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
 });
 
+test("S-curve preset exports and snaps between equal-radius curves in opposite directions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  const layout = page.getByRole("region", { name: "Layout placement" });
+  const pieces = layout.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem");
+  const snap = layout.getByRole("button", { name: "Snap current piece" });
+
+  await page.getByRole("button", { name: "S-curve", exact: true }).click({ timeout: 8_000 });
+  const start = Number(await page.getByLabel("Start curvature (1/mm)").inputValue());
+  const end = Number(await page.getByLabel("End curvature (1/mm)").inputValue());
+  expect(start).toBeCloseTo(1 / 457.2, 10);
+  expect(end).toBeCloseTo(-start, 10);
+  await page.getByLabel("Length (mm)", { exact: true }).fill("150");
+  await snap.click();
+  await expect(pieces.nth(1)).toHaveText("S-curve · A to 1B");
+  await page.getByRole("button", { name: "Export…" }).click();
+  await page.getByRole("button", { name: "Export now" }).click();
+  const files = page.getByTestId("export-results");
+  await expect(files).toContainText("STL saved and verified", { timeout: 60_000 });
+  await expect(files).toContainText("STEP saved and verified");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await page.getByLabel("Angle (°, + left)").fill("-30");
+  await snap.click();
+  await expect(pieces.nth(2)).toHaveText("Circular curve · A to 2B");
+  const lines = await layout.getByRole("img", { name: "Track layout plan" }).locator("polyline").evaluateAll((elements) =>
+    elements.map((line) => line.getAttribute("points")!.split(" ").map((pair) => pair.split(",").map(Number))));
+  for (let i = 1; i < lines.length; i++) {
+    expect(lines[i][0][0]).toBeCloseTo(lines[i - 1].at(-1)![0], 8);
+    expect(lines[i][0][1]).toBeCloseTo(lines[i - 1].at(-1)![1], 8);
+  }
+});
+
 test("layout snaps a straight, transition and curve and preserves the plan after a refusal", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

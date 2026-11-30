@@ -3,6 +3,7 @@ import { ElevationView } from "./ElevationView";
 import type { PlacedElevationPiece } from "./layoutElevation";
 import { centerline } from "./PlanEditor";
 import { rpc } from "./rpc";
+import { isSCurve } from "./trackShape";
 import type { Point2, PrinterRef, TrackEndpoint, TrackResult } from "./types";
 
 type Placement = { rotation_rad: number; translation_mm: Point2 };
@@ -171,7 +172,8 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     <footer className="layout-info">
       <p>Plan view · this session</p>
       {!showElevation && pieces.length > 0 && <ol aria-label="Placed track pieces">{pieces.map((piece, index) => <li key={index}>
-        {KIND_LABEL[piece.kind]}{piece.joint && ` · ${piece.joint.source} to ${piece.joint.target.replace(":", "")}`}
+        {isSCurve(piece.params) ? "S-curve" : KIND_LABEL[piece.kind]}
+        {piece.joint && ` · ${piece.joint.source} to ${piece.joint.target.replace(":", "")}`}
       </li>)}</ol>}
     </footer>
   </section>;

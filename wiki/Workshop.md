@@ -1,5 +1,7 @@
 # Track Workshop
 
+Choose **S-curve** for a flat-print transition between opposite bends. Enter the length and signed end curvatures. In **Layout**, snap it between pieces with matching curvatures at the joints. [Workshop guide](../apps/desktop/README.md)
+
 The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or transition curve and use the geometry fields or **Edit shape** to drag the free endpoint. Whole straights can print their own rails. Use hybrid metal rails for other generators.
 
 Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and smooth the joints with adjustable vertical easements. **Check 3D joints** shows the planned approaches from both sides and flags grade mismatches. **Printable grade supports** exports separate risers to seat a straight or a circular curve at its planned end heights after printing. Curved exports include the installed end grades and maximum rail height difference. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
