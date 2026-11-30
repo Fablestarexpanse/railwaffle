@@ -160,3 +160,43 @@ def test_guarded_coupon_refuses_an_n_frog_gap_with_no_feasible_check_gauge(tmp_p
                   formats=["stl"], out_dir=str(tmp_path))
     result = rpc.handle({"id": "frog", "method": "turnout.frog_export", "params": params})
     assert not result["ok"] and "check gauge and span" in result["error"]["message"]
+
+
+def test_integrated_turnout_reopens_flat_with_tangent_frog_and_rail_height(tmp_path, monkeypatch):
+    from build123d import Edge, import_step
+
+    monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))
+    opts = dict(scale_id="nmra-n", hand="right", frog_number=6, formats=["stl", "step"],
+                printer={"id": "db:bambu-lab-a1-mini"}, out_dir=str(tmp_path))
+    result = request("turnout.integrated_export", **opts)
+    plan = result["manifest"]["geometry"]
+    frog = plan["frog"]
+    wings = frog["wing_flares"]
+    assert plan["frog_mm"] == frog["frog_mm"]
+    assert wings["mouth_mm"] >= 1.5 * frog["datum"]["width_max_mm"]
+    assert plan["tangent_before_frog_mm"] >= -plan["frog_board_tangent_bounds_mm"][0]
+    folder = Path(result["package_dir"])
+    solid = import_step(folder / "integrated-turnout.step")
+    mesh = load_flat_stl((folder / "integrated-turnout.stl").read_bytes())
+    assert mesh.body_count == 1
+    assert solid.bounding_box().max.Z == pytest.approx(plan["rail_top_mm"])
+    assert plan["flangeway_floor_mm"] == plan["tie_top_mm"]
+    assert plan["rail_top_mm"] - plan["tie_top_mm"] == pytest.approx(frog["depth_mm"])
+    check = frog["guards"]["check_gauge_mm"]
+    gauge = frog["guards"]["track_gauge_mm"]
+    fx, fy = plan["frog_mm"]
+    z = plan["rail_top_mm"] - frog["depth_mm"] / 2
+    # Near the two open wing ends, the channel reaches its predicted taper.
+    theta = math.radians(plan["frog_angle_deg"])
+    for heading, sign in ((0, 1), (-theta, -1)):
+        nx, ny = -math.sin(heading), math.cos(heading)
+        s = wings["end_mm"] - 0.1
+        x, y = fx + s * math.cos(heading), fy + s * math.sin(heading)
+        probe = Edge.make_line((x - 22*nx, y - 22*ny, z), (x + 22*nx, y + 22*ny, z))
+        edges = {round(sign * ((v.X-x)*nx + (v.Y-y)*ny), 6)
+                 for part in solid.intersect(probe) for v in part.vertices()}
+        expected = wings["mouth_mm"] - 0.1 * math.tan(math.radians(wings["angle_deg"]))
+        assert {0, round(expected, 6)} <= edges
+        assert check < gauge
+    assert (folder / "RAIL_GUIDE.svg").exists()
+    assert request("turnout.integrated_export", **opts)["reused"]

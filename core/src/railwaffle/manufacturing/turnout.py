@@ -1,12 +1,13 @@
 """Experimental handlaying base and theoretical turnout gauge-line plan."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 
 from railwaffle.cad.build import ARC_CHORD_TOL_MM, to_build123d
 from railwaffle.cad.primitives import Box, PolygonPrism
-from railwaffle.cad.print_bounds import rotated_bounds
-from railwaffle.manufacturing.connectors import finite_number
+from railwaffle.cad.print_bounds import convex_hull, rotated_bounds
+from railwaffle.manufacturing.connectors import PrintableGeometry, finite_number
+from railwaffle.manufacturing.frog import build_frog_coupon
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,8 @@ class TurnoutBase:
         return solid
 
 
-def build_turnout(scale: dict, hand: str, frog_number: float) -> tuple[TurnoutBase, dict]:
+def build_turnout(scale: dict, hand: str, frog_number: float, *, frog_approach_mm: float | None = None,
+                  frog_exit_mm: float | None = None) -> tuple[TurnoutBase, dict]:
     if hand not in ("left", "right"):
         raise ValueError("Turnout hand must be left or right")
     if not finite_number(frog_number) or not 4 <= frog_number <= 12:
@@ -51,9 +53,12 @@ def build_turnout(scale: dict, hand: str, frog_number: float) -> tuple[TurnoutBa
     sine, cosine = math.sin(theta), math.cos(theta)
     tangent = sine / cosine
     inlet = half_gauge
-    radius = (half_gauge * (1 + cosine) - gauge * sine) / (1 - cosine)
-    frog_x = inlet + (radius + half_gauge) * sine + gauge * cosine
-    end = frog_x + 2 * gauge
+    approach = gauge if frog_approach_mm is None else frog_approach_mm
+    radius = (half_gauge * (1 + cosine) - approach * sine) / (1 - cosine)
+    if radius <= max(base_half, tie_half):
+        raise ValueError("This frog section needs a longer closure radius. Choose a higher frog number.")
+    frog_x = inlet + (radius + half_gauge) * sine + approach * cosine
+    end = frog_x + (2 * gauge if frog_exit_mm is None else frog_exit_mm)
     closure_x = inlet + radius * sine
 
     def branch_y(x, offset):
@@ -101,6 +106,50 @@ def build_turnout(scale: dict, hand: str, frog_number: float) -> tuple[TurnoutBa
     }
 
 
+def build_integrated_turnout(scale: dict, hand: str, frog_number: float, rail: dict,
+                             flangeway_mm: float | None) -> tuple[PrintableGeometry, dict]:
+    _, initial = build_turnout(scale, hand, frog_number)
+    rail_height = rail["height_mm"]
+    # Leave the deck at the tie top so metal rail can butt against the
+    # printed running surfaces without its foot hitting a raised platform.
+    coupon, frog = build_frog_coupon(initial, flangeway_mm, rail_height, guarded=True, flare_wings=True)
+
+    deck, *railheads = coupon.positives
+    angle = math.radians(initial["frog_angle_deg"]) * (1 if hand == "left" else -1)
+    cos, sin = math.cos(angle), math.sin(angle)
+    tangent_stations = [x * cos + y * sin for part in railheads for x, y in part.points]
+    local_bounds = coupon.expected_bounds
+    gauge = initial["gauge_mm"]
+    approach = max(gauge, -min(tangent_stations) + 0.5)
+    exit_run = max(2 * gauge, local_bounds.max_mm[0] + gauge / 2)
+    turnout, plan = build_turnout(scale, hand, frog_number, frog_approach_mm=approach, frog_exit_mm=exit_run)
+    fx, fy = plan["frog_mm"]
+    tie_top = turnout.timbers[0].height
+    rail_top = tie_top + rail_height
+    floor = tie_top
+
+    # Ground the solid frog deck and keep it at the timber seating height.
+    bridge = replace(deck, x=deck.x + fx, y=deck.y + fy, height=floor)
+    installed = [replace(part, points=tuple((x + fx, y + fy) for x, y in part.points), z0=floor)
+                 for part in railheads]
+    parts = (*turnout.primitives, bridge, *installed)
+    bounds = rotated_bounds(parts, 0)
+    frog["frog_mm"] = plan["frog_mm"]
+    deck_bounds = rotated_bounds((bridge,), 0)
+    xb, yb, _ = deck_bounds.min_mm
+    xe, ye, _ = deck_bounds.max_mm
+    plan.update(
+        frog=frog, rail_profile_id=rail["id"], rail_top_mm=rail_top, tie_top_mm=tie_top,
+        flangeway_floor_mm=floor, tangent_before_frog_mm=approach,
+        frog_board_tangent_bounds_mm=[min(tangent_stations), max(tangent_stations)],
+        frog_board_outline_mm=[(xb, yb), (xe, yb), (xe, ye), (xb, ye)],
+        printed_railheads=[asdict(part) for part in installed],
+        outline=convex_hull([*plan["outline"], (xb, yb), (xe, yb), (xe, ye), (xb, ye)]),
+        bounds_mm=[bounds.min_mm, bounds.max_mm],
+    )
+    return PrintableGeometry(parts, (), bounds, requires_flat=True), plan
+
+
 def rail_guide(plan: dict) -> bytes:
     low, high = plan["bounds_mm"]
     x0, y0 = low[0] - 5, -high[1] - 13
@@ -117,6 +166,8 @@ def rail_guide(plan: dict) -> bytes:
         f'viewBox="{x0:.6f} {y0:.6f} {width:.6f} {height:.6f}">',
         '<g fill="none" stroke-width=".18">',
         f'<polygon points="{polyline(plan["outline"])}" stroke="#888"/>',
+        *(f'<polygon points="{polyline(part["points"])}" fill="#e5ecec" stroke="#537576"/>'
+          for part in plan.get("printed_railheads", ())),
         *(f'<polyline points="{polyline(line)}" stroke="#111"/>' for line in plan["gauge_lines"]),
         f'<circle cx="{x:.6f}" cy="{y:.6f}" r="1.25" stroke="#b15417"/>',
         f'<path d="M 0,{footer_y - 1:.6f} v 2 m 0,-1 h 50 m 0,-1 v 2" stroke="#111"/>',

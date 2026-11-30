@@ -242,6 +242,24 @@ test("guarded frog coupon checks coupled dimensions and reports both routes", as
   expect(manifest.geometry.guards.flare_angle_deg).toBe(8);
 });
 
+test("integrated turnout previews the printed frog and exports its rail guide", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Turnout base", exact: true }).click();
+  await page.getByLabel("Scale", { exact: true }).selectOption("nmra-n");
+  await page.getByLabel("Printer", { exact: true }).selectOption("db:bambu-lab-a1-mini");
+  await page.getByLabel("Print frog and guards with base").check();
+  const panel = page.getByRole("main", { name: "Turnout base workshop" });
+  const drawing = panel.getByRole("img", { name: "Turnout base and theoretical gauge lines" });
+  await expect(drawing.locator("polygon")).toHaveCount(13);
+  await panel.getByRole("button", { name: "Export integrated turnout…" }).click();
+  const receipt = panel.getByTestId("turnout-package");
+  await expect(receipt).toContainText("Check gauge 8.2532 mm", { timeout: 60_000 });
+  const dir = await receipt.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manufacturing.json"), "utf-8"));
+  expect(manifest.kind).toBe("turnout_integrated");
+  expect(fs.existsSync(path.join(dir, "RAIL_GUIDE.svg"))).toBe(true);
+});
+
 test("cant easement snaps from level to banked track and exports flat", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

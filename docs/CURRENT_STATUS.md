@@ -1,4 +1,4 @@
-NEXT: Add wing flares and integrate the frog and guards with the handlaid turnout geometry. Guarded HO and N coupons passed digital gauge and slicer checks. Physical tests are pending.
+NEXT: Physically print and handlay an integrated turnout and run the M6 acceptance checks. The integrated CAD and slicer verification is complete.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -30,7 +30,8 @@ NEXT: Add wing flares and integrate the frog and guards with the handlaid turnou
 - The Workshop S-curve preset uses a continuous change between opposite curvatures. The 150 mm HO reference snapped between equal-radius opposite curves and sliced flat. [Test results](TEST_RESULTS.md)
 - Circular curves support constant outer rail lift on a flat-bottom base. Planar transitions ease between signed end cross-levels and match the rail angles at adjoining joints. The 120 mm HO sample matched a level straight and a 0.75 mm banked curve. [Banked circular track](../apps/desktop/README.md#banked-circular-track)
 - Experimental left- and right-hand turnout bases export as flat tie webs with a full-size gauge-line guide. The N-scale No. 6 sample passed CAD and slicing checks. Operational switch components remain pending. [Turnout guide](../apps/desktop/README.md#experimental-turnout-base)
-- NMRA HO and N frog coupons export flat with optional flared guard rails. Reopened CAD verified both routes' flangeways, check gauge and span. Wing flares, base integration and physical wheel checks are pending. [Test results](TEST_RESULTS.md)
+- NMRA HO and N frog coupons export flat with optional flared guard rails. Reopened CAD verified both routes' flangeways, check gauge and span. [Test results](TEST_RESULTS.md)
+- Integrated HO and N turnout prototypes print the frog, flared wings and guards at the default metal rail height. The supplied handlaying guide matches the printed placement. Hardware installation and physical operation remain pending. [M6 acceptance](Milestones/M6.md)
 - Straight and circular layout pieces can export separate flat-bottom grade risers from the elevation planner. Both reference pieces seated on three verified risers at the requested heights in CAD. Circular exports report the installed grade range and cross-level. Physical fit and running tests are pending. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The elevation planner smooths grade changes with adjustable vertical easements. Easements preserve the route endpoints and the tangent grades at both ends, and riser export stays available for straight pieces outside the eased spans. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The spatial endpoint solver matches compatible graded rail frames in XYZ, preserving pitch and cant. **Check 3D joints** reports sharp grade breaks and verifies matching slopes on an eased plan. [Spatial endpoint RPC](../core/README.md#spatial-endpoint-rpc)

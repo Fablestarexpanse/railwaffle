@@ -86,7 +86,7 @@ def _guard_rails(turnout: dict, ref: dict, f1: float, theta: float, nose_setback
 
 
 def build_frog_coupon(turnout: dict, flangeway_mm: float | None, depth_mm: float | None, *,
-                       guarded: bool = False) -> tuple[PrintableGeometry, dict]:
+                       guarded: bool = False, flare_wings: bool = False) -> tuple[PrintableGeometry, dict]:
     ref = frog_reference(turnout["scale_id"])
     if ref is None:
         raise ValueError("Choose NMRA HO or N to use the frog coupon's reference limits")
@@ -126,15 +126,35 @@ def build_frog_coupon(turnout: dict, flangeway_mm: float | None, depth_mm: float
     )
     sign = 1 if turnout["hand"] == "left" else -1
     floor_mm = 1.2
+    wings = None
+    if flare_wings:
+        ho = turnout["scale_id"] == "nmra-ho"
+        mouth = max(1.5 * ref["width_max_mm"], width + 25.4 * (0.030 if ho else 0.015))
+        angle_deg = 8.0
+        start = nose_setback / math.cos(half_angle) + 0.5
+        stop = start + (mouth - width) / math.tan(math.radians(angle_deg))
+        wings = {"start_mm": start, "end_mm": stop, "mouth_mm": mouth, "angle_deg": angle_deg,
+                 "references": [f"{_RP13_ROOT}/rp-{number}.pdf" for number in ("13.7", "13.8")]}
     parts = []
-    for role, planes in constraints:
+    for index, (role, planes) in enumerate(constraints):
         points = blank
         for plane in planes:
             points = _clip(points, *plane)
+        if wings and role == "wing":
+            tx, ty = (cos, sin) if index <= 2 else (1, 0)
+            points = _clip(points, -tx, -ty, -wings["start_mm"])
         points = convex_hull((x, sign * y) for x, y in points)
         if len(points) < 3:
             raise ValueError("Frog angle and flangeway leave no room for a coupon wing")
         parts.append(PolygonPrism(tuple(points), floor_mm, depth, role))
+    if wings:
+        for tx, ty, nx, ny in ((1, 0, 0, -1), (cos, sin, -sin, cos)):
+            # Move both faces at the open end so the printed rail keeps its width.
+            face = [(wings["start_mm"], width), (wings["end_mm"], wings["mouth_mm"]),
+                    (wings["end_mm"], wings["mouth_mm"] + wing_width),
+                    (wings["start_mm"], width + wing_width)]
+            points = convex_hull((s * tx + n * nx, sign * (s * ty + n * ny)) for s, n in face)
+            parts.append(PolygonPrism(tuple(points), floor_mm, depth, "wing_flare"))
     guards = None
     if guarded:
         rails, guards = _guard_rails(turnout, ref, width, theta, nose_setback, wing_width, floor_mm, depth)
@@ -156,4 +176,6 @@ def build_frog_coupon(turnout: dict, flangeway_mm: float | None, depth_mm: float
     }
     if guarded:
         plan["guards"] = guards
+    if wings:
+        plan["wing_flares"] = wings
     return geometry, plan

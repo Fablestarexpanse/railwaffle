@@ -30,6 +30,8 @@ Use `uv run rw turnout frog-export --request turnout.json` or `turnout.frog_expo
 
 Pass `"guarded": true` to add flared guard rails and straight stock rails. The solver accepts only combinations where check gauge C, span S = C − F1, and stock flangeway F2 = G − C all fit the reference ranges. The guarded N default is 0.75 mm for F1. The optional `geometry.guards` manifest entry records the nominal dimensions and the extents of the parallel and flared faces.
 
+`rw turnout integrated-generate --request turnout.json` previews the integrated prototype and `rw turnout integrated-export --request turnout.json` exports it. Both accept the ordinary turnout inputs and an optional `flangeway_mm`. Export also accepts `formats`, project-local `out_dir` and optional `printer`. The RPC counterparts are `turnout.integrated_generate` and `turnout.integrated_export`. The deck stays at tie-top height and the printed railheads reach the selected scale's default metal rail height. Use the integrated package's own guide when laying the remaining rails.
+
 ## Printable grade supports
 
 Use `rw manufacture grade-supports --request grade-supports.json` or the `manufacturing.grade_supports` RPC. The request selects a straight, sets the rail heights along the direction from `start_end`, and gives the benchwork elevation in the same reference system.

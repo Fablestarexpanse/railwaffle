@@ -313,17 +313,21 @@ def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
     return _publish(manifest, geometries, target)
 
 
-def export_turnout(base: TurnoutBase, plan: dict, printer: dict | None, formats: tuple[str, ...], target: Path) -> dict:
-    part_id = "turnout-base"
+def export_turnout(base: TurnoutBase | PrintableGeometry, plan: dict, printer: dict | None,
+                   formats: tuple[str, ...], target: Path) -> dict:
+    integrated = "frog" in plan
+    part_id = "integrated-turnout" if integrated else "turnout-base"
     plates = []
     if printer is not None:
-        pose = next(placement_candidates(base.primitives, resolve_bed(printer), 0), None)
+        parts = base.positives if integrated else base.primitives
+        pose = next(placement_candidates(parts, resolve_bed(printer), 0), None)
         if pose is None:
             raise ValueError("The whole turnout base does not fit the selected printer")
         plates.append({"plate_index": 0, "placements": [dict(asdict(pose), plate_index=0, part_id=part_id)]})
     guide = rail_guide(plan)
     manifest = {
-        "schema": SCHEMA, "kind": "turnout_base", "algorithm": "rw-turnout-base/1",
+        "schema": SCHEMA, "kind": "turnout_integrated" if integrated else "turnout_base",
+        "algorithm": "rw-turnout-integrated/1" if integrated else "rw-turnout-base/1",
         "experimental": True, "geometry": plan, "printer": printer, "formats": formats, "plates": plates,
         "parts": [{"id": part_id, "local_bounds": _bounds(base)}],
         "guide_sha256": hashlib.sha256(guide).hexdigest(),
@@ -423,6 +427,23 @@ def _assembly(manifest: dict) -> str:
         ])
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
+    elif manifest["kind"] == "turnout_integrated":
+        plan = manifest["geometry"]
+        frog = plan["frog"]
+        guards = frog["guards"]
+        lines.extend([
+            f"Experimental {plan['hand']}-hand No. {plan['frog_number']:g} integrated turnout.",
+            "", "Print flat. Print `RAIL_GUIDE.svg` at 100% (1:1) and verify its 50 mm scale bar. "
+                "Shaded areas mark the printed railheads. Fit metal rail to the unshaded approaches and exits.",
+            "", f"Use rail profile `{plan['rail_profile_id']}`. The printed running surface is "
+                f"{plan['rail_top_mm']:.4f} mm above the bed. The theoretical frog is at X = {plan['frog_mm'][0]:.3f} mm.",
+            "", f"Both routes have frog gap {frog['flangeway_mm']:.4f} mm, check gauge {guards['check_gauge_mm']:.4f} mm, "
+                f"and span {guards['span_mm']:.4f} mm. Check these at the parallel faces after printing. "
+                "The wing and guard ends widen beyond the working gaps.",
+            "", "Fit switch points, a throwbar, and any electrical pickups or isolation required for your layout. "
+                "Before fitting it into a layout, check the running surfaces with a track gauge and roll a test wheelset "
+                "through both routes in both directions.",
+        ])
     elif manifest["kind"] == "turnout_frog_coupon":
         plan = manifest["geometry"]
         guards = plan.get("guards")

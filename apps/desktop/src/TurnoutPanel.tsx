@@ -15,6 +15,9 @@ type TurnoutPlan = {
   gauge_lines: Point2[][];
   timbers: [number, number, number, number][];
   bounds_mm: [number[], number[]];
+  frog?: { guards: GuardDimensions };
+  printed_railheads?: { role: string; points: Point2[] }[];
+  frog_board_outline_mm?: Point2[];
   frog_reference: {
     width_min_mm: number; width_target_mm: number; width_max_mm: number;
     width_guarded_default_mm: number;
@@ -33,6 +36,9 @@ function TurnoutDrawing({ plan }: { plan: TurnoutPlan }) {
     <polygon points={points(plan.outline)} fill="#304b50" />
     {plan.timbers.map(([x, y, width, height]) =>
       <rect key={x} x={x} y={-y - height} width={width} height={height} fill="#537176" />)}
+    {plan.frog_board_outline_mm && <polygon points={points(plan.frog_board_outline_mm)} fill="#537176" />}
+    {plan.printed_railheads?.map((rail, index) =>
+      <polygon key={index} points={points(rail.points)} fill="#9ababa" stroke="#2c565b" strokeWidth=".2" />)}
     {plan.gauge_lines.map((path, index) =>
       <polyline key={index} points={points(path)} fill="none" stroke={index < 2 ? "#d7e4e7" : "#efbd7b"}
         strokeWidth="1.3" vectorEffect="non-scaling-stroke" />)}
@@ -52,9 +58,12 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
   const [width, setWidth] = useState("");
   const [depth, setDepth] = useState("");
   const [guarded, setGuarded] = useState(false);
+  const [integrated, setIntegrated] = useState(false);
   const frogNumber = Number(frog);
   const valid = scaleId !== "custom" && frogNumber >= 4 && frogNumber <= 12;
-  const current = valid && plan?.scale_id === scaleId && plan.hand === hand && plan.frog_number === frogNumber ? plan : null;
+  const useIntegrated = integrated && (scaleId === "nmra-ho" || scaleId === "nmra-n");
+  const current = valid && plan?.scale_id === scaleId && plan.hand === hand && plan.frog_number === frogNumber &&
+    Boolean(plan.frog) === useIntegrated ? plan : null;
   const reference = current?.frog_reference;
   const widthValid = !width || (reference && Number(width) >= reference.width_min_mm && Number(width) <= reference.width_max_mm);
   const depthValid = !depth || (reference && Number(depth) >= reference.depth_min_mm && Number(depth) <= 3);
@@ -64,12 +73,13 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
     setError("");
     setExported(null);
     if (valid) {
-      rpc<TurnoutPlan>("turnout.generate", { scale_id: scaleId, hand, frog_number: frogNumber })
+      rpc<TurnoutPlan>(useIntegrated ? "turnout.integrated_generate" : "turnout.generate",
+        { scale_id: scaleId, hand, frog_number: frogNumber })
         .then((value) => { if (active) setPlan(value); })
         .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
     }
     return () => { active = false; };
-  }, [scaleId, hand, frogNumber, valid]);
+  }, [scaleId, hand, frogNumber, valid, useIntegrated]);
 
   useEffect(() => {
     setWidth("");
@@ -83,14 +93,16 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
     setExported(null);
     const separator = projectRoot.includes("\\") ? "\\" : "/";
     try {
-      const result = await rpc<{ package_dir: string; manifest: { geometry: { guards?: GuardDimensions } } }>(
-        coupon ? "turnout.frog_export" : "turnout.export", {
+      const method = coupon ? "turnout.frog_export" : useIntegrated ? "turnout.integrated_export" : "turnout.export";
+      const result = await rpc<{ package_dir: string; manifest: { geometry: { guards?: GuardDimensions; frog?: { guards: GuardDimensions } } } }>(
+        method, {
         scale_id: current.scale_id, hand: current.hand, frog_number: current.frog_number, printer,
         out_dir: `${projectRoot.replace(/[\\/]$/, "")}${separator}turnouts`,
         formats: ["stl", "step"],
         ...(coupon && { guarded, flangeway_mm: width === "" ? null : Number(width), depth_mm: depth === "" ? null : Number(depth) }),
       });
-      setExported({ plan: current, coupon, directory: result.package_dir, guards: result.manifest.geometry.guards });
+      const geometry = result.manifest.geometry;
+      setExported({ plan: current, coupon, directory: result.package_dir, guards: geometry.guards ?? geometry.frog?.guards });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -100,7 +112,8 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
 
   return <>
     <h2>Experimental turnout base</h2>
-    <p>Print flat for handlaid metal rail. Fit the switch points, frog and guard rails separately.</p>
+    <p>{useIntegrated ? "Print the frog, wings and guards with the base. Fit the metal approaches and switch hardware separately."
+      : "Print flat for handlaid metal rail. Fit the switch points, frog and guard rails separately."}</p>
     <fieldset className="layout-controls" disabled={busy}>
       <legend>Turnout geometry</legend>
       <label>Hand<select value={hand} onChange={(event) => setHand(event.target.value === "right" ? "right" : "left")}>
@@ -108,6 +121,10 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
       </select></label>
       <label>Frog number<input type="number" min="4" max="12" step="any" value={frog}
         onChange={(event) => setFrog(event.target.value)} /></label>
+      {(scaleId === "nmra-ho" || scaleId === "nmra-n") && <label className="toggle">
+        <input type="checkbox" checked={integrated} onChange={(event) => setIntegrated(event.target.checked)} />
+        Print frog and guards with base
+      </label>}
     </fieldset>
     {!valid && <p>{scaleId === "custom" ? "Choose a named scale to generate the turnout base." : "Enter a frog number from 4 to 12."}</p>}
     {!current && !error && valid && <p role="status">Calculating turnout geometry…</p>}
@@ -120,7 +137,9 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
         <div><dt>Base length</dt><dd>{current.length_mm.toFixed(2)} mm</dd></div>
       </dl>
     </>}
-    <button className="primary" disabled={!current || busy} onClick={() => void exportPart(false)}>Export turnout base…</button>
+    <button className="primary" disabled={!current || busy} onClick={() => void exportPart(false)}>
+      {useIntegrated ? "Export integrated turnout…" : "Export turnout base…"}
+    </button>
     {reference && <fieldset className="layout-controls frog-coupon" disabled={busy}>
       <legend>Frog test coupon</legend>
       <label>Flangeway width (mm)<input type="number" step="any" value={width}

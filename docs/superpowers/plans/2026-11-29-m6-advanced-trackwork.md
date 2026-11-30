@@ -15,6 +15,7 @@
 - [x] Add transitions between level and banked track with matching end frames.
 - [x] Prototype flat frog coupons and measure flangeway width and depth for NMRA HO and N.
 - [x] Prototype flared guard rails and stock rails on the frog coupon. Verify check gauge and span on both routes.
-- [ ] Add wing flares, integrate the turnout components and verify physical wheel travel on the assembled parts.
+- [x] Add wing flares and integrate turnout components with a flat base and matching handlaying guide.
+- [ ] Print and assemble the prototype, then pass the physical wheel and switch checks in the [M6 acceptance record](../../Milestones/M6.md).
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

@@ -26,7 +26,7 @@ from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.manufacturing.connectors import fastened_track
 from railwaffle.manufacturing.frog import build_frog_coupon, frog_reference
 from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
-from railwaffle.manufacturing.turnout import build_turnout
+from railwaffle.manufacturing.turnout import build_integrated_turnout, build_turnout
 from railwaffle.manufacturing.vertical_track import VerticalProfile
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
@@ -442,6 +442,27 @@ def turnout_frog_export(scale_id: str, hand: str, frog_number: float, formats: l
     coupon, detail = build_frog_coupon(plan, flangeway_mm, depth_mm, guarded=guarded)
     return delivery.export_frog_coupon(coupon, detail, printer_get(printer), delivery.export_formats(formats),
                                        safe_out_dir(out_dir))
+
+
+def _integrated_turnout(scale_id: str, hand: str, frog_number: float, flangeway_mm: float | None):
+    reg = registry()
+    if not isinstance(scale_id, str) or scale_id not in reg.scales:
+        raise ValueError("Choose a named scale for the integrated turnout")
+    scale = reg.scales[scale_id]
+    rail = reg.rail_profiles[scale["experimental_defaults"]["rail_profile"]]
+    return build_integrated_turnout(scale, hand, frog_number, rail, flangeway_mm)
+
+
+def turnout_integrated_generate(scale_id: str, hand: str, frog_number: float,
+                                 flangeway_mm: float | None = None) -> dict:
+    _, plan = _integrated_turnout(scale_id, hand, frog_number, flangeway_mm)
+    return dict(plan, frog_reference=frog_reference(scale_id))
+
+
+def turnout_integrated_export(scale_id: str, hand: str, frog_number: float, formats: list[str], out_dir: str,
+                               printer: dict | None = None, flangeway_mm: float | None = None) -> dict:
+    geometry, plan = _integrated_turnout(scale_id, hand, frog_number, flangeway_mm)
+    return delivery.export_turnout(geometry, plan, printer_get(printer), delivery.export_formats(formats), safe_out_dir(out_dir))
 
 
 def manufacturing_grade_supports(params: dict, out_dir: str, formats: list[str], start_end: str,

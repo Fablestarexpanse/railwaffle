@@ -76,7 +76,7 @@ def main(argv=None) -> int:
         command = manufacture.add_parser(operation)
         command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     turnout = sub.add_parser("turnout").add_subparsers(dest="operation", required=True)
-    for operation in ("generate", "export", "frog-export"):
+    for operation in ("generate", "export", "frog-export", "integrated-generate", "integrated-export"):
         turnout.add_parser(operation).add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
 

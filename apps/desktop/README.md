@@ -52,7 +52,13 @@ Print the base flat. Print the guide at **100%** or **actual size** and measure 
 
 For **NMRA HO** and **NMRA N**, use **Frog test coupon** below the turnout preview. It shares the turnout's hand and frog number. Leave the flangeway fields blank to use the displayed defaults, or enter a width and depth within the shown limits. Export STL and STEP, print flat, then measure across the parallel channel walls and down from the running surface. The clipped nose and wing rails let you measure F1, the gap at the frog. [NMRA S-3.2](https://www.nmra.org/sites/default/files/standards/sandrp/Mech/S/s-3.2_track_standard_scale.pdf)
 
-Turn on **Include flared guard rails** to add both stock and guard rails to the coupon. The export reports check gauge, span and the guard gap on both routes. The guarded N default uses a 0.75 mm frog gap so those dimensions can all fit the reference limits at 9.00 mm track gauge. The coupon is for gauge and print-fit checks. Wing flares, switch hardware, electrical behavior and physical wheel travel remain to be tested on the assembled turnout. [Guard-rail placement](https://www.nmra.org/sites/default/files/standards/sandrp/General/RP/rp-13.5.pdf) · [Flangeway flares](https://www.nmra.org/sites/default/files/standards/sandrp/General/RP/rp-13.8.pdf)
+Turn on **Include flared guard rails** to add both stock and guard rails to the coupon. The export reports check gauge, span and the guard gap on both routes. The guarded N default uses a 0.75 mm frog gap so those dimensions can all fit the reference limits at 9.00 mm track gauge. Use the coupon for gauge and print-fit checks. [Guard-rail placement](https://www.nmra.org/sites/default/files/standards/sandrp/General/RP/rp-13.5.pdf) · [Flangeway flares](https://www.nmra.org/sites/default/files/standards/sandrp/General/RP/rp-13.8.pdf)
+
+### Integrated turnout prototype
+
+For **NMRA HO** or **NMRA N**, turn on **Print frog and guards with base**. The preview shows the printed railheads. It recalculates the lead and exit length to fit the straight frog section, so use the guide from the same export for rail placement. Choose **Export integrated turnout…** for STL, STEP, assembly notes, and the 1:1 guide. The notes specify the matching metal rail profile.
+
+Print flat, lay the remaining metal rails, and fit switch points and a throwbar. Check track gauge, check gauge, span and both flangeways on each route before rolling a wheelset through. [M6 physical acceptance](../../docs/Milestones/M6.md)
 
 ## Banked circular track
 
