@@ -243,6 +243,30 @@ test("elevation meets a route target with adjustable piece grades and operating 
   await expect(elevation.getByRole("img", { name: "Side profile of track elevations" })).toBeVisible();
 });
 
+test("elevation exports verified flat grade supports for the selected laid straight", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Printer", { exact: true }).selectOption("db:bambu-lab-a1-mini");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  await page.getByRole("button", { name: "Elevation", exact: true }).click();
+  const elevation = page.getByRole("region", { name: "Elevation planning" });
+  await elevation.getByLabel("Start elevation (mm)").fill("10");
+  await elevation.getByLabel("Target elevation (mm)").fill("12.4");
+  const panel = elevation.getByRole("group", { name: "Printable grade supports" });
+  await panel.getByLabel("Benchwork elevation (mm)").fill("0");
+  await panel.getByLabel("Support count").fill("3");
+  await panel.getByLabel("Support length (mm)").fill("12");
+  await panel.getByRole("button", { name: "Export grade supports…" }).click();
+  const output = page.getByTestId("grade-support-package");
+  await expect(output).toContainText("3 supports for 1A → 1B saved and verified");
+  const folder = await output.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(folder, "manufacturing.json"), "utf-8"));
+  expect(manifest.rail_elevations_mm).toEqual([10, 12.4]);
+  expect(manifest.parts).toHaveLength(3);
+  expect(manifest.files).toHaveLength(6);
+  expect(manifest.files.every((file: { verification: { checks: { flat_support: boolean } } }) => file.verification.checks.flat_support)).toBe(true);
+});
+
 test("wooden tie jig export is optional and writes verified STL and STEP", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Export…" }).click();

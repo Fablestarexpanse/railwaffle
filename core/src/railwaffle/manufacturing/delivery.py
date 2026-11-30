@@ -9,13 +9,14 @@ from tempfile import TemporaryDirectory
 from time import sleep
 
 from railwaffle import GENERATOR_VERSION
-from railwaffle.cad.primitives import primitive_payload
+from railwaffle.cad.primitives import Box, primitive_payload
 from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid, needs_flat_check
 from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
 from railwaffle.manufacturing.connectors import (
     DEFAULT_JOINER_CLEARANCE_MM, ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
     finite_number, validate_connector,
 )
+from railwaffle.manufacturing.grade_supports import GradeSupport, plan_grade_supports
 from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
 from railwaffle.manufacturing.segmentation import SegmentationOptions, plan_segmentation
 
@@ -111,7 +112,7 @@ def _placement_list(raw: list) -> list[PlatePlacement]:
     return placements
 
 
-def _bounds(geometry: PrintableGeometry) -> dict:
+def _bounds(geometry: PrintableGeometry | GradeSupport) -> dict:
     bounds = geometry.expected_bounds
     return {"min": bounds.min_mm, "max": bounds.max_mm,
             "size": tuple(hi - lo for lo, hi in zip(bounds.min_mm, bounds.max_mm))}
@@ -219,6 +220,37 @@ def export_plan(request: PlanningRequest, formats: tuple[str, ...], target: Path
     return _publish(manifest, geometries, target)
 
 
+def export_grade_supports(model: dict, printer: dict | None, formats: tuple[str, ...], target: Path, *,
+                          start_end: str, start_mm: float, end_mm: float, bench_mm: float,
+                          count: int, run_mm: float) -> dict:
+    if start_end not in ("A", "B"):
+        raise ValueError("Support placement must start at track end A or B")
+    supports, horizontal = plan_grade_supports(model, start_mm, end_mm, bench_mm, count, run_mm)
+    bed = resolve_bed(printer) if printer is not None else None
+    geometries = {f"support-{i:02d}": support for i, support in enumerate(supports, 1)}
+    plates = []
+    for i, (part_id, support) in enumerate(geometries.items()):
+        if bed is None:
+            break
+        envelope = Box(support.run_mm / 2, 0, 0, support.run_mm, support.width_mm,
+                       support.expected_bounds.max_mm[2], 0, "grade_support_bounds")
+        pose = next(placement_candidates((envelope,), bed, 0), None)
+        if pose is None:
+            raise ValueError(f"{part_id} does not fit the usable size of the selected printer")
+        plates.append({"plate_index": i, "placements": [dict(asdict(pose), plate_index=i, part_id=part_id)]})
+    manifest = {
+        "schema": SCHEMA, "kind": "grade_supports", "algorithm": "rw-grade-supports/1",
+        "source_hash": model["param_hash"], "printer": printer, "formats": formats,
+        "start_end": start_end, "rail_elevations_mm": [start_mm, end_mm], "benchwork_elevation_mm": bench_mm,
+        "horizontal_run_mm": horizontal, "installed_grade_percent": 100 * ((end_mm - start_mm) / horizontal),
+        "parts": [{"id": part_id, "local_bounds": _bounds(support), **asdict(support)}
+                  for part_id, support in geometries.items()],
+        "plates": plates,
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, geometries, target)
+
+
 def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
     spec = _connector(connector)
     bed = resolve_bed(printer)
@@ -257,6 +289,19 @@ def _assembly(manifest: dict) -> str:
             left, right = joint["endpoint_ids"]
             lines.append(f"- Seam `{joint['id']}` at {joint['station_mm']:g} mm mates `{left}` to `{right}` "
                          f"({joint['connector']['style']}, {joint['verification']}).")
+    elif manifest["kind"] == "grade_supports":
+        start = manifest["start_end"]
+        stop = "B" if start == "A" else "A"
+        lines.extend(["Print each riser on its flat underside. Dry-fit the straight before gluing its base to the sloped tops.", "",
+                      f"Measure horizontally from the projection of track base end {start} onto the benchwork. "
+                      f"Point each riser's local +X toward end {stop}. The installed distance between the ends is "
+                      f"{manifest['horizontal_run_mm']:.3f} mm.", ""])
+        for part in manifest["parts"]:
+            lines.append(f"- `{part['id']}` center at {part['center_from_start_mm']:.3f} mm. Top height is "
+                         f"{part['near_height_mm']:.3f} mm at the {start}-facing edge and "
+                         f"{part['far_height_mm']:.3f} mm at the {stop}-facing edge.")
+        if not manifest["plates"]:
+            lines.extend(["", "Printer fit was not checked because no printer was selected."])
     else:
         lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
     lines.extend(["", "## Slicer handoff", "",
@@ -302,10 +347,10 @@ def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) ->
         raise ValueError(f"conflicting or corrupt manufacturing package at {package}: {error}") from error
 
 
-def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], formats: tuple[str, ...]) -> list[dict]:
+def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | GradeSupport], formats: tuple[str, ...]) -> list[dict]:
     files = []
     for part_id, geometry in geometries.items():
-        solid = geometry.solid() if geometry.slots or geometry.requires_flat else None
+        solid = geometry.solid() if geometry.requires_flat or geometry.slots else None
         solid_checks = {"flat": True} if solid is not None and (
             geometry.requires_flat or needs_flat_check(geometry.positives)
         ) else {}
@@ -326,7 +371,7 @@ def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry], form
     return files
 
 
-def _publish(manifest: dict, geometries: dict[str, PrintableGeometry], target: Path) -> dict:
+def _publish(manifest: dict, geometries: dict[str, PrintableGeometry | GradeSupport], target: Path) -> dict:
     formats = manifest["formats"]
     package = target / f"rw_{manifest['kind']}_{manifest['plan_id']}_{'-'.join(formats)}"
     names = {f"{part}.{fmt}": (part, fmt) for part in geometries for fmt in formats}

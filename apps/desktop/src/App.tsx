@@ -188,7 +188,8 @@ export default function App() {
           <PlanEditor model={state.result.model} preview={state.result.preview} params={params} onChange={editParams} />}
         {view !== "edit" && view !== "layout" &&
           <Viewport preview={state.result?.preview ?? null} model={state.result?.model ?? null} view={view} />}
-        <LayoutView hidden={view !== "layout"} result={!state.busy && !state.error ? state.result : null} />
+        <LayoutView hidden={view !== "layout"} result={!state.busy && !state.error ? state.result : null}
+          printer={printer} projectRoot={catalog.meta.project_root} />
         {view !== "edit" && view !== "layout" && state.result?.preview && <div className="viewport-legend"><span aria-hidden="true" />
           {state.result.preview.rails.length ? "Metal rails · preview only" : "Printed rails · part of the solid"}
         </div>}

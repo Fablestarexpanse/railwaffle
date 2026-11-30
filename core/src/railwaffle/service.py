@@ -401,6 +401,20 @@ def manufacturing_connector_coupon(connector: dict, printer: dict, out_dir: str)
     return delivery.export_coupon(connector, _required_printer(printer), safe_out_dir(out_dir))
 
 
+def manufacturing_grade_supports(params: dict, out_dir: str, formats: list[str], start_end: str,
+                                 start_mm: float, end_mm: float, bench_mm: float, count: int, run_mm: float,
+                                 printer: dict | None = None) -> dict:
+    selected = delivery.export_formats(formats)
+    result = _generate_track(params, None, preview=False)
+    if result["model"] is None:
+        raise ValueError("geometry is invalid: " + result["findings"][0]["what"])
+    return delivery.export_grade_supports(
+        result["model"], printer_get(printer), selected, safe_out_dir(out_dir), start_end=start_end,
+        start_mm=_number(start_mm, "start rail elevation"), end_mm=_number(end_mm, "end rail elevation"),
+        bench_mm=_number(bench_mm, "benchwork elevation"), count=count, run_mm=_number(run_mm, "support length"),
+    )
+
+
 def _catalog() -> Catalog:
     root = project_root()
     path = (root / ".railwaffle" / "catalog.sqlite3").resolve()

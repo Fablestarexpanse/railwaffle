@@ -20,6 +20,27 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 - For `manufacture export`, keep the original fields, add the accepted `plan_id`, set `formats` to `["stl", "step"]` or either format alone, and supply an absolute `out_dir` inside the RailWaffle project folder. Include the accepted `placements` for a manual layout. The package includes verified part files, `manufacturing.json`, and `ASSEMBLY.md`.
 - For `manufacture coupon`, provide `connector`, `printer`, and `out_dir`. A `top_slot` connector requires `tongue_width_mm`, `tongue_length_mm`, `height_mm`, `clearance_mm`, and `provenance`. Set `provenance.kind` to `user_experimental` for trial dimensions.
 
+## Printable grade supports
+
+Use `rw manufacture grade-supports --request grade-supports.json` or the `manufacturing.grade_supports` RPC. The request selects a straight, sets the rail heights along the direction from `start_end`, and gives the benchwork elevation in the same reference system.
+
+```json
+{
+  "params": {"kind": "straight", "scale_id": "nmra-ho", "length_mm": 120},
+  "printer": {"id": "db:bambu-lab-a1-mini"},
+  "start_end": "A",
+  "start_mm": 10,
+  "end_mm": 12.4,
+  "bench_mm": 0,
+  "count": 3,
+  "run_mm": 12,
+  "formats": ["stl", "step"],
+  "out_dir": "C:\\path\\to\\project\\grade-supports"
+}
+```
+
+`run_mm` is the horizontal footprint of each support along the track. Placement positions are measured horizontally from the projected start of the track base. The result includes the actual installed run of the tilted straight and an assembly sheet for placing the risers. Omit `printer` for files without a bed-fit check.
+
 ## Calibration results
 
 Export a calibration kit from the Workshop or with `uv run rw calibration --scale nmra-ho --out <project-folder>`. Follow its `PRINT_AND_TEST.md`. Copy `MEASUREMENTS_TEMPLATE.json` to `MEASUREMENTS.json` and keep it with the original `kit.json` inside the project.

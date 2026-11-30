@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { ElevationView } from "./ElevationView";
-import type { ElevationPiece } from "./layoutElevation";
+import type { PlacedElevationPiece } from "./layoutElevation";
 import { centerline } from "./PlanEditor";
 import { rpc } from "./rpc";
-import type { Point2, TrackEndpoint, TrackResult } from "./types";
+import type { Point2, PrinterRef, TrackEndpoint, TrackResult } from "./types";
 
 type Placement = { rotation_rad: number; translation_mm: Point2 };
 type Piece = {
   kind: string;
   gauge: number;
   length: number;
+  params: Record<string, unknown>;
   line: Point2[];
   ends: TrackEndpoint[];
   joint: { target: string; source: string } | null;
@@ -31,6 +32,7 @@ function place(result: TrackResult & { model: NonNullable<TrackResult["model"]> 
     kind: model.centerline.kind,
     gauge: model.gauge_mm,
     length: model.centerline.length_mm,
+    params: model.params,
     line: centerline(model, preview).map(translate),
     ends: model.endpoints.map((end) => ({
       ...end,
@@ -56,10 +58,12 @@ function routeFrom(pieces: Piece[]) {
     start = opposite(previous);
     previous = linked.get(start);
   }
-  const route: ElevationPiece[] = [];
+  const route: PlacedElevationPiece[] = [];
   for (let from: string | undefined = start; from; from = linked.get(opposite(from))) {
     const id = Number(from.split(":")[0]);
-    route.push({ id, from: from.replace(":", ""), to: opposite(from).replace(":", ""), length: pieces[id - 1].length });
+    const piece = pieces[id - 1];
+    route.push({ id, from: from.replace(":", ""), to: opposite(from).replace(":", ""), length: piece.length,
+      kind: piece.kind, params: piece.params, railTop: piece.ends[0].rail_top_z });
   }
   return route;
 }
@@ -86,7 +90,9 @@ function LayoutPlan({ pieces, open }: { pieces: Piece[]; open: Set<string> }) {
   </svg>;
 }
 
-export function LayoutView({ result, hidden }: { result: TrackResult | null; hidden: boolean }) {
+export function LayoutView({ result, hidden, printer, projectRoot }: {
+  result: TrackResult | null; hidden: boolean; printer: PrinterRef | null; projectRoot: string;
+}) {
   const [pieces, setPieces] = useState<Piece[]>([]);
   const [target, setTarget] = useState("");
   const [source, setSource] = useState("A");
@@ -155,7 +161,7 @@ export function LayoutView({ result, hidden }: { result: TrackResult | null; hid
     {pieces.length > 0 ? <>
       {!showElevation && <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} />}
       <div className="elevation-shell" hidden={!showElevation}>
-        <ElevationView route={routeFrom(pieces)} locked={locked} setLocked={lockGrade} />
+        <ElevationView route={routeFrom(pieces)} locked={locked} setLocked={lockGrade} printer={printer} projectRoot={projectRoot} />
       </div>
     </>
       : <p className="layout-empty">Place the current track to start a layout.</p>}

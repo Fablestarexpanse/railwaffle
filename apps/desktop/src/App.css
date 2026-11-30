@@ -129,6 +129,9 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .elevation-view figure svg { max-height: 130px; }
 .elevation-view figure circle { fill: #eabf8b; }
 .elevation-line { fill: none; stroke: #eabf8b; stroke-width: 2; }
+.grade-supports { margin: 12px 14px; overflow-wrap: anywhere; }
+.grade-supports .layout-controls { padding: 0; }
+.grade-supports fieldset > p { margin: 10px 0; }
 .stock-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .stock-options label { flex: 1; min-width: 90px; }
 .stock-options label input { width: 100%; }

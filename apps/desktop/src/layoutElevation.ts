@@ -1,11 +1,14 @@
 export type ElevationPiece = { id: number; from: string; to: string; length: number };
+export type PlacedElevationPiece = ElevationPiece & {
+  kind: string; params: Record<string, unknown>; railTop: number;
+};
 type ProfileInput = {
   start: number;
   target: { kind: "height" | "grade"; value: number };
   locked: Readonly<Record<number, number>>;
 };
 
-export function elevationProfile(route: ElevationPiece[], { start, target, locked }: ProfileInput) {
+export function elevationProfile<T extends ElevationPiece>(route: T[], { start, target, locked }: ProfileInput) {
   let lockedRise = 0;
   let remainingRun = 0;
   for (const { id, length } of route) {

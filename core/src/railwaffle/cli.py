@@ -66,7 +66,7 @@ def main(argv=None) -> int:
     mcp_command.add_argument("--allow-catalog-writes", action="store_true",
                              help="Enable saving a reviewed STEP return as a new catalog revision")
     manufacture = sub.add_parser("manufacture").add_subparsers(dest="operation", required=True)
-    for operation in ("plan", "place", "export", "coupon"):
+    for operation in ("plan", "place", "export", "coupon", "grade-supports"):
         command = manufacture.add_parser(operation)
         command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
@@ -89,7 +89,7 @@ def main(argv=None) -> int:
         elif a.cmd == "calibration-results":
             resp = rpc.handle({"id": "cli", "method": "calibration.list_results", "params": {"kit_id": a.kit_id}})
         elif a.cmd == "manufacture":
-            operation = "connector_coupon" if a.operation == "coupon" else a.operation
+            operation = "connector_coupon" if a.operation == "coupon" else a.operation.replace("-", "_")
             raw = a.request
             if not raw.lstrip().startswith(("{", "[")):
                 raw = Path(raw).read_text(encoding="utf-8-sig")

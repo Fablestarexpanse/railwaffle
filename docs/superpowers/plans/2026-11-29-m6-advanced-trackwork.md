@@ -4,6 +4,7 @@
 - [x] Build and independently inspect a flat transition solid. Carry variable curvature through sleeper placement, preview, exports, and whole-part manufacturing. Verify bed contact, offsets, and the absence of unsupported surfaces before making these paths printable.
 - [x] Verify cut clearance and connector fit digitally, then enable transition segmentation. Physical fit remains pending.
 - [x] Snap multiple tracks into a planar Workshop layout and plan elevations from a target height or grade, with overrides for individual pieces.
-- [ ] Add printable grade supports for flat track, then tackle spatial endpoint targets, vertical transitions, S-curves, cant, and turnouts in tested slices.
+- [x] Export separate printable risers for flat-printed straight track. Verify the top heights and placement digitally and leave physical fit pending.
+- [ ] Extend spatial endpoint targets, vertical transitions, curved grade supports, S-curves, cant, and turnouts in tested slices.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

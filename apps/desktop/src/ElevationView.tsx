@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { elevationProfile, type ElevationPiece } from "./layoutElevation";
+import { GradeSupports } from "./GradeSupports";
+import { elevationProfile, type PlacedElevationPiece } from "./layoutElevation";
+import type { PrinterRef } from "./types";
 
 const NMRA_GUIDE = "https://www.nmra.org/beginners-guide-part-2-layout-planning";
 const mm = (value: number) => value.toFixed(2);
@@ -18,8 +20,9 @@ function ProfileChart({ pieces }: { pieces: NonNullable<ReturnType<typeof elevat
   </svg>;
 }
 
-export function ElevationView({ route, locked, setLocked }: {
-  route: ElevationPiece[]; locked: Record<number, number>; setLocked: (id: number, value?: number) => void;
+export function ElevationView({ route, locked, setLocked, printer, projectRoot }: {
+  route: PlacedElevationPiece[]; locked: Record<number, number>; setLocked: (id: number, value?: number) => void;
+  printer: PrinterRef | null; projectRoot: string;
 }) {
   const [start, setStart] = useState("0");
   const [targetKind, setTargetKind] = useState<"height" | "grade">("height");
@@ -68,6 +71,6 @@ export function ElevationView({ route, locked, setLocked }: {
       })}</tbody>
     </table>
     <p>Grades are rise divided by horizontal run. The default 2% warning is a planning guideline. <a href={NMRA_GUIDE}>NMRA layout planning guide</a></p>
-    <p>Use these elevations to plan the installed track. Exported pieces are flat.</p>
+    {profile && !profile.missesTarget && <GradeSupports pieces={profile.pieces} printer={printer} projectRoot={projectRoot} />}
   </section>;
 }
