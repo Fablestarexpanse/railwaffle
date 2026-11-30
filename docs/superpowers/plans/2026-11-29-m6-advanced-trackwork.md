@@ -11,7 +11,8 @@
 - [x] Export curved grade supports with verified seat geometry and installed grade and cross-level.
 - [x] Add an S-curve preset to the Workshop. Reuse the signed-curvature transition so existing geometry, layout, saved designs, and manufacturing accept the preset. Verify both circular joins and slice a representative flat export.
 - [x] Export constant cant on whole circular hybrid track. Ground the base and tie undersides, measure reopened rail seats, and check rail-up directions on joins.
-- [ ] Prototype turnouts in tested slices.
+- [x] Prototype a flat turnout base and a 1:1 gauge-line guide. Verify frog geometry and mirrored previews, then export and slice a representative part.
 - [ ] Add transitions between level and banked track with matching end frames.
+- [ ] Prototype operational turnout components and verify flangeways, check gauge and wheel travel.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

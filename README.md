@@ -22,6 +22,8 @@ The Workshop generates straights, circular curves, and transition curves, includ
 
 Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. The Workshop snaps multiple pieces into a plan and exports flat-bottom vertical transitions and risers for straights and circular curves. [Layout and elevation guide](apps/desktop/README.md#layout-and-elevation) · [Current status](docs/CURRENT_STATUS.md)
 
+The experimental turnout tool exports a flat base for handlaid metal rail and a full-size gauge-line guide. [Turnout guide](apps/desktop/README.md#experimental-turnout-base)
+
 ## Architecture
 
 The Python core owns generation, validation, manufacturing plans, and exports. The Tauri and React Workshop uses the same core as the `rw` CLI. build123d and OpenCASCADE provide STEP and detailed solids. Manifold supplies hybrid straight and circular print meshes. The optional SolidCraft adapter verifies STEP and supports local MCP exchange. [SolidCraft and MCP acceptance](docs/Milestones/M4.md)

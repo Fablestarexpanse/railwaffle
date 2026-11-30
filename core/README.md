@@ -20,6 +20,12 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 - For `manufacture export`, keep the original fields, add the accepted `plan_id`, set `formats` to `["stl", "step"]` or either format alone, and supply an absolute `out_dir` inside the RailWaffle project folder. Include the accepted `placements` for a manual layout. The package includes verified part files, `manufacturing.json`, and `ASSEMBLY.md`.
 - For `manufacture coupon`, provide `connector`, `printer`, and `out_dir`. A `top_slot` connector requires `tongue_width_mm`, `tongue_length_mm`, `height_mm`, `clearance_mm`, and `provenance`. Set `provenance.kind` to `user_experimental` for trial dimensions.
 
+## Experimental turnout base
+
+Run `uv run rw turnout generate --request turnout.json` to get the geometry, or call `turnout.generate` over RPC. Pass a named `scale_id`, `hand` of `left` or `right`, and a `frog_number` from 4 to 12. The preview uses a circular closure and a straight branch through the theoretical frog. It follows the NMRA frog-angle convention and uses an experimental lead. [NMRA TN-12, equations I-1 and I-2](https://www.nmra.org/sites/default/files/standards/sandrp/General/TN/tn-12_2015.03.05.pdf)
+
+For `uv run rw turnout export --request turnout.json` or `turnout.export` over RPC, also pass `formats` and an absolute project-local `out_dir`. An optional `printer` checks fit of the whole part. Each package contains the selected CAD files, assembly notes, and a full-size gauge-line SVG.
+
 ## Printable grade supports
 
 Use `rw manufacture grade-supports --request grade-supports.json` or the `manufacturing.grade_supports` RPC. The request selects a straight, sets the rail heights along the direction from `start_end`, and gives the benchwork elevation in the same reference system.

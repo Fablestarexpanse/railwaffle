@@ -19,11 +19,12 @@ from railwaffle.manufacturing.connectors import (
 from railwaffle.manufacturing.grade_supports import CurvedGradeSupport, GradeSupport, plan_curved_grade_supports, plan_grade_supports
 from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
 from railwaffle.manufacturing.segmentation import SegmentationOptions, plan_segmentation
+from railwaffle.manufacturing.turnout import TurnoutBase, rail_guide
 from railwaffle.manufacturing.vertical_track import VerticalProfile, VerticalTrack, build_vertical_track
 
 SCHEMA = "railwaffle.manufacturing/1"
 ALGORITHM = "rw-manufacturing/1"
-ExportGeometry = PrintableGeometry | GradeSupport | CurvedGradeSupport | VerticalTrack
+ExportGeometry = PrintableGeometry | GradeSupport | CurvedGradeSupport | VerticalTrack | TurnoutBase
 
 
 def _canonical(value) -> str:
@@ -312,6 +313,25 @@ def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
     return _publish(manifest, geometries, target)
 
 
+def export_turnout(base: TurnoutBase, plan: dict, printer: dict | None, formats: tuple[str, ...], target: Path) -> dict:
+    part_id = "turnout-base"
+    plates = []
+    if printer is not None:
+        pose = next(placement_candidates(base.primitives, resolve_bed(printer), 0), None)
+        if pose is None:
+            raise ValueError("The whole turnout base does not fit the selected printer")
+        plates.append({"plate_index": 0, "placements": [dict(asdict(pose), plate_index=0, part_id=part_id)]})
+    guide = rail_guide(plan)
+    manifest = {
+        "schema": SCHEMA, "kind": "turnout_base", "algorithm": "rw-turnout-base/1",
+        "experimental": True, "geometry": plan, "printer": printer, "formats": formats, "plates": plates,
+        "parts": [{"id": part_id, "local_bounds": _bounds(base)}],
+        "guide_sha256": hashlib.sha256(guide).hexdigest(),
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, {part_id: base}, target, guide=guide)
+
+
 def _assembly(manifest: dict) -> str:
     lines = ["# Assembly", "", f"Package plan ID: `{manifest['plan_id']}`", ""]
     if manifest["kind"] == "track":
@@ -372,6 +392,19 @@ def _assembly(manifest: dict) -> str:
                       "Check rail fit and wheel travel on a physical sample before installing it."])
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
+    elif manifest["kind"] == "turnout_base":
+        plan = manifest["geometry"]
+        lines.extend([
+            f"Experimental {plan['hand']}-hand No. {plan['frog_number']:g} handlaying base.",
+            "", "Print the base flat. Print `RAIL_GUIDE.svg` at 100% (1:1) and verify the 50 mm scale bar. "
+            "Use a large sheet or tile the guide at actual size. The lines mark the inner edges of the railheads.",
+            "", f"The theoretical frog is {plan['frog_mm'][0]:.3f} mm from the inlet along the straight route. "
+            f"The diverging tangent is {plan['frog_angle_deg']:.3f}° from the straight route.",
+            "", "Fit the metal rails and supply the switch points, frog, guard rails, throw mechanism and electrical isolation. "
+            "Verify track and check gauge, flangeways, rail fit, and running clearance on a physical build.",
+        ])
+        if not manifest["plates"]:
+            lines.extend(["", "Printer fit was not checked because no printer was selected."])
     else:
         lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
     lines.extend(["", "## Slicer handoff", "",
@@ -392,10 +425,17 @@ def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) ->
             raise ValueError("package directory redirects elsewhere")
         manifest_path = package / "manufacturing.json"
         assembly_path = package / "ASSEMBLY.md"
-        if set(p.name for p in package.iterdir()) != {*names, manifest_path.name, assembly_path.name}:
+        guide_hash = expected.get("guide_sha256")
+        guide_path = package / "RAIL_GUIDE.svg"
+        expected_names = {*names, manifest_path.name, assembly_path.name}
+        if guide_hash:
+            expected_names.add(guide_path.name)
+        if set(p.name for p in package.iterdir()) != expected_names:
             raise ValueError("package file list differs")
         if any(p.is_symlink() or not p.is_file() for p in package.iterdir()):
             raise ValueError("package contains an unexpected file type")
+        if guide_hash and _sha256(guide_path) != guide_hash:
+            raise ValueError("rail guide content hash differs")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         files = manifest.pop("files")
         if _canonical(manifest) != _canonical(expected):
@@ -441,7 +481,7 @@ def _verified_files(folder: Path, geometries: dict[str, ExportGeometry], formats
     return files
 
 
-def _publish(manifest: dict, geometries: dict[str, ExportGeometry], target: Path) -> dict:
+def _publish(manifest: dict, geometries: dict[str, ExportGeometry], target: Path, *, guide: bytes | None = None) -> dict:
     formats = manifest["formats"]
     package = target / f"rw_{manifest['kind']}_{manifest['plan_id']}_{'-'.join(formats)}"
     names = {f"{part}.{fmt}": (part, fmt) for part in geometries for fmt in formats}
@@ -458,6 +498,8 @@ def _publish(manifest: dict, geometries: dict[str, ExportGeometry], target: Path
         files = _verified_files(folder, geometries, formats)
         complete = dict(manifest, files=files)
         (folder / "ASSEMBLY.md").write_bytes(assembly)
+        if guide is not None:
+            (folder / "RAIL_GUIDE.svg").write_bytes(guide)
         (folder / "manufacturing.json").write_text(
             json.dumps(complete, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8", newline="\n",
         )

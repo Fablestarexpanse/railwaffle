@@ -25,6 +25,7 @@ from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.manufacturing.connectors import fastened_track
 from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
+from railwaffle.manufacturing.turnout import build_turnout
 from railwaffle.manufacturing.vertical_track import VerticalProfile
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
@@ -410,6 +411,22 @@ def manufacturing_export(params: dict, printer: dict, options: dict, plan_id: st
 
 def manufacturing_connector_coupon(connector: dict, printer: dict, out_dir: str) -> dict:
     return delivery.export_coupon(connector, _required_printer(printer), safe_out_dir(out_dir))
+
+
+def _turnout(scale_id: str, hand: str, frog_number: float):
+    if not isinstance(scale_id, str) or scale_id not in registry().scales:
+        raise ValueError("Choose a named scale for the turnout base")
+    return build_turnout(registry().scales[scale_id], hand, frog_number)
+
+
+def turnout_generate(scale_id: str, hand: str, frog_number: float) -> dict:
+    return _turnout(scale_id, hand, frog_number)[1]
+
+
+def turnout_export(scale_id: str, hand: str, frog_number: float, formats: list[str], out_dir: str,
+                   printer: dict | None = None) -> dict:
+    base, plan = _turnout(scale_id, hand, frog_number)
+    return delivery.export_turnout(base, plan, printer_get(printer), delivery.export_formats(formats), safe_out_dir(out_dir))
 
 
 def manufacturing_grade_supports(params: dict, out_dir: str, formats: list[str], start_end: str,

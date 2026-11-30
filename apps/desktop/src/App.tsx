@@ -10,6 +10,7 @@ import { PlanEditor } from "./PlanEditor";
 import { PrinterPicker, type CustomPrinter } from "./PrinterPicker";
 import { rpc } from "./rpc";
 import { StatusBar } from "./StatusBar";
+import { TurnoutPanel } from "./TurnoutPanel";
 import { isSCurve } from "./trackShape";
 import type { CatalogRecord, Finding, Meta, PrinterRef, PrinterSummary, RailProfile, Scale } from "./types";
 import { useGenerate } from "./useGenerate";
@@ -42,7 +43,7 @@ export default function App() {
   const [advanced, setAdvanced] = useState(false);
   const [view, setView] = useState<WorkshopView>("3d");
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [workspace, setWorkspace] = useState<"track" | "manufacturing" | "catalog">("track");
+  const [workspace, setWorkspace] = useState<"track" | "manufacturing" | "catalog" | "turnout">("track");
   const [catalogRecord, setCatalogRecord] = useState<CatalogRecord | null>(null);
   const manufacturing = workspace === "manufacturing";
 
@@ -157,16 +158,17 @@ export default function App() {
             {catalog.scales.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
             <option value="custom">Custom scale and gauge…</option>
           </select>
-          <button className="primary" disabled={state.busy || !state.result?.model} onClick={() => setDialog("track")}>Export…</button>
+          {workspace !== "turnout" && <button className="primary" disabled={state.busy || !state.result?.model} onClick={() => setDialog("track")}>Export…</button>}
         </div>
       </header>
       <aside className="panel left">
         <nav aria-label="Track generators">
           <h2>Track generators</h2>
-          <button className="gen" aria-pressed={params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
-          <button className="gen" aria-pressed={params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
-          <button className="gen" aria-pressed={params.kind === "transition" && !sCurve} onClick={() => chooseGenerator("transition")}>Transition curve</button>
-          <button className="gen" aria-pressed={sCurve} onClick={() => chooseGenerator("transition", true)}>S-curve</button>
+          <button className="gen" aria-pressed={workspace !== "turnout" && params.kind === "straight"} onClick={() => chooseGenerator("straight")}>Straight track</button>
+          <button className="gen" aria-pressed={workspace !== "turnout" && params.kind === "curve"} onClick={() => chooseGenerator("curve")}>Circular curve</button>
+          <button className="gen" aria-pressed={workspace !== "turnout" && params.kind === "transition" && !sCurve} onClick={() => chooseGenerator("transition")}>Transition curve</button>
+          <button className="gen" aria-pressed={workspace !== "turnout" && sCurve} onClick={() => chooseGenerator("transition", true)}>S-curve</button>
+          <button className="gen" aria-pressed={workspace === "turnout"} onClick={() => setWorkspace("turnout")}>Turnout base</button>
           <h2>Production</h2>
           <button className="gen" aria-pressed={manufacturing} onClick={() => setWorkspace(manufacturing ? "track" : "manufacturing")}>
             Manufacturing plan
@@ -210,12 +212,15 @@ export default function App() {
           params={params} overrides={overrides} canSave={!state.busy && state.result?.statuses.geometry === "valid"}
           printer={printer} projectRoot={catalog.meta.project_root} />
       </main>}
-      <ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
+      {workspace === "turnout" && <main className="center turnout-workspace" aria-label="Turnout base workshop">
+        <TurnoutPanel scaleId={String(params.scale_id)} printer={printer} projectRoot={catalog.meta.project_root} />
+      </main>}
+      {workspace !== "turnout" && <><ParamsPanel params={params} setParams={editParams} scales={catalog.scales} rails={catalog.rails}
         copiedDefaults={copiedDefaults} advanced={advanced} setAdvanced={setAdvanced}
         tieSize={state.result?.model?.sleepers.size_mm}
         onRemoveSeatCalibration={() => editParams(removeSeatCalibration(params, true))} />
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
-        onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} />
+        onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} /></>}
       {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root}
         params={params} printer={printer} onClose={() => setDialog(null)}
         onApply={(next) => { editParams(next); setWorkspace("track"); setDialog(null); }} />}

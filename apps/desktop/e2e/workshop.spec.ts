@@ -173,6 +173,31 @@ test("transition track previews, plans one part and exports verified solids", as
   await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
 });
 
+test("experimental turnout base mirrors the branch and exports a verified kit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Turnout base", exact: true }).click();
+  await page.getByLabel("Scale", { exact: true }).selectOption("nmra-n");
+  await page.getByLabel("Printer", { exact: true }).selectOption("db:bambu-lab-a1-mini");
+  const panel = page.getByRole("main", { name: "Turnout base workshop" });
+  const drawing = panel.getByRole("img", { name: "Turnout base and theoretical gauge lines" });
+  await expect(drawing.locator("polyline")).toHaveCount(4);
+  const frog = drawing.locator("circle");
+  await expect(frog).toHaveAttribute("cy", "-4.5");
+  await panel.getByLabel("Hand").selectOption("right");
+  await expect(frog).toHaveAttribute("cy", "4.5");
+  await panel.getByLabel("Frog number").fill("5");
+  await expect(panel.getByText("11.42°")).toBeVisible();
+  await panel.getByRole("button", { name: "Export turnout base…" }).click();
+  const report = panel.getByTestId("turnout-package");
+  await expect(report).toContainText("Verified STL, STEP and the 1:1 rail guide saved", { timeout: 60_000 });
+  const folder = await report.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(folder, "manufacturing.json"), "utf-8"));
+  expect(manifest.experimental).toBe(true);
+  expect(manifest.geometry).toMatchObject({ scale_id: "nmra-n", hand: "right", frog_number: 5 });
+  expect(manifest.files.map((file: { file: string }) => file.file)).toEqual(["turnout-base.step", "turnout-base.stl"]);
+  expect(fs.existsSync(path.join(folder, "RAIL_GUIDE.svg"))).toBe(true);
+});
+
 test("constant cant exports flat and refuses a joint to a level curve", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Circular curve" }).click();

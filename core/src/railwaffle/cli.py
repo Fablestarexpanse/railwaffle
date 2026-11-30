@@ -70,6 +70,9 @@ def main(argv=None) -> int:
     for operation in ("plan", "place", "export", "coupon", "grade-supports", "vertical-transition"):
         command = manufacture.add_parser(operation)
         command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
+    turnout = sub.add_parser("turnout").add_subparsers(dest="operation", required=True)
+    for operation in ("generate", "export"):
+        turnout.add_parser(operation).add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
 
     if a.cmd == "mcp":
@@ -89,12 +92,13 @@ def main(argv=None) -> int:
                                "params": {"manifest_path": a.manifest, "measurements_path": a.measurements}})
         elif a.cmd == "calibration-results":
             resp = rpc.handle({"id": "cli", "method": "calibration.list_results", "params": {"kit_id": a.kit_id}})
-        elif a.cmd == "manufacture":
+        elif a.cmd in ("manufacture", "turnout"):
             operation = "connector_coupon" if a.operation == "coupon" else a.operation.replace("-", "_")
+            namespace = "turnout" if a.cmd == "turnout" else "manufacturing"
             raw = a.request
             if not raw.lstrip().startswith(("{", "[")):
                 raw = Path(raw).read_text(encoding="utf-8-sig")
-            request = {"id": "cli", "method": f"manufacturing.{operation}", "params": json.loads(raw)}
+            request = {"id": "cli", "method": f"{namespace}.{operation}", "params": json.loads(raw)}
             resp = json.loads(rpc._handle_json(json.dumps(request)))
         else:
             method = {"version": "meta.version", "scales": "scale.list", "printers": "printer.list",

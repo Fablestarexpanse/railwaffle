@@ -44,6 +44,12 @@ Choose **Transition curve** and enter its length and signed start and end curvat
 
 Choose **S-curve** for a smooth connection between bends in opposite directions. The preset uses the circular radius and direction in the Workshop, or starts with a left bend at 457.2 mm radius. Edit the length and both end curvatures for your layout. Use each adjoining curve's signed inverse radius in travel order. Equal and opposite end curvatures give parallel end tangents. The part prints flat and uses separate metal rail.
 
+## Experimental turnout base
+
+Choose **Turnout base** in the Workshop, select HO or N in **Scale**, and set the hand and frog number. The preview shows both routes and circles the theoretical frog. The branch runs straight through the frog. **Export turnout base…** saves verified STL and STEP, a `RAIL_GUIDE.svg`, and assembly notes. A selected printer must fit the whole base.
+
+Print the base flat. Print the guide at **100%** or **actual size** and measure its 50 mm scale bar before using it. The guide shows the inner edges of the railheads. Fit the metal rail, switch points, frog, guard rails and throw mechanism separately. A working turnout needs physical checks of gauge, flangeways and wheel travel.
+
 ## Banked circular track
 
 Choose **Circular curve** and enter **Outer rail lift (mm)**. The value sets the height difference between the rail centers, and the curve direction determines which rail goes up. Leave it blank or set it to zero for level track. The underside stays flat and the sloped seats accept separate metal rails. Use **Export…** to export the whole part as STL or STEP.
