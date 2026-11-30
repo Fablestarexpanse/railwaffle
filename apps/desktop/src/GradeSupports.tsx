@@ -1,16 +1,15 @@
 import { useState } from "react";
-import type { PlacedElevationPiece } from "./layoutElevation";
+import { defaultBenchwork, type PlacedElevationPiece, type ProfilePiece } from "./layoutElevation";
 import { rpc } from "./rpc";
 import type { PrinterRef } from "./types";
 
-type ProfilePiece = PlacedElevationPiece & { fromElevation: number; toElevation: number };
 type SupportPackage = {
   package_dir: string;
   manifest: { parts: { id: string; center_from_start_mm: number }[] };
 };
 
 export function GradeSupports({ pieces, blockedPieces, printer, projectRoot }: {
-  pieces: ProfilePiece[]; blockedPieces: ReadonlySet<number>; printer: PrinterRef | null; projectRoot: string;
+  pieces: (PlacedElevationPiece & ProfilePiece)[]; blockedPieces: ReadonlySet<number>; printer: PrinterRef | null; projectRoot: string;
 }) {
   const [pieceId, setPieceId] = useState("");
   const [bench, setBench] = useState("");
@@ -22,7 +21,7 @@ export function GradeSupports({ pieces, blockedPieces, printer, projectRoot }: {
   const straights = pieces.filter(({ kind, id }) => kind === "straight" && !blockedPieces.has(id));
   const selected = straights.find(({ id }) => String(id) === pieceId) ?? straights[0];
   if (!selected) return null;
-  const defaultBench = Math.min(...pieces.map((piece) => Math.min(piece.fromElevation, piece.toElevation) - piece.railTop)) - 2;
+  const defaultBench = defaultBenchwork(pieces);
   const defaultRun = Math.min(12, selected.length / (2 * Math.max(2, Number(count))));
 
   async function exportSupports() {
@@ -46,7 +45,7 @@ export function GradeSupports({ pieces, blockedPieces, printer, projectRoot }: {
     }
   }
 
-  return <form className="grade-supports" onSubmit={(event) => { event.preventDefault(); if (!busy) void exportSupports(); }}>
+  return <form className="elevation-export" onSubmit={(event) => { event.preventDefault(); if (!busy) void exportSupports(); }}>
     <fieldset disabled={busy}>
       <legend>Printable grade supports</legend>
       <div className="layout-controls">

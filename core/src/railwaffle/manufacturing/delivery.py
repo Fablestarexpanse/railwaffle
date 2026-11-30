@@ -19,6 +19,7 @@ from railwaffle.manufacturing.connectors import (
 from railwaffle.manufacturing.grade_supports import GradeSupport, plan_grade_supports
 from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
 from railwaffle.manufacturing.segmentation import SegmentationOptions, plan_segmentation
+from railwaffle.manufacturing.vertical_track import VerticalProfile, VerticalTrack, build_vertical_track
 
 SCHEMA = "railwaffle.manufacturing/1"
 ALGORITHM = "rw-manufacturing/1"
@@ -112,7 +113,7 @@ def _placement_list(raw: list) -> list[PlatePlacement]:
     return placements
 
 
-def _bounds(geometry: PrintableGeometry | GradeSupport) -> dict:
+def _bounds(geometry: PrintableGeometry | GradeSupport | VerticalTrack) -> dict:
     bounds = geometry.expected_bounds
     return {"min": bounds.min_mm, "max": bounds.max_mm,
             "size": tuple(hi - lo for lo, hi in zip(bounds.min_mm, bounds.max_mm))}
@@ -251,6 +252,35 @@ def export_grade_supports(model: dict, printer: dict | None, formats: tuple[str,
     return _publish(manifest, geometries, target)
 
 
+def export_vertical_transition(model: dict, profile: VerticalProfile, printer: dict | None,
+                               formats: tuple[str, ...], target: Path, station: float) -> dict:
+    geometry = build_vertical_track(model, profile)
+    bounds = geometry.expected_bounds
+    part_id = "vertical-transition"
+    plates = []
+    if printer is not None:
+        y0, y1 = bounds.min_mm[1], bounds.max_mm[1]
+        x0, x1 = geometry.base_limits
+        envelope = Box((x0 + x1) / 2, (y0 + y1) / 2, 0,
+                       x1 - x0, y1 - y0, bounds.max_mm[2], 0, "vertical_transition_bounds")
+        pose = next(placement_candidates((envelope,), resolve_bed(printer), 0), None)
+        if pose is None:
+            raise ValueError("Vertical transition does not fit the usable size of the selected printer")
+        plates.append({"plate_index": 0, "placements": [dict(asdict(pose), plate_index=0, part_id=part_id)]})
+    manifest = {
+        "schema": SCHEMA, "kind": "vertical_transition", "algorithm": "rw-vertical-transition/1",
+        "source_hash": model["param_hash"], "printer": printer, "formats": formats,
+        "profile": asdict(profile), "station_range_mm": [station, station + profile.length_mm],
+        "rail_end_mm": profile.rail_height(profile.length_mm),
+        "base_end_relief_mm": [geometry.base_limits[0], profile.length_mm - geometry.base_limits[1]],
+        "gauge_mm": model["gauge_mm"],
+        "rail_profile_id": model["rail"]["id"],
+        "parts": [{"id": part_id, "local_bounds": _bounds(geometry)}], "plates": plates,
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, {part_id: geometry}, target)
+
+
 def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
     spec = _connector(connector)
     bed = resolve_bed(printer)
@@ -302,6 +332,21 @@ def _assembly(manifest: dict) -> str:
                          f"{part['far_height_mm']:.3f} mm at the {stop}-facing edge.")
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
+    elif manifest["kind"] == "vertical_transition":
+        start, stop = manifest["station_range_mm"]
+        profile = manifest["profile"]
+        relief_a, relief_b = manifest["base_end_relief_mm"]
+        lines.extend([f"Replace route stations {start:g}–{stop:g} mm with this part. Shorten the adjoining "
+                      f"straights by {profile['length_mm'] / 2:g} mm of horizontal run on each side of the original joint.", "",
+                      "Print flat and orient local +X in the route's travel direction. Mount it on the specified "
+                      "benchwork datum and fit continuous metal rail through the easement.", "",
+                      f"Plastic end relief is {relief_a:.3f} mm at the near end and {relief_b:.3f} mm at the far end. "
+                      "Position local X = 0 at the start station, referenced to the rail tops.", "",
+                      f"Rail reference heights run from {profile['rail_start_mm']:.3f} to {manifest['rail_end_mm']:.3f} mm, "
+                      f"with grades {profile['start_grade_percent']:g}% and {profile['end_grade_percent']:g}% at the ends.", "",
+                      "Check rail fit and wheel travel on a physical sample before installing it."])
+        if not manifest["plates"]:
+            lines.extend(["", "Printer fit was not checked because no printer was selected."])
     else:
         lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
     lines.extend(["", "## Slicer handoff", "",
@@ -347,7 +392,7 @@ def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) ->
         raise ValueError(f"conflicting or corrupt manufacturing package at {package}: {error}") from error
 
 
-def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | GradeSupport], formats: tuple[str, ...]) -> list[dict]:
+def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | GradeSupport | VerticalTrack], formats: tuple[str, ...]) -> list[dict]:
     files = []
     for part_id, geometry in geometries.items():
         solid = geometry.solid() if geometry.requires_flat or geometry.slots else None
@@ -371,7 +416,7 @@ def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | Grad
     return files
 
 
-def _publish(manifest: dict, geometries: dict[str, PrintableGeometry | GradeSupport], target: Path) -> dict:
+def _publish(manifest: dict, geometries: dict[str, PrintableGeometry | GradeSupport | VerticalTrack], target: Path) -> dict:
     formats = manifest["formats"]
     package = target / f"rw_{manifest['kind']}_{manifest['plan_id']}_{'-'.join(formats)}"
     names = {f"{part}.{fmt}": (part, fmt) for part in geometries for fmt in formats}

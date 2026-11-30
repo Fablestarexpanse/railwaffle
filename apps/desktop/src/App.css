@@ -134,9 +134,9 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .joint-alignment { margin: 12px 14px; }
 .vertical-easements > label { display: block; margin: 6px 0; }
 .vertical-easements input[type="number"] { display: block; width: 10em; }
-.grade-supports { margin: 12px 14px; overflow-wrap: anywhere; }
-.grade-supports .layout-controls { padding: 0; }
-.grade-supports fieldset > p { margin: 10px 0; }
+.elevation-export { margin: 12px 14px; overflow-wrap: anywhere; }
+.elevation-export .layout-controls { padding: 0; }
+.elevation-export fieldset > p { margin: 10px 0; }
 .stock-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .stock-options label { flex: 1; min-width: 90px; }
 .stock-options label input { width: 100%; }

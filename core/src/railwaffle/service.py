@@ -24,6 +24,7 @@ from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.manufacturing.connectors import fastened_track
 from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
+from railwaffle.manufacturing.vertical_track import VerticalProfile
 from railwaffle.validation.findings import apply_overrides, evaluate, from_invalid, statuses
 
 _log = get_logger("service")
@@ -413,6 +414,25 @@ def manufacturing_grade_supports(params: dict, out_dir: str, formats: list[str],
         start_mm=_number(start_mm, "start rail elevation"), end_mm=_number(end_mm, "end rail elevation"),
         bench_mm=_number(bench_mm, "benchwork elevation"), count=count, run_mm=_number(run_mm, "support length"),
     )
+
+
+def manufacturing_vertical_transition(params: dict, out_dir: str, formats: list[str], length_mm: float,
+                                      rail_start_mm: float, start_grade_percent: float, end_grade_percent: float,
+                                      benchwork_mm: float, station_mm: float = 0, printer: dict | None = None) -> dict:
+    selected = delivery.export_formats(formats)
+    profile = VerticalProfile(_number(length_mm, "transition length"), _number(rail_start_mm, "start rail height"),
+                              _number(start_grade_percent, "start grade"), _number(end_grade_percent, "end grade"),
+                              _number(benchwork_mm, "benchwork elevation"))
+    station = _number(station_mm, "start station")
+    if station < 0 or not math.isfinite(station + profile.length_mm):
+        raise ValueError("Transition stations must be nonnegative and finite")
+    if not isinstance(params, dict) or params.get("kind") != "straight":
+        raise ValueError("Printable vertical transitions require a straight track design")
+    result = _generate_track({**params, "length_mm": profile.length_mm}, None, preview=False)
+    if result["model"] is None:
+        raise ValueError("geometry is invalid: " + result["findings"][0]["what"])
+    return delivery.export_vertical_transition(result["model"], profile, printer_get(printer), selected,
+                                               safe_out_dir(out_dir), station)
 
 
 def _catalog() -> Catalog:

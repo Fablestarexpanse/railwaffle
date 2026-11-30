@@ -66,7 +66,7 @@ def main(argv=None) -> int:
     mcp_command.add_argument("--allow-catalog-writes", action="store_true",
                              help="Enable saving a reviewed STEP return as a new catalog revision")
     manufacture = sub.add_parser("manufacture").add_subparsers(dest="operation", required=True)
-    for operation in ("plan", "place", "export", "coupon", "grade-supports"):
+    for operation in ("plan", "place", "export", "coupon", "grade-supports", "vertical-transition"):
         command = manufacture.add_parser(operation)
         command.add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)

@@ -50,6 +50,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Printable grade supports for straights | Software complete | Flat-bottom risers seat the straight at its target end elevations in CAD. Physical fit is pending |
 | M6 Vertical easement planning | Complete | Plan editable crest and sag profiles with continuous grades and fixed route endpoint heights |
 | M6 Spatial joint alignment | Complete | Solve compatible graded rail frames and flag slope mismatches in the elevation planner |
+| M6 Printable vertical transition | Software complete | Export a flat-bottom easement with curved metal rail seats. Physical rail fit is pending |
 | Fully printed straight rail mode | Complete | Whole HO reference passed flat checks and sliced with supports disabled |
 | Fully printed rail wheel fit and wear | Blocked | Requires physical parts and tests with the intended rolling stock |
 | Optional sleeper details | Complete | Toggle tie plates, select fastener style, and resize detail to suit the printer |

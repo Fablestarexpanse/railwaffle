@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GradeSupports } from "./GradeSupports";
 import { JointAlignment } from "./JointAlignment";
+import { VerticalTransitionExport } from "./VerticalTransitionExport";
 import { elevationOnProfile, elevationProfile, gradeChanges, planVerticalEasements,
   type PlacedElevationPiece, type ProfilePiece, type VerticalEasement } from "./layoutElevation";
 import type { PrinterRef } from "./types";
@@ -127,6 +128,8 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
     </table>
     <p>Grades are rise divided by horizontal run. The default 2% warning is a planning guideline. <a href={NMRA_GUIDE}>NMRA layout planning guide</a></p>
     {profile && !profile.missesTarget && !easements?.error && <JointAlignment pieces={profile.pieces} curves={curves} />}
+    {profile && !profile.missesTarget && !easements?.error && <VerticalTransitionExport
+      pieces={profile.pieces} curves={curves} printer={printer} projectRoot={projectRoot} />}
     {blockedPieces.size > 0 && <p>Pieces through an easement require a curved profile. Riser export is available for straight pieces outside the easements.</p>}
     {profile && !profile.missesTarget && !easements?.error && <GradeSupports
       pieces={profile.pieces} blockedPieces={blockedPieces} printer={printer} projectRoot={projectRoot} />}

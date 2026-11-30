@@ -41,6 +41,12 @@ Use `rw manufacture grade-supports --request grade-supports.json` or the `manufa
 
 `run_mm` is the horizontal footprint of each support along the track. Placement positions are measured horizontally from the projected start of the track base. The result includes the actual installed run of the tilted straight and an assembly sheet for placing the risers. Omit `printer` for files without a bed-fit check.
 
+## Printable vertical transitions
+
+Use `rw manufacture vertical-transition --request transition.json` or `manufacturing.vertical_transition`. Supply a straight hybrid design as `params`, the horizontal `length_mm`, the `rail_start_mm` and `benchwork_mm` heights in the same datum, and `start_grade_percent` and `end_grade_percent` in the route's travel direction. Set `station_mm` to the start of the replacement span in the layout, or omit it for station zero. Supply `formats` and a project-local `out_dir`. The optional `printer` checks bed fit.
+
+The export preserves cross-track gauge and uses the named rail height as a vertical offset above the seats. It relieves the plastic end faces where adjoining tilted straights would intrude, with the original rail-reference stations kept in the manifest. Printed rails, skewed ties, mounting holes and end joiners are refused in this prototype.
+
 ## Calibration results
 
 Export a calibration kit from the Workshop or with `uv run rw calibration --scale nmra-ho --out <project-folder>`. Follow its `PRINT_AND_TEST.md`. Copy `MEASUREMENTS_TEMPLATE.json` to `MEASUREMENTS.json` and keep it with the original `kit.json` inside the project.

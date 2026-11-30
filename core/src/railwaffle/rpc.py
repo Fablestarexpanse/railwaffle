@@ -49,6 +49,7 @@ METHODS = {
     "manufacturing.export": lambda p: service.manufacturing_export(**p),
     "manufacturing.connector_coupon": lambda p: service.manufacturing_connector_coupon(**p),
     "manufacturing.grade_supports": lambda p: service.manufacturing_grade_supports(**p),
+    "manufacturing.vertical_transition": lambda p: service.manufacturing_vertical_transition(**p),
     "catalog.save_track": lambda p: service.catalog_save_track(**p),
     "catalog.get": lambda p: service.catalog_get(**p),
     "catalog.list": lambda p: service.catalog_list(**p),

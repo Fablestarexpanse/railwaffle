@@ -306,6 +306,17 @@ test("vertical easement smooths the grade change and keeps the endpoint heights"
   const supports = elevation.getByRole("group", { name: "Printable grade supports" });
   await expect(supports.getByLabel("Track piece").locator("option")).toHaveCount(1);
   await expect(supports.getByLabel("Track piece")).toHaveValue("3");
+  const printable = elevation.getByRole("group", { name: "Printable vertical transition" });
+  await printable.getByLabel("Benchwork elevation (mm)").fill("0");
+  await printable.getByRole("button", { name: "Export vertical transition" }).click();
+  const exportedTransition = page.getByTestId("vertical-transition-package");
+  await expect(exportedTransition).toContainText("saved and verified as STL and STEP");
+  const transitionFolder = await exportedTransition.locator("code").innerText();
+  const transition = JSON.parse(fs.readFileSync(path.join(transitionFolder, "manufacturing.json"), "utf-8"));
+  expect(transition.station_range_mm).toEqual([90, 150]);
+  expect(transition.rail_end_mm).toBeCloseTo(10.6, 10);
+  expect(transition.files).toHaveLength(2);
+  expect(transition.files.every((file: { verification: { checks: { flat_support: boolean } } }) => file.verification.checks.flat_support)).toBe(true);
   await joint.getByRole("spinbutton").fill("0");
   await expect(joint).toContainText("Sharp joint");
   await expect(rows.nth(1).getByRole("cell").nth(2)).toHaveText("10.00");

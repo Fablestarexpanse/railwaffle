@@ -50,11 +50,13 @@ Open **Elevation** in the layout to set a starting rail height and a target end 
 
 Turn on **Smooth grade changes** when the plotted route has a grade break. Set a **Default easement length** or override it for one joint. Enter `0` to leave that joint sharp. Each blue curve spans an equal distance on each side of its joint and matches the adjoining grades at its ends. The table reports the smoothed heights at piece ends and the original tangent grades. The route keeps its starting and ending elevations. Shorten any curves that overlap or extend past the adjoining pieces.
 
-Choose **Check 3D joints** to compare both approaches at each planned rail joint. The results show joint rail height, the grade on each side in travel order, and any mismatch. An easement can match both endpoint frames in the plan even before a physical transition piece is available.
+Choose **Check 3D joints** to compare both approaches at each planned rail joint. The results show joint rail height, the grade on each side in travel order, and any mismatch.
+
+Under **Printable vertical transition**, pick a straight-in-plan easement and export STL and STEP. Use the same benchwork elevation as adjoining risers and follow `ASSEMBLY.md` for the replacement span and cutbacks. The underside prints flat and the rail seats follow the vertical curve. The prototype uses hybrid track with unskewed ties and omits mounting holes and end joiners. Fit continuous metal rail through the eased span. Test rail seating and wheel travel on a physical sample before installation.
 
 **Printable grade supports** exports separate, flat-bottom risers for a selected straight. Choose the number of supports, their horizontal length, and the benchwork elevation. Leave benchwork blank to place it 2 mm below the lowest estimated base in the route. Pick the same benchwork elevation for all pieces sharing a bench. The STL and STEP package includes `ASSEMBLY.md` with support positions, heights, and the placement direction. Dry-fit the straight before gluing it to the sloped tops.
 
-Track exports remain flat. The riser exporter skips straight pieces crossed by an easement. Printable vertical transition geometry, supports for curved track, saveable layouts, and crossing and clearance checks are future work.
+Track exports have a flat underside. The riser exporter skips straight pieces crossed by an easement. Supports for curved track, saveable layouts, and crossing and clearance checks are future work.
 
 ## Wooden tie jig
 

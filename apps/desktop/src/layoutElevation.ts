@@ -13,6 +13,10 @@ export type GradeChange = {
   before: number; after: number; maxLength: number;
 };
 export type VerticalEasement = GradeChange & { from: number; to: number; length: number };
+
+export function defaultBenchwork(pieces: (PlacedElevationPiece & ProfilePiece)[]) {
+  return Math.min(...pieces.map((piece) => Math.min(piece.fromElevation, piece.toElevation) - piece.railTop)) - 2;
+}
 type ProfileInput = {
   start: number;
   target: { kind: "height" | "grade"; value: number };
