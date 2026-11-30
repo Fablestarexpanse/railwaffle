@@ -75,7 +75,7 @@ To make printable hybrid track from a transition, use the normal generation and 
 uv run rw export --scale nmra-ho --kind transition --length 120 --start-curvature 0 --end-curvature 0.0021872265966754157 --out "C:\path\to\project\exports"
 ```
 
-The exporters reopen the result and verify one connected body with its underside on the bed. A transition must fit the printer as a whole part, with cut connectors disabled. Use metal rail with the printed seats.
+The exporters reopen each part and verify one connected body with its underside on the bed. Use `manufacture plan` to split an oversized planar transition and optionally add the support-free `top_slot` connector at each cut. Cut stations preserve the source sleeper positions and end curvature. The plan refuses protected cuts, cuts through sleepers, and connector footprints that leave the base. Use metal rail with the printed seats.
 
 ## Fully printed straight track
 

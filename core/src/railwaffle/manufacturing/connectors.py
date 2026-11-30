@@ -118,10 +118,22 @@ def _end_box(endpoint: Endpoint, start: float, end: float, width: float, z: floa
     return Box(x + center * math.cos(heading), y + center * math.sin(heading), z, end - start, width, height, heading, role)
 
 
-def _check_lateral_support(base: Primitive, width: float, reach: float) -> None:
+def _check_lateral_support(base: Primitive, width: float, reach: float, end: Endpoint, *, incoming: bool) -> None:
     if isinstance(base, AnnularSector):
         radius = abs(base.cy)
         clearance = min(radius - width / 2 - base.r_in, base.r_out - math.hypot(radius + width / 2, reach))
+    elif isinstance(base, PolygonPrism):
+        from manifold3d import CrossSection
+
+        start, stop = (0.0, reach) if incoming else (-reach, 0.0)
+        # Check the connector's inboard portion with a small lateral margin.
+        box = _end_box(end, start, stop, width + 2 * _OVERRUN_MM, 0, base.height,
+                       "slot" if incoming else "tongue")
+        rectangle = (CrossSection.square((box.length, box.width), center=True)
+                     .rotate(math.degrees(box.heading)).translate((box.x, box.y)))
+        if (rectangle - CrossSection([base.points])).area() <= _EPSILON_MM:
+            return
+        clearance = 0.0
     else:
         clearance = (base.width - width) / 2
     if clearance <= _EPSILON_MM:
@@ -144,13 +156,13 @@ def apply_connectors(segment: Segment, spec: ConnectorSpec, joins: tuple[bool, b
         first, last = segment.endpoints
         if incoming:
             slot_depth = length + clearance
-            _check_lateral_support(base, width + 2 * clearance, slot_depth)
+            _check_lateral_support(base, width + 2 * clearance, slot_depth, first, incoming=True)
             first_sleeper = next(p for p in positives if p.role in ("sleeper", "concrete_tie", "skew_tie"))
             if slot_depth + _EPSILON_MM >= rotated_bounds([first_sleeper], 0).min_mm[0]:
                 raise ValueError("slot reaches the first sleeper; use a shorter connector or another cut")
             slot = _end_box(first, -_OVERRUN_MM, slot_depth, width + 2 * clearance,
                             -_OVERRUN_MM, base.height + 2 * _OVERRUN_MM, "slot")
-            if isinstance(base, AnnularSector) and abs(base.sweep) > math.pi:
+            if isinstance(base, PolygonPrism) or (isinstance(base, AnnularSector) and abs(base.sweep) > math.pi):
                 for sleeper in (part for part in positives if part.role in ("sleeper", "concrete_tie", "skew_tie")):
                     lo, hi = (bounds := rotated_bounds([sleeper], 0)).min_mm, bounds.max_mm
                     if lo[0] <= slot_depth and hi[0] >= -_OVERRUN_MM and lo[1] <= slot.width / 2 and hi[1] >= -slot.width / 2:
@@ -159,7 +171,7 @@ def apply_connectors(segment: Segment, spec: ConnectorSpec, joins: tuple[bool, b
             ends.append(EndConnector(first.id, "slot", slot))
         if outgoing:
             overlap = min(length / 2, 1.0)
-            _check_lateral_support(base, width, overlap)
+            _check_lateral_support(base, width, overlap, last, incoming=False)
             tongue = _end_box(last, -overlap, length, width, 0, height, "tongue")
             positives = (*positives, tongue)
             ends.append(EndConnector(last.id, "tongue", tongue))

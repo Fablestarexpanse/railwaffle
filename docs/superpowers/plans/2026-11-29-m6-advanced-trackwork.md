@@ -2,7 +2,7 @@
 
 - [x] Add arc-length-stationed planar transitions with linear signed curvature. Produce gauge-line lengths, sampled footprints and endpoint frames through `geometry.transition`. Solve the rigid XY placement of compatible frames through `geometry.solve_endpoint`. Verify against independent coordinates and join the transition to existing straight and circular endpoints in a live run.
 - [x] Build and independently inspect a flat transition solid. Carry variable curvature through sleeper placement, preview, exports, and whole-part manufacturing. Verify bed contact, offsets, and the absence of unsupported surfaces before making these paths printable.
-- [ ] Verify cut clearance and connector fit before enabling transition segmentation.
+- [x] Verify cut clearance and connector fit digitally, then enable transition segmentation. Physical fit remains pending.
 - [x] Snap multiple tracks into a planar Workshop layout and plan elevations from a target height or grade, with overrides for individual pieces.
 - [ ] Add printable grade supports for flat track, then tackle spatial endpoint targets, vertical transitions, S-curves, cant, and turnouts in tested slices.
 

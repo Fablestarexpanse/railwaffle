@@ -158,6 +158,7 @@ class _SearchLimit(Exception):
 
 def _automatic(model: dict, bed: Bed, options: SegmentationOptions, cuts: list[float]) -> SegmentationResult:
     source = TrackSlices(model)
+    cuts = [cut for cut in cuts if source.clears_cut(cut)]
     last = len(cuts) + 1
     stations = (0.0, *cuts, source.path.length)
     diagonal = max((math.hypot(x1 - x0, y1 - y0) for x0, y0, x1, y1 in bed.usable_rects), default=0)
@@ -237,9 +238,6 @@ def plan_segmentation(model: dict, bed: Bed, options: SegmentationOptions) -> Se
     if model["rails"].get("integral") and (options.cut_stations_mm or options.connector.style != "none"):
         return _refusal("printed_rail_whole_only", "Fully printed rails require a whole straight part without cut connectors.",
                         "Remove cuts and connectors and use a printer bed that fits the entire part.")
-    if model["centerline"]["kind"] == "transition" and (options.cut_stations_mm or options.connector.style != "none"):
-        return _refusal("transition_whole_only", "Transition manufacturing requires a whole part without cut connectors.",
-                        "Remove the cuts and connectors and use a printer bed that fits the complete transition.")
     if options.mode == "manual":
         return _manual(model, bed, options)
     try:

@@ -6,7 +6,9 @@ from bisect import bisect_left
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
-from railwaffle.cad.primitives import Bore, Box, Primitive, from_model, mounting_bores, sleeper_groups, track_base, whole_part_only
+from railwaffle.cad.build import ARC_CHORD_TOL_MM
+from railwaffle.cad.primitives import Bore, Box, PolygonPrism, Primitive, from_model, mounting_bores, sleeper_groups, track_base, whole_part_only
+from railwaffle.cad.print_bounds import rotated_bounds
 from railwaffle.geometry.path import Arc, Line, Pose, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
 
@@ -57,8 +59,11 @@ def _safe_gaps(model: dict) -> Iterator[Interval]:
     length, width, _ = model["sleepers"]["size_mm"]
     width = model["sleepers"].get("cut_width_mm", width)
     length = model["sleepers"].get("cut_length_mm", length)
-    radius = model["centerline"]["radius_mm"]
-    half = sleeper_end_allowance(width, length, radius) / 2
+    if model["centerline"]["kind"] == "transition":
+        peak = Transition.from_centerline(model["centerline"]).peak_curvature
+        half = (width / 2) / (1 - length * peak / 2)
+    else:
+        half = sleeper_end_allowance(width, length, model["centerline"]["radius_mm"]) / 2
     for left, right in zip(stations, stations[1:]):
         if right - left > 2 * (half + _STATION_EPSILON_MM):
             yield left + half, right - half
@@ -117,21 +122,29 @@ def _slice(model: dict, path: Line | Arc | Transition, start: float, stop: float
         ) for frame in model["endpoints"])
         return Segment(segment_id, pose, (start, stop), local_stations, tuple(from_model(model)), endpoints, mounting_bores(model))
     distance = stop - start
-    if isinstance(path, Arc):
+    params = model["params"]
+    width, thickness = params["base_width_mm"], params["base_thickness_mm"]
+    if isinstance(path, Transition):
+        start_curvature, stop_curvature = path.curvature_at(start), path.curvature_at(stop)
+        local_path = Transition(distance, start_curvature, stop_curvature)
+        outline = local_path.outline(width / 2, ARC_CHORD_TOL_MM)
+        base = PolygonPrism(outline, 0.0, thickness, "base")
+    elif isinstance(path, Arc):
+        start_curvature = stop_curvature = path.curvature
         sweep = path.angle if start == 0 and stop == path.length else path.curvature * distance
         local_path = Arc(path.radius, sweep)
+        base = track_base(distance, width, thickness, path.radius, sweep)
     else:
-        sweep = 0.0
+        start_curvature = stop_curvature = 0.0
         local_path = Line(distance)
-    params = model["params"]
-    base = track_base(distance, params["base_width_mm"], params["base_thickness_mm"], getattr(local_path, "radius", None), sweep)
+        base = track_base(distance, width, thickness, None, 0.0)
     primitives = (base, *(box for group in groups for box in _local_boxes(group, pose)))
     end = local_path.pose_at(distance)
     z = model["z"]["rail_top"]
-    metadata = (path.curvature, z, model["gauge_mm"], model["rail"]["id"])
+    metadata = (z, model["gauge_mm"], model["rail"]["id"])
     endpoints = (
-        Endpoint(f"{segment_id}:A", (0.0, 0.0, z), (-1.0, 0.0, 0.0), *metadata),
-        Endpoint(f"{segment_id}:B", (end.x, end.y, z), (math.cos(end.heading), math.sin(end.heading), 0.0), *metadata),
+        Endpoint(f"{segment_id}:A", (0.0, 0.0, z), (-1.0, 0.0, 0.0), start_curvature, *metadata),
+        Endpoint(f"{segment_id}:B", (end.x, end.y, z), (math.cos(end.heading), math.sin(end.heading), 0.0), stop_curvature, *metadata),
     )
     return Segment(segment_id, pose, (start, stop), local_stations, primitives, endpoints)
 
@@ -144,6 +157,19 @@ class TrackSlices:
         self.path = _path(model)
         self.stations = model["sleepers"]["stations_mm"]
         self.groups = tuple(sleeper_groups(model))
+
+    def clears_cut(self, station: float) -> bool:
+        if not isinstance(self.path, Transition):
+            return True
+        pose = self.path.pose_at(station)
+        for sleeper_station, group in zip(self.stations, self.groups, strict=True):
+            bounds = rotated_bounds(_local_boxes(group, pose), 0)
+            if sleeper_station < station:
+                if bounds.max_mm[0] >= -_STATION_EPSILON_MM:
+                    return False
+            elif bounds.min_mm[0] <= _STATION_EPSILON_MM:
+                return False
+        return True
 
     def interval(self, start: float, stop: float) -> Segment:
         first, end = bisect_left(self.stations, start), bisect_left(self.stations, stop)
@@ -168,12 +194,12 @@ def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequenc
         raise ValueError("cut stations must be strictly increasing")
 
     gaps = tuple(_safe_gaps(model))
+    source = TrackSlices(model)
     for cut in cuts:
         if any(start <= cut <= stop for start, stop in intervals):
             raise ValueError(f"cut at {cut:g} mm is in a protected interval")
-        if not any(low + _STATION_EPSILON_MM < cut < high - _STATION_EPSILON_MM for low, high in gaps):
+        if not any(low + _STATION_EPSILON_MM < cut < high - _STATION_EPSILON_MM for low, high in gaps) or not source.clears_cut(cut):
             raise ValueError(f"cut at {cut:g} mm must lie between whole sleepers")
 
     boundaries = (0.0, *cuts, length)
-    source = TrackSlices(model)
     return [source.interval(start, stop) for start, stop in zip(boundaries, boundaries[1:])]

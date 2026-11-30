@@ -1,4 +1,4 @@
-NEXT: Verify transition cut faces and connector fit before enabling segmented transitions. Prototype printable grade supports separately. Physical fit and tape transfer tests for the jig are pending.
+NEXT: Prototype printable supports for mounting flat track on grades. Physical connector, calibration, jig and wheel-fit tests are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -26,7 +26,7 @@ NEXT: Verify transition cut faces and connector fit before enabling segmented tr
 - M5 Workshop opens saved runs and imports worksheets that can include connector fit and repeat assembly counts. The real-core browser test reopened a synthetic failed fit and zero successes after reload. [Workshop guide](../apps/desktop/README.md#calibration-results)
 - M5 calibration can apply an eligible seat observation to matching track and print settings. The synthetic +0.05 mm reference produced a flat STL at 0.025 mm clearance per side. The full track still requires physical validation. [Test results](TEST_RESULTS.md)
 - M6 planar transitions and endpoint alignment are available over RPC. The 120 mm HO reference joined a straight to a 457.2 mm radius arc with matching position, tangent and curvature. [Test results](TEST_RESULTS.md)
-- M6 whole transitions are printable through the Workshop and CLI. Both handed HO references passed the flat-support checks and sliced with supports disabled. Transition cutting and connectors are pending. [Test results](TEST_RESULTS.md)
+- M6 transitions print as whole parts or segments. The planner keeps sleepers intact and can add a flat tongue and open-top slot to each cut. The 300 mm HO sample split at 150 mm and assembled in CAD without overlap. Physical fit is pending. [Test results](TEST_RESULTS.md)
 - The Workshop snaps compatible pieces into a session layout and calculates grades and rail heights from a route target with optional locked piece grades. Export stays flat. Printable supports and vertical transitions are future work. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 - The export dialog makes a flat wooden tie jig from the current tie positions and measured stock. Push-out ports, a full-length centerline groove and the minimum-wall check are independently adjustable and optional. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 - Fully printed straight track exports integral rails in a single solid. The HO reference retained 16.50 mm gauge and sliced with supports disabled. Wheel fit and wear still require physical testing. [Workshop guide](../apps/desktop/README.md#fully-printed-straight-track)

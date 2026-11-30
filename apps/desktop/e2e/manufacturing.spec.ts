@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-async function openManufacturing(page: Page) {
+async function openManufacturing(page: Page, generator?: string) {
   await page.goto("/");
+  if (generator) await page.getByRole("button", { name: generator, exact: true }).click();
   await page.getByLabel("Printer", { exact: true }).selectOption("db:bambu-lab-a1-mini");
   await page.getByLabel("Length (mm)", { exact: true }).fill("300");
   await expect(page.getByTestId("findings")).toContainText("MFG-001");
@@ -96,6 +97,22 @@ test("manual plan verifies a coupon, accepts a move, refuses overlap, and export
   expect(written.calibration.kind).toBe("user_experimental");
   const coupon = await readPackage(page, "Export connector coupon…");
   expect(coupon.kind).toBe("connector_coupon");
+});
+
+test("Workshop cuts an oversize transition and exports matching flat connector parts", async ({ page }) => {
+  await openManufacturing(page, "Transition curve");
+  await page.getByLabel("Cut mode").selectOption("manual");
+  await page.getByLabel("Cut stations (mm)").fill("150");
+  await page.getByLabel("Connector style").selectOption("top_slot");
+  for (const [label, value] of [["Tongue width (mm)", "5"], ["Tongue length (mm)", "1"],
+    ["Connector height (mm)", "0.9"], ["Connector clearance (mm)", "0.4"]]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
+  await recalculate(page);
+  await expect(page.getByTestId("assembly-part")).toHaveCount(2);
+  const written = await readPackage(page, "Export plan…");
+  expect(written.parts.map((part: { station_range_mm: number[] }) => part.station_range_mm)).toEqual([[0, 150], [150, 300]]);
+  expect(written.files.every((file: { verification: { checks: { flat_support: boolean } } }) => file.verification.checks.flat_support)).toBe(true);
 });
 
 test("copying a printer keeps its exclusions and changes only the user profile", async ({ page, request }) => {

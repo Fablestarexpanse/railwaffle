@@ -63,7 +63,7 @@ def has_integral_rails(model: dict) -> bool:
 
 
 def whole_part_only(model: dict) -> bool:
-    return model["centerline"]["kind"] == "transition" or has_integral_rails(model) or has_fastening(model)
+    return has_integral_rails(model) or has_fastening(model)
 
 
 def has_fastening(model: dict) -> bool:

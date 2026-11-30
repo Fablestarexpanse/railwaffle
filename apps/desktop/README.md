@@ -40,7 +40,7 @@ Leave **Detail size (mm)** empty to size the features from the sleeper width, or
 
 ## Transition track
 
-Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP or plan it on the selected printer bed with connectors set to **None**. Keep its flat orientation when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)
+Choose **Transition curve** and enter its length and signed start and end curvatures in 1/mm. Zero is straight, positive bends left, and negative bends right. For a 457.2 mm radius use approximately 0.0021872266. Export the whole part as STL and STEP, or open **Manufacturing plan** for automatic cuts or manual cut stations. Enter protected intervals to keep joints out of selected areas. At a safe cut, choose **Flat tongue and open-top slot** to add a connector. The 300 mm HO reference used a 5 mm wide, 1 mm long, 0.9 mm tall tongue with 0.40 mm clearance and a cut at 150 mm. Keep parts flat when slicing. The visible rails represent the separate metal rails that fit the printed seats. [Transition RPC and CLI](../../core/README.md#planar-transition-rpc)
 
 ## Layout and elevation
 
