@@ -44,6 +44,12 @@ Choose **Transition curve** and enter its length and signed start and end curvat
 
 Choose **S-curve** for a smooth connection between bends in opposite directions. The preset uses the circular radius and direction in the Workshop, or starts with a left bend at 457.2 mm radius. Edit the length and both end curvatures for your layout. Use each adjoining curve's signed inverse radius in travel order. Equal and opposite end curvatures give parallel end tangents. The part prints flat and uses separate metal rail.
 
+## Banked circular track
+
+Choose **Circular curve** and enter **Outer rail lift (mm)**. The value sets the height difference between the rail centers, and the curve direction determines which rail goes up. Leave it blank or set it to zero for level track. The underside stays flat and the sloped seats accept separate metal rails. Use **Export…** to export the whole part as STL or STEP.
+
+Layout joins require matching rail angles. Constant bank runs all the way to each end. A transition from level track to a banked curve remains future work. Banked curves currently use unskewed ties and direct export. Set lift to zero to use mounting holes, a wooden tie jig, grade supports, or manufacturing cuts. The geometry refuses rolls over 10° or a base too thin for the lift. Rail fit and running performance still require a physical trial.
+
 ## Layout and elevation
 
 Open **Layout** and choose **Place first piece**. Set up your next track in the Workshop, select an open end and the end of the current piece, then choose **Snap current piece**. The solver checks matching gauge, rail profile, rail-top height, and curvature. For example, use a transition between a straight and a circular curve. **Remove last piece** reopens the joint it occupied. The plan stays available as you switch views during the session. The plan shows centerlines and open ends.

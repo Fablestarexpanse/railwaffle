@@ -35,6 +35,7 @@ export interface Bbox { min: number[]; max: number[]; size: number[] }
 export type TrackEndpoint = {
   id: string; position: number[]; tangent: number[]; curvature: number;
   rail_top_z: number; gauge_mm: number; rail_profile_id: string;
+  up?: number[];
 };
 export interface TrackModel {
   param_hash: string; gauge_mm: number; params: Record<string, unknown> & { experimental_fields: string[] };

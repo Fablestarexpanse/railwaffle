@@ -309,3 +309,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The Workshop seeded a transition between left and right 457.2 mm radius bends. The browser edited the length to 150 mm, snapped both ends to matching circular pieces, and exported verified STL and STEP files. The equivalent CLI sample crossed zero curvature at 75 mm and finished parallel to the start at (149.731, 8.196) mm. Reopened STL was one flat solid and reopened STEP passed CAD validity checks.
 - Bambu Studio sliced the sample on the A1 mini at 0.20 mm with supports disabled. Its 807,859 G-code bytes contained no bridge, overhang or support toolpaths. Evidence is under `out/s-curve-proof/`. Rail seating and running clearance require a physical trial.
 - All 26 Workshop browser scenarios, 22 focused core tests, seven Vitest cases and the desktop production build passed.
+
+### Flat-bottom circular cant
+
+- The CLI exported a 15° HO curve at 457.2 mm radius and 0.75 mm outer rail lift. Reopened STEP measured seat centers at 2.827 and 3.577 mm above the bed, with 2.454° of roll. Two copies joined in STEP with zero solid interference. Reopened STL passed the flat-support check as one solid. Regressions measured both turn directions, rejected a thin base and verified that zero lift produces the existing level design. An N-scale right curve with concrete ties, plates and 0.40 mm lift also exported as flat STL.
+- Bambu Studio generated 895,671 G-code bytes on an A1 mini at 0.20 mm with supports disabled. No bridge, overhang or support toolpaths appeared. See `out/cant-proof/` for the export, section image and verification output. Physical rail fit and running tests are pending.
+- All 330 core tests, 27 Workshop browser scenarios, seven Vitest cases and the desktop production build passed. The Workshop refused a joint to a level curve, accepted a matching bank and exported both verified file formats.

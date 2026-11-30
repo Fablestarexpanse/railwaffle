@@ -25,7 +25,8 @@ export function GradeSupports({ pieces, blockedPieces, printer, projectRoot }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState<{ id: number; label: string; supports: SupportPackage } | null>(null);
-  const eligible = pieces.filter(({ kind, id }) => (kind === "straight" || kind === "curve") && !blockedPieces.has(id));
+  const eligible = pieces.filter(({ kind, id, params }) => (kind === "straight" || kind === "curve") &&
+    !params.cant_mm && !blockedPieces.has(id));
   const selected = eligible.find(({ id }) => String(id) === pieceId) ?? eligible[0];
   if (!selected) return null;
   const defaultBench = defaultBenchwork(pieces);

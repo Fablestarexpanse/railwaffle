@@ -1,4 +1,4 @@
-NEXT: Prototype cant with matching rail-end frames and a flat printable underside. Physical fit and running tests are pending.
+NEXT: Prototype a flat-print turnout with verified branch geometry. Constant cant on circular track has passed export and slicer checks. Cant transitions and physical running tests are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -28,6 +28,7 @@ NEXT: Prototype cant with matching rail-end frames and a flat printable undersid
 - M6 planar transitions and endpoint alignment are available over RPC. The 120 mm HO reference joined a straight to a 457.2 mm radius arc with matching position, tangent and curvature. [Test results](TEST_RESULTS.md)
 - M6 transitions print as whole parts or segments. The planner keeps sleepers intact and can add a flat tongue and open-top slot to each cut. The 300 mm HO sample split at 150 mm and assembled in CAD without overlap. Physical fit is pending. [Test results](TEST_RESULTS.md)
 - The Workshop S-curve preset uses a continuous change between opposite curvatures. The 150 mm HO reference snapped between equal-radius opposite curves and sliced flat. [Test results](TEST_RESULTS.md)
+- Circular curves support constant outer rail lift on a flat-bottom base. The opened HO sample measured a 0.75 mm seat difference. Layout checked for matching rail angles. Transition pieces for changing the bank are pending. [Banked circular track](../apps/desktop/README.md#banked-circular-track)
 - Straight and circular layout pieces can export separate flat-bottom grade risers from the elevation planner. Both reference pieces seated on three verified risers at the requested heights in CAD. Circular exports report the installed grade range and cross-level. Physical fit and running tests are pending. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The elevation planner smooths grade changes with adjustable vertical easements. Easements preserve the route endpoints and the tangent grades at both ends, and riser export stays available for straight pieces outside the eased spans. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The spatial endpoint solver matches compatible graded rail frames in XYZ, preserving pitch and cant. **Check 3D joints** reports sharp grade breaks and verifies matching slopes on an eased plan. [Spatial endpoint RPC](../core/README.md#spatial-endpoint-rpc)

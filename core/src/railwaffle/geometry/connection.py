@@ -93,6 +93,7 @@ def _match_curvature(a: _Frame, b: _Frame) -> None:
 
 
 def solve_endpoint(fixed: dict, moving: dict) -> dict:
+    # Planar callers still need matching rail-up directions if either part is banked.
     a, b = _Frame.read(fixed), _Frame.read(moving)
     _match_rail(a, b)
     if abs(a.position[2] - b.position[2]) > _MM_TOLERANCE:
@@ -100,6 +101,11 @@ def solve_endpoint(fixed: dict, moving: dict) -> dict:
     _match_curvature(a, b)
     rotation = math.remainder(a.heading + math.pi - b.heading, math.tau)
     cosine, sine = math.cos(rotation), math.sin(rotation)
+    if fixed.get("up") is not None or moving.get("up") is not None:
+        ua = _Frame.read(fixed, spatial=True).up
+        ux, uy, uz = _Frame.read(moving, spatial=True).up
+        if math.dist(ua, (cosine * ux - sine * uy, sine * ux + cosine * uy, uz)) > _DIRECTION_TOLERANCE:
+            raise ValueError("endpoint cant is discontinuous; use a matching transition")
     bx, by, _ = b.position
     translation = [a.position[0] - (cosine * bx - sine * by), a.position[1] - (sine * bx + cosine * by)]
     if not all(math.isfinite(value) for value in translation):

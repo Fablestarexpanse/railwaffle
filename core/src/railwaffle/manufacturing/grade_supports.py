@@ -109,6 +109,8 @@ def plan_grade_supports(model: dict, start_mm: float, end_mm: float, bench_mm: f
 
 def plan_curved_grade_supports(model: dict, start_end: str, start_mm: float, end_mm: float, bench_mm: float,
                                count: int, run_mm: float) -> tuple[list[CurvedGradeSupport], dict]:
+    if model.get("cant"):
+        raise ValueError("Set outer rail lift to zero before exporting grade supports")
     _validate_support_dimensions(start_mm, end_mm, bench_mm, count, run_mm)
     centerline = model["centerline"]
     path = Arc(centerline["radius_mm"], centerline["angle_rad"])

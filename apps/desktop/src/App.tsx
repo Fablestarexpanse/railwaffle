@@ -96,6 +96,7 @@ export default function App() {
     setWorkspace("track");
     if (params.kind === kind && sCurve === reverse) return;
     const next = { ...params, kind } as Record<string, unknown>;
+    if (kind !== "curve") delete next.cant_mm;
     if (kind !== "straight" && next.manufacturing_mode === "fully_printed") {
       delete next.manufacturing_mode;
     }

@@ -56,6 +56,8 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
     <aside className="panel right">
       <h2>Geometry</h2>
       {GEOMETRY[kind].map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} />)}
+      {kind === "curve" && <NumberField k="cant_mm" label="Outer rail lift (mm)" params={params} setParams={setParams} />}
+      {kind === "curve" && Number(params.cant_mm) > 0 && <p>Banked curves export as one flat-bottom part for metal rails.</p>}
       {kind === "transition" && <p>Positive curvature bends left. Negative curvature bends right.</p>}
       {custom && (
         <fieldset>

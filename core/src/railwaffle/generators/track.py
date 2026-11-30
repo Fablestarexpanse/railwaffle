@@ -5,6 +5,7 @@ import random
 
 from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.build import ARC_CHORD_TOL_MM
+from railwaffle.cad.cant import CantedCurve
 from railwaffle.cad.print_bounds import convex_hull
 from railwaffle.geometry.path import Arc, Line, offset_point, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
@@ -453,6 +454,41 @@ def generate(reg, raw: dict) -> dict:
         model["mounting_holes"] = holes
     if joiner:
         model["end_joiner"] = joiner
+    cant_mm = p.get("cant_mm", 0)
+    if type(cant_mm) not in (int, float) or not math.isfinite(cant_mm) or cant_mm < 0:
+        raise ValueError("Outer rail lift must be a finite nonnegative number")
+    if cant_mm:
+        if not isinstance(path, Arc) or skew or holes or joiner:
+            raise GeometryInvalid("GEO-012", "Cant requires a circular curve with unskewed ties and no mounting holes or joiners.",
+                                  "The banked solid uses continuous rail seats and a flat base.",
+                                  "Use a circular curve and turn off tie skew and fastening.")
+        ratio = cant_mm / (2 * rail_centre)
+        if ratio > math.sin(math.radians(10)):
+            raise GeometryInvalid("GEO-012", "Cant exceeds the prototype's 10° roll limit.",
+                                  "Steeper banks can leave too little printable base under the lower rail.",
+                                  "Reduce the outer rail lift.")
+        roll = math.asin(-path.sign * ratio)
+        model["cant"] = {"outer_rail_lift_mm": cant_mm, "roll_rad": roll}
+        banked = CantedCurve(model)
+        try:
+            model["printed_bbox"], model["footprint"] = banked.dimensions(model["footprint"])
+        except ValueError as error:
+            raise GeometryInvalid("GEO-012", str(error), "The entire base and rail seats must stay above the build plate.",
+                                  "Reduce the outer rail lift or increase base thickness.") from error
+        for frame, heading in zip(model["endpoints"], (0, end.heading), strict=True):
+            frame["up"] = list(banked.cant.up(heading))
+        model["z"]["printed_top"] = model["printed_bbox"]["max"][2]
+        high_rail_edge = rail_centre + rail["head_width_mm"] / 2
+        assembly_top = max(z_rail + high_rail_edge * abs(math.sin(roll)), model["z"]["printed_top"])
+        outline_xs, outline_ys = zip(*model["footprint"])
+        model["assembly_bbox"] = bbox(assembly_top, outline_xs, outline_ys)
+        offset = G / 2 * math.cos(roll)
+        left_len, right_len = path.offset_length(offset), path.offset_length(-offset)
+        model["rails"].update(left_gauge_line_mm=left_len, right_gauge_line_mm=right_len,
+                              inner_gauge_line_mm=min(left_len, right_len), outer_gauge_line_mm=max(left_len, right_len))
+    else:
+        p.pop("cant_mm", None)
+        model["params"].pop("cant_mm", None)
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

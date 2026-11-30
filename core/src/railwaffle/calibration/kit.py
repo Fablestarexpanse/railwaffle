@@ -88,7 +88,7 @@ def build_kit(reg, raw: dict) -> dict:
     if not isinstance(raw, dict):
         raise ValueError("calibration params must be an object")
     track_params = {key: value for key, value in raw.items()
-                    if key not in {"kind", "length_mm", "radius_mm", "angle_deg", "seat_calibration",
+                    if key not in {"kind", "length_mm", "radius_mm", "angle_deg", "cant_mm", "seat_calibration",
                                    "tie_plates", "fastener_style", "detail_width_mm", "mounting_holes",
                                    "mounting_hole_mm", "mounting_pair_interval_ties", "mounting_pair_count",
                                    "end_joiner", "joiner_clearance_mm", "joiner_style",

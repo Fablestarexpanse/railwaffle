@@ -7,8 +7,16 @@ type JointRow = { id: string; height: number; before: number; after: number; mes
 
 function spatialFrame(endpoint: TrackEndpoint, height: number, outwardGrade: number) {
   const [x, y] = endpoint.tangent;
+  const length = Math.hypot(x, y);
+  const grade = outwardGrade / 100;
+  const vertical = Math.hypot(1, grade);
+  const up = endpoint.up && [
+    endpoint.up[0] - (x / length) * grade * endpoint.up[2] / vertical,
+    endpoint.up[1] - (y / length) * grade * endpoint.up[2] / vertical,
+    endpoint.up[2] / vertical,
+  ];
   return { ...endpoint, position: [endpoint.position[0], endpoint.position[1], height], rail_top_z: height,
-    tangent: [x, y, Math.hypot(x, y) * (outwardGrade / 100)] };
+    tangent: [x, y, length * grade], up };
 }
 
 export function JointAlignment({ pieces, curves }: {

@@ -220,6 +220,9 @@ def _automatic(model: dict, bed: Bed, options: SegmentationOptions, cuts: list[f
 
 
 def plan_segmentation(model: dict, bed: Bed, options: SegmentationOptions) -> SegmentationResult:
+    if model.get("cant"):
+        return _refusal("cant_whole_only", "Banked curves use whole-track export.",
+                        "Export directly from the Workshop or set outer rail lift to zero to use Manufacturing plan.")
     try:
         length = model["centerline"]["length_mm"]
         _validate(options, length, bed)

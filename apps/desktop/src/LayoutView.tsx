@@ -39,6 +39,7 @@ function place(result: TrackResult & { model: NonNullable<TrackResult["model"]> 
       ...end,
       position: [...translate(end.position), end.position[2]],
       tangent: [...rotate(end.tangent), end.tangent[2]],
+      ...(end.up && { up: [...rotate(end.up), end.up[2]] }),
     })),
     joint,
   };

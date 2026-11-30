@@ -10,6 +10,8 @@
 - [x] Export a flat-bottom vertical transition for a straight-in-plan easement. Verify seat elevations and clearance with adjoining tilted track.
 - [x] Export curved grade supports with verified seat geometry and installed grade and cross-level.
 - [x] Add an S-curve preset to the Workshop. Reuse the signed-curvature transition so existing geometry, layout, saved designs, and manufacturing accept the preset. Verify both circular joins and slice a representative flat export.
-- [ ] Prototype cant and turnouts in tested slices.
+- [x] Export constant cant on whole circular hybrid track. Ground the base and tie undersides, measure reopened rail seats, and check rail-up directions on joins.
+- [ ] Prototype turnouts in tested slices.
+- [ ] Add transitions between level and banked track with matching end frames.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

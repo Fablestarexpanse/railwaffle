@@ -173,6 +173,35 @@ test("transition track previews, plans one part and exports verified solids", as
   await expect(page.getByRole("img", { name: "Printer bed layout" }).locator("[data-footprint]")).toHaveCount(1);
 });
 
+test("constant cant exports flat and refuses a joint to a level curve", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Circular curve" }).click();
+  await page.getByLabel("Angle (°, + left)").fill("15");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  const layout = page.getByRole("region", { name: "Layout placement" });
+  const pieces = layout.getByRole("list", { name: "Placed track pieces" }).getByRole("listitem");
+  const snap = layout.getByRole("button", { name: "Snap current piece" });
+  await page.getByLabel("Outer rail lift (mm)").fill("0.75");
+  await snap.click();
+  await expect(layout.getByRole("alert")).toContainText("cant is discontinuous");
+  await expect(pieces).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove last piece" }).click();
+  await page.getByRole("button", { name: "Place first piece" }).click();
+  await snap.click();
+  await expect(pieces).toHaveCount(2);
+  await page.getByRole("button", { name: "Elevation", exact: true }).click();
+  await page.getByRole("button", { name: "Check 3D joints" }).click();
+  await expect(page.getByRole("table", { name: "3D joint results" })).toContainText("Frames match");
+
+  await page.getByRole("button", { name: "Export…" }).click();
+  await expect(page.getByLabel("Wooden tie jig")).toBeDisabled();
+  await page.getByRole("button", { name: "Export now" }).click();
+  const files = page.getByTestId("export-results");
+  await expect(files).toContainText("STL saved and verified", { timeout: 60_000 });
+  await expect(files).toContainText("STEP saved and verified");
+});
+
 test("S-curve preset exports and snaps between equal-radius curves in opposite directions", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Circular curve" }).click();

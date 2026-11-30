@@ -36,6 +36,7 @@ export function ExportPanel(props: Props) {
   const { kind, projectRoot, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const chooseFormats = kind === "track" || kind === "manufacturing";
+  const bankedTrack = props.kind === "track" && Number(props.params.cant_mm) > 0;
   const [title, folder] = destinations[kind];
   const separator = projectRoot.includes("\\") ? "\\" : "/";
   const [dir, setDir] = useState(`${projectRoot.replace(/[\\/]$/, "")}${separator}${folder}`);
@@ -115,8 +116,9 @@ export function ExportPanel(props: Props) {
         <label htmlFor="export_dir">Export folder</label>
         <input id="export_dir" value={dir} disabled={busy} onChange={(event) => setDir(event.target.value)} />
         {kind === "track" && <>
-          <label className="toggle"><input type="checkbox" checked={tieJig} disabled={busy}
+          <label className="toggle"><input type="checkbox" checked={tieJig} disabled={busy || bankedTrack}
             onChange={(event) => { setTieJig(event.target.checked); setLines([]); }} /> Wooden tie jig</label>
+          {bankedTrack && <p>Set outer rail lift to zero to export a wooden tie jig.</p>}
           {tieJig && <>
             <p>Export an open tray for spacing wooden ties. Lift them out with masking tape and glue them to the roadbed.</p>
             <fieldset className="stock-options"><legend>Measured wood tie dimensions</legend>

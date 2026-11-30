@@ -10,7 +10,7 @@ Milestones from the product specification (section 33).
 | M3 | Asset catalog and repeat printing | software acceptance complete |
 | M4 | SolidCraft round-trip and MCP | software acceptance complete |
 | M5 | Physical testing | calibration intake and seat application available, physical measurements pending |
-| M6 | Advanced trackwork | S-curves, spatial joint checks, printable straight-in-plan vertical easements, transition cuts and grade supports for straights and circular curves available |
+| M6 | Advanced trackwork | S-curves, constant cant on circular curves, spatial joint checks, printable vertical easements, transition cuts and grade supports available |
 | M7 | Commercial compatibility and inventory | planned |
 | M8 | Complete Layout Designer | planned |
 | M9 | Infrastructure and advanced systems | planned |
