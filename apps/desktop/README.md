@@ -54,9 +54,11 @@ Choose **Check 3D joints** to compare both approaches at each planned rail joint
 
 Under **Printable vertical transition**, pick a straight-in-plan easement and export STL and STEP. Use the same benchwork elevation as adjoining risers and follow `ASSEMBLY.md` for the replacement span and cutbacks. The underside prints flat and the rail seats follow the vertical curve. The prototype uses hybrid track with unskewed ties and omits mounting holes and end joiners. Fit continuous metal rail through the eased span. Test rail seating and wheel travel on a physical sample before installation.
 
-**Printable grade supports** exports separate, flat-bottom risers for a selected straight. Choose the number of supports, their horizontal length, and the benchwork elevation. Leave benchwork blank to place it 2 mm below the lowest estimated base in the route. Pick the same benchwork elevation for all pieces sharing a bench. The STL and STEP package includes `ASSEMBLY.md` with support positions, heights, and the placement direction. Dry-fit the straight before gluing it to the sloped tops.
+**Printable grade supports** exports separate, flat-bottom risers for a selected straight or circular curve. Choose the support count, length, and benchwork elevation. Length is measured horizontally for a straight and along the flat track centerline for a curve. Leave benchwork blank to place it 2 mm below the lowest estimated base in the route. Use the same benchwork elevation for pieces sharing a bench. The STL and STEP package includes `ASSEMBLY.md` with positions, heights, and placement directions. Dry-fit the track before gluing it to the sloped tops.
 
-Track exports have a flat underside. The riser exporter skips straight pieces crossed by an easement. Supports for curved track, saveable layouts, and crossing and clearance checks are future work.
+A rigid curve tilted to meet the planned rail heights changes grade along the curve. It also creates cross-level, a height difference between the two rails. The export reports both end grades, the grade range, and the maximum rail height difference. Use those values when checking the fit to neighboring pieces. **Check 3D joints** evaluates the planned route.
+
+The riser exporter skips pieces crossed by an easement. Saveable layouts and crossing and clearance checks are future work.
 
 ## Wooden tie jig
 

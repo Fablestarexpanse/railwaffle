@@ -10,11 +10,11 @@ Milestones from the product specification (section 33).
 | M3 | Asset catalog and repeat printing | software acceptance complete |
 | M4 | SolidCraft round-trip and MCP | software acceptance complete |
 | M5 | Physical testing | calibration intake and seat application available, physical measurements pending |
-| M6 | Advanced trackwork | spatial joint checks, printable straight-in-plan vertical easements, transition cuts and straight grade supports available |
+| M6 | Advanced trackwork | spatial joint checks, printable straight-in-plan vertical easements, transition cuts and grade supports for straights and circular curves available |
 | M7 | Commercial compatibility and inventory | planned |
 | M8 | Complete Layout Designer | planned |
 | M9 | Infrastructure and advanced systems | planned |
 
 Current detail is in `docs/CURRENT_STATUS.md` and `docs/KANBAN.md`.
 
-Printable flat-bottom risers mount a straight at the planned grade. The elevation planner exports a flat-bottom transition for an eased grade change between compatible straights. Physical attachment and rail-running tests are pending. Curved supports are future work.
+Printable flat-bottom risers mount straights and circular curves at the planned end heights. Curved exports report how the rigid tilt changes grade and rail cross-level. The elevation planner also exports a flat-bottom transition for an eased grade change between compatible straights. Physical attachment and rail-running tests are pending.

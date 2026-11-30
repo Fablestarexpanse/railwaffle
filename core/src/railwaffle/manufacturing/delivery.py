@@ -16,13 +16,14 @@ from railwaffle.manufacturing.connectors import (
     DEFAULT_JOINER_CLEARANCE_MM, ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
     finite_number, validate_connector,
 )
-from railwaffle.manufacturing.grade_supports import GradeSupport, plan_grade_supports
+from railwaffle.manufacturing.grade_supports import CurvedGradeSupport, GradeSupport, plan_curved_grade_supports, plan_grade_supports
 from railwaffle.manufacturing.packing import ManufacturingPlan, PlatePlacement, choose_plan, reposition_plan
 from railwaffle.manufacturing.segmentation import SegmentationOptions, plan_segmentation
 from railwaffle.manufacturing.vertical_track import VerticalProfile, VerticalTrack, build_vertical_track
 
 SCHEMA = "railwaffle.manufacturing/1"
 ALGORITHM = "rw-manufacturing/1"
+ExportGeometry = PrintableGeometry | GradeSupport | CurvedGradeSupport | VerticalTrack
 
 
 def _canonical(value) -> str:
@@ -113,7 +114,7 @@ def _placement_list(raw: list) -> list[PlatePlacement]:
     return placements
 
 
-def _bounds(geometry: PrintableGeometry | GradeSupport | VerticalTrack) -> dict:
+def _bounds(geometry: ExportGeometry) -> dict:
     bounds = geometry.expected_bounds
     return {"min": bounds.min_mm, "max": bounds.max_mm,
             "size": tuple(hi - lo for lo, hi in zip(bounds.min_mm, bounds.max_mm))}
@@ -226,15 +227,21 @@ def export_grade_supports(model: dict, printer: dict | None, formats: tuple[str,
                           count: int, run_mm: float) -> dict:
     if start_end not in ("A", "B"):
         raise ValueError("Support placement must start at track end A or B")
-    supports, horizontal = plan_grade_supports(model, start_mm, end_mm, bench_mm, count, run_mm)
+    if model["centerline"]["kind"] == "curve":
+        supports, curve_mount = plan_curved_grade_supports(model, start_end, start_mm, end_mm, bench_mm, count, run_mm)
+        horizontal = curve_mount["horizontal_chord_mm"]
+    else:
+        supports, horizontal = plan_grade_supports(model, start_mm, end_mm, bench_mm, count, run_mm)
+        curve_mount = None
     bed = resolve_bed(printer) if printer is not None else None
     geometries = {f"support-{i:02d}": support for i, support in enumerate(supports, 1)}
     plates = []
     for i, (part_id, support) in enumerate(geometries.items()):
         if bed is None:
             break
-        envelope = Box(support.run_mm / 2, 0, 0, support.run_mm, support.width_mm,
-                       support.expected_bounds.max_mm[2], 0, "grade_support_bounds")
+        x0, y0, _ = support.expected_bounds.min_mm
+        x1, y1, top = support.expected_bounds.max_mm
+        envelope = Box((x0 + x1) / 2, (y0 + y1) / 2, 0, x1 - x0, y1 - y0, top, 0, "grade_support_bounds")
         pose = next(placement_candidates((envelope,), bed, 0), None)
         if pose is None:
             raise ValueError(f"{part_id} does not fit the usable size of the selected printer")
@@ -248,6 +255,8 @@ def export_grade_supports(model: dict, printer: dict | None, formats: tuple[str,
                   for part_id, support in geometries.items()],
         "plates": plates,
     }
+    if curve_mount is not None:
+        manifest["curve_mount"] = curve_mount
     manifest["plan_id"] = _fingerprint(manifest)
     return _publish(manifest, geometries, target)
 
@@ -322,14 +331,30 @@ def _assembly(manifest: dict) -> str:
     elif manifest["kind"] == "grade_supports":
         start = manifest["start_end"]
         stop = "B" if start == "A" else "A"
-        lines.extend(["Print each riser on its flat underside. Dry-fit the straight before gluing its base to the sloped tops.", "",
-                      f"Measure horizontally from the projection of track base end {start} onto the benchwork. "
-                      f"Point each riser's local +X toward end {stop}. The installed distance between the ends is "
-                      f"{manifest['horizontal_run_mm']:.3f} mm.", ""])
-        for part in manifest["parts"]:
-            lines.append(f"- `{part['id']}` center at {part['center_from_start_mm']:.3f} mm. Top height is "
-                         f"{part['near_height_mm']:.3f} mm at the {start}-facing edge and "
-                         f"{part['far_height_mm']:.3f} mm at the {stop}-facing edge.")
+        curve = manifest.get("curve_mount")
+        if curve is None:
+            lines.extend(["Print each riser on its flat underside. Dry-fit the straight before gluing its base to the sloped tops.", "",
+                          f"Measure horizontally from the projection of track base end {start} onto the benchwork. "
+                          f"Point each riser's local +X toward end {stop}. The installed distance between the ends is "
+                          f"{manifest['horizontal_run_mm']:.3f} mm.", ""])
+            for part in manifest["parts"]:
+                lines.append(f"- `{part['id']}` center at {part['center_from_start_mm']:.3f} mm. Top height is "
+                             f"{part['near_height_mm']:.3f} mm at the {start}-facing edge and "
+                             f"{part['far_height_mm']:.3f} mm at the {stop}-facing edge.")
+        else:
+            lines.extend(["Print each riser on its flat underside. Dry-fit the curve before gluing it to the sloped tops.", "",
+                          f"Set the benchwork origin at the projection of track base end {start}. The +X axis points along the "
+                          f"horizontal chord toward end {stop}, and +Y points left when facing that way. Align each riser's +X "
+                          f"with the chord. The installed chord measures {curve['horizontal_chord_mm']:.3f} mm.", "",
+                          f"The tilted curve meets the planned rail-center heights at the ends. Both end grades are "
+                          f"{curve['endpoint_grade_percent']:.3f}% in the travel direction. The grade ranges from "
+                          f"{curve['grade_range_percent'][0]:.3f}% to {curve['grade_range_percent'][1]:.3f}%. "
+                          f"The maximum height difference between rail centers is {curve['max_crosslevel_mm']:.3f} mm. "
+                          "Check the grade and cross-level where the curve meets adjoining track.", ""])
+            for part in manifest["parts"]:
+                x, y = part["center_xy_mm"]
+                lines.append(f"- `{part['id']}` local origin at ({x:.3f}, {y:.3f}) mm on the benchwork. "
+                             f"Top height there is {part['center_height_mm']:.3f} mm.")
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
     elif manifest["kind"] == "vertical_transition":
@@ -392,7 +417,7 @@ def _existing(package: Path, expected: dict, names: dict, assembly_hash: str) ->
         raise ValueError(f"conflicting or corrupt manufacturing package at {package}: {error}") from error
 
 
-def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | GradeSupport | VerticalTrack], formats: tuple[str, ...]) -> list[dict]:
+def _verified_files(folder: Path, geometries: dict[str, ExportGeometry], formats: tuple[str, ...]) -> list[dict]:
     files = []
     for part_id, geometry in geometries.items():
         solid = geometry.solid() if geometry.requires_flat or geometry.slots else None
@@ -416,7 +441,7 @@ def _verified_files(folder: Path, geometries: dict[str, PrintableGeometry | Grad
     return files
 
 
-def _publish(manifest: dict, geometries: dict[str, PrintableGeometry | GradeSupport | VerticalTrack], target: Path) -> dict:
+def _publish(manifest: dict, geometries: dict[str, ExportGeometry], target: Path) -> dict:
     formats = manifest["formats"]
     package = target / f"rw_{manifest['kind']}_{manifest['plan_id']}_{'-'.join(formats)}"
     names = {f"{part}.{fmt}": (part, fmt) for part in geometries for fmt in formats}

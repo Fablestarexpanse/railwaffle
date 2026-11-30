@@ -39,7 +39,7 @@ Use `rw manufacture grade-supports --request grade-supports.json` or the `manufa
 }
 ```
 
-`run_mm` is the horizontal footprint of each support along the track. Placement positions are measured horizontally from the projected start of the track base. The result includes the actual installed run of the tilted straight and an assembly sheet for placing the risers. Omit `printer` for files without a bed-fit check.
+`run_mm` measures the horizontal footprint of each support on a straight. For circular curves, specify `kind: "curve"`, `radius_mm`, and `angle_deg` in `params`. The support length then follows the flat arc centerline. The curve package uses benchwork coordinates with +X along the horizontal chord from the chosen start end and +Y to the left. `curve_mount` records the installed end grades, grade range, and maximum rail cross-level. See `ASSEMBLY.md` for placement. Omit `printer` for files without a bed-fit check.
 
 ## Printable vertical transitions
 

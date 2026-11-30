@@ -8,6 +8,7 @@
 - [x] Plan adjustable vertical easements in the Workshop. Preserve the specified route endpoint heights and match both adjacent grades.
 - [x] Check compatible graded endpoint frames in XYZ and report sharp grade joints in the Workshop.
 - [x] Export a flat-bottom vertical transition for a straight-in-plan easement. Verify seat elevations and clearance with adjoining tilted track.
-- [ ] Prototype curved grade supports, S-curves, cant, and turnouts in tested slices.
+- [x] Export curved grade supports with verified seat geometry and installed grade and cross-level.
+- [ ] Prototype S-curves, cant, and turnouts in tested slices.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

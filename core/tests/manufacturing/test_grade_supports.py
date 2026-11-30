@@ -2,16 +2,18 @@ import math
 from pathlib import Path
 
 import pytest
-from build123d import Pos, Rot, import_step
+from build123d import Pos, Rot, Vertex, import_step
 from trimesh.intersections import mesh_plane
 
 from railwaffle import service
 from railwaffle.cad.build import to_build123d
 from railwaffle.cad.primitives import from_model
+from railwaffle.geometry.path import Arc, offset_point
 from railwaffle.manufacturing.support_free import load_flat_stl
 
 
 TRACK = {"kind": "straight", "scale_id": "nmra-ho", "length_mm": 120}
+CURVE = {"kind": "curve", "scale_id": "nmra-ho", "radius_mm": 228, "angle_deg": 30}
 
 
 def test_grade_support_bundle_reopens_flat_and_seats_the_straight(tmp_path, monkeypatch):
@@ -45,12 +47,70 @@ def test_grade_support_bundle_reopens_flat_and_seats_the_straight(tmp_path, monk
     assert service.manufacturing_grade_supports(**options)["reused"]
 
 
+@pytest.mark.parametrize("sweep, start, heights", [(30, "A", (10, 13)), (-30, "B", (13, 10)), (30, "B", (10, 10))])
+def test_curve_supports_reopen_flat_and_seat_the_tilted_curve(tmp_path, monkeypatch, sweep, start, heights):
+    monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))
+    params = {**CURVE, "angle_deg": sweep}
+    result = service.manufacturing_grade_supports(
+        params=params, out_dir=str(tmp_path), formats=["stl", "step"], start_end=start,
+        start_mm=heights[0], end_mm=heights[1], bench_mm=1, count=3, run_mm=12,
+        printer={"id": "db:bambu-lab-a1-mini"},
+    )
+    manifest = result["manifest"]
+    folder = Path(result["package_dir"])
+    mount = manifest["curve_mount"]
+    pitch = mount["pitch_rad"]
+    x, y = mount["source_origin_mm"]
+    placement = (Pos(0, 0, mount["base_start_height_mm"]) * Rot(0, -math.degrees(pitch), 0)
+                 * Rot(0, 0, -math.degrees(mount["source_chord_heading_rad"])) * Pos(-x, -y, 0))
+    model = service.track_generate(params)["model"]
+    tilted_track = placement * to_build123d(from_model(model))
+    arc = Arc(params["radius_mm"], math.radians(sweep))
+    ends = (arc.pose_at(0), arc.pose_at(arc.length))
+    if start == "B":
+        ends = ends[::-1]
+    for pose, height in zip(ends, heights):
+        rail_center = placement * Vertex(pose.x, pose.y, model["z"]["rail_top"])
+        assert rail_center.Z + 1 == pytest.approx(height)
+
+    delta = (model["gauge_mm"] + model["rail"]["head_width_mm"]) / 2
+    rail_heights = [(placement * Vertex(*offset_point(ends[0], offset), model["z"]["rail_top"])).Z
+                    for offset in (-delta, delta)]
+    assert mount["max_crosslevel_mm"] == pytest.approx(abs(rail_heights[0] - rail_heights[1]))
+    direction = 1 if start == "A" else -1
+    grades = []
+    for station in (0, arc.length / 2, arc.length):
+        before = placement * Vertex(*arc.pose_at(station - 0.001)[:2], 0)
+        after = placement * Vertex(*arc.pose_at(station + 0.001)[:2], 0)
+        grades.append(direction * 100 * (after.Z - before.Z) / math.hypot(after.X - before.X, after.Y - before.Y))
+    assert (grades[0], grades[-1]) == pytest.approx([mount["endpoint_grade_percent"]] * 2)
+    assert (min(grades), max(grades)) == pytest.approx(mount["grade_range_percent"])
+    assert all(file["verification"]["checks"]["flat_support"] for file in manifest["files"])
+    assert len(manifest["plates"]) == 3 and len(manifest["files"]) == 6
+    for part in manifest["parts"]:
+        mesh = load_flat_stl((folder / f"{part['id']}.stl").read_bytes())
+        assert mesh.body_count == 1
+        assert mesh_plane(mesh, [1, 0, 0], [0, 0, 0])[:, :, 2].max() == pytest.approx(part["center_height_mm"], abs=1e-5)
+        station = part["station_mm"] if start == "A" else arc.length - part["station_mm"]
+        pose = arc.pose_at(station)
+        seat = placement * Vertex(pose.x, pose.y, 0)
+        assert part["center_xy_mm"] == pytest.approx((seat.X, seat.Y))
+        assert part["center_height_mm"] == pytest.approx(seat.Z)
+        solid = import_step(folder / f"{part['id']}.step")
+        overlap = tilted_track.intersect(Pos(*part["center_xy_mm"], 0) * solid)
+        assert sum(shape.volume for shape in overlap or []) == pytest.approx(0, abs=1e-8)
+
+
 @pytest.mark.parametrize("change, message", [
     ({"bench_mm": 20}, "below benchwork"),
     ({"count": 2, "run_mm": 65}, "Supports overlap"),
     ({"printer": {"id": "custom", "x_mm": 15, "y_mm": 15, "z_mm": 10, "nozzle_mm": 0.4}}, "selected printer"),
     ({"count": True}, "between 2 and 32"),
-    ({"params": {"kind": "curve", "scale_id": "nmra-ho", "radius_mm": 457.2, "angle_deg": 20}}, "straight track piece"),
+    ({"params": {"kind": "transition", "scale_id": "nmra-ho", "length_mm": 50,
+                 "start_curvature_per_mm": 0, "end_curvature_per_mm": 1 / 457.2}}, "straight track piece"),
+    ({"params": CURVE, "end_mm": 140}, "end-to-end chord"),
+    ({"params": CURVE, "bench_mm": 6}, "below benchwork"),
+    ({"params": CURVE, "run_mm": 65}, "Supports overlap"),
 ])
 def test_grade_support_export_refuses_impossible_placement(tmp_path, monkeypatch, change, message):
     monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))

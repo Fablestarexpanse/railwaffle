@@ -48,6 +48,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |
 | M6 Transition cuts and connectors | Complete | Preserve sleepers and matching end frames, verify the assembled CAD joint and slice the finished parts flat |
 | M6 Printable grade supports for straights | Software complete | Flat-bottom risers seat the straight at its target end elevations in CAD. Physical fit is pending |
+| M6 Printable grade supports for circular curves | Software complete | Curved risers seat the tilted curve at its target end elevations in CAD. The export reports grade and rail cross-level. Physical fit is pending |
 | M6 Vertical easement planning | Complete | Plan editable crest and sag profiles with continuous grades and fixed route endpoint heights |
 | M6 Spatial joint alignment | Complete | Solve compatible graded rail frames and flag slope mismatches in the elevation planner |
 | M6 Printable vertical transition | Software complete | Export a flat-bottom easement with curved metal rail seats. Physical rail fit is pending |

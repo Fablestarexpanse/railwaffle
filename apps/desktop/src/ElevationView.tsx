@@ -130,7 +130,7 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
     {profile && !profile.missesTarget && !easements?.error && <JointAlignment pieces={profile.pieces} curves={curves} />}
     {profile && !profile.missesTarget && !easements?.error && <VerticalTransitionExport
       pieces={profile.pieces} curves={curves} printer={printer} projectRoot={projectRoot} />}
-    {blockedPieces.size > 0 && <p>Pieces through an easement require a curved profile. Riser export is available for straight pieces outside the easements.</p>}
+    {blockedPieces.size > 0 && <p>Pieces through an easement require a curved profile. Riser export is available for straights and circular curves outside the easements.</p>}
     {profile && !profile.missesTarget && !easements?.error && <GradeSupports
       pieces={profile.pieces} blockedPieces={blockedPieces} printer={printer} projectRoot={projectRoot} />}
   </section>;
