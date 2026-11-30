@@ -7,7 +7,8 @@ const GEOMETRY: Record<string, [string, string][]> = {
   straight: [["length_mm", "Length (mm)"]],
   curve: [["radius_mm", "Radius (mm)"], ["angle_deg", "Angle (°, + left)"]],
   transition: [["length_mm", "Length (mm)"], ["start_curvature_per_mm", "Start curvature (1/mm)"],
-    ["end_curvature_per_mm", "End curvature (1/mm)"]],
+    ["end_curvature_per_mm", "End curvature (1/mm)"], ["start_crosslevel_mm", "Start cross-level (mm)"],
+    ["end_crosslevel_mm", "End cross-level (mm)"]],
 };
 const ADVANCED: [string, string, [string, string][]][] = [
   ["sleepers", "Sleepers", [["sleeper_length_mm", "Sleeper length (mm)"], ["sleeper_width_mm", "Sleeper width (mm)"],
@@ -58,7 +59,7 @@ export function ParamsPanel(props: { params: P; setParams: (p: P) => void; scale
       {GEOMETRY[kind].map(([k, l]) => <NumberField key={k} k={k} label={l} params={params} scale={scale} setParams={setParams} />)}
       {kind === "curve" && <NumberField k="cant_mm" label="Outer rail lift (mm)" params={params} setParams={setParams} />}
       {kind === "curve" && Number(params.cant_mm) > 0 && <p>Banked curves export as one flat-bottom part for metal rails.</p>}
-      {kind === "transition" && <p>Positive curvature bends left. Negative curvature bends right.</p>}
+      {kind === "transition" && <p>Positive curvature bends left. Positive cross-level raises the left rail. Zero cross-level is level.</p>}
       {custom && (
         <fieldset>
           <legend>Custom scale</legend>

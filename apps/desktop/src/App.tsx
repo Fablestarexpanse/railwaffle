@@ -98,6 +98,10 @@ export default function App() {
     if (params.kind === kind && sCurve === reverse) return;
     const next = { ...params, kind } as Record<string, unknown>;
     if (kind !== "curve") delete next.cant_mm;
+    if (kind !== "transition") {
+      delete next.start_crosslevel_mm;
+      delete next.end_crosslevel_mm;
+    }
     if (kind !== "straight" && next.manufacturing_mode === "fully_printed") {
       delete next.manufacturing_mode;
     }

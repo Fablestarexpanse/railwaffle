@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from railwaffle import GENERATOR_VERSION, __version__
 from railwaffle.calibration import results as calibration_results
 from railwaffle.cad import handoff, returns, solidcraft
-from railwaffle.cad.cant import Cant, CantedCurve
+from railwaffle.cad.cant import BankedTrack
 from railwaffle.cad.primitives import from_model, has_fastening, has_integral_rails, primitive_payload
 from railwaffle.catalog import repeat
 from railwaffle.catalog.store import Catalog
@@ -234,8 +234,9 @@ def _with_margin(profile: dict, margin: float | None) -> dict:
 
 
 def _preview(model: dict) -> dict:
-    if model.get("cant") or has_fastening(model):
-        solid = CantedCurve(model).solid() if model.get("cant") else fastened_track(model).geometry.solid()
+    banked = BankedTrack(model) if model.get("cant") else None
+    if banked or has_fastening(model):
+        solid = banked.solid() if banked else fastened_track(model).geometry.solid()
         vertices, faces = solid.tessellate(0.05, 0.15)
         preview = {"primitives": [], "mesh": {"vertices": [tuple(vertex) for vertex in vertices], "triangles": faces}}
     else:
@@ -248,13 +249,16 @@ def _preview(model: dict) -> dict:
     else:
         path = Line(cl["length_mm"]) if cl["kind"] == "straight" else Arc(cl["radius_mm"], cl["angle_rad"])
     n = max(2, int(cl["length_mm"] // 2) + 2)
-    cant = Cant(model["cant"]["roll_rad"], model["z"]["rail_top"]) if model.get("cant") else None
     seat_height = model["z"]["sleeper_top"]
     rails = []
     for side, sgn in (("left", 1), ("right", -1)):
         d = sgn * model["seats"]["rail_centre_offset_mm"]
-        poses = (path.pose_at(cl["length_mm"] * i / (n - 1)) for i in range(n))
-        pts = [cant.point(pose, 0, d, seat_height) if cant else [*offset_point(pose, d), seat_height] for pose in poses]
+        pts = []
+        for i in range(n):
+            station = cl["length_mm"] * (i / (n - 1))
+            pose = path.pose_at(station)
+            pts.append(banked.profile.at(station).point(pose, 0, d, seat_height) if banked
+                       else [*offset_point(pose, d), seat_height])
         rails.append({"side": side, "points": pts, "head_width_mm": rail["head_width_mm"],
                       "height_mm": rail["height_mm"], "preview_only": True})
     return dict(preview, rails=rails)
@@ -333,13 +337,13 @@ def track_export(params: dict, formats: list[str], out_dir: str, printer: dict |
     bounds = m["printed_bbox"]
     if tie_jig_clearance_mm is None:
         if m.get("cant"):
-            solid = CantedCurve(m).solid()
+            solid = BankedTrack(m).solid()
         else:
             solid = fastened_track(m).geometry.solid() if has_fastening(m) else None
         stem = f"rw_{m['scale']['id']}_{m['centerline']['kind']}_{m['param_hash'][:8]}"
     else:
         if m.get("cant"):
-            raise ValueError("Set outer rail lift to zero to export a wooden tie jig")
+            raise ValueError("Set cant and cross-level to zero to export a wooden tie jig")
         clearance = float(_number(tie_jig_clearance_mm, "tie_jig_clearance_mm"))
         stock = m["sleepers"]["size_mm"] if tie_jig_stock_mm is None else tie_jig_stock_mm
         if not isinstance(stock, (list, tuple)) or len(stock) != 3:

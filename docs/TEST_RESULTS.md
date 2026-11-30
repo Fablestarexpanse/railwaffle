@@ -321,3 +321,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The CLI exported a right-hand N-scale No. 6 base, 121.50 mm long with 32 ties. The 9.53° diverging tangent crossed the straight gauge line at the theoretical frog 103.50 mm from the inlet. The closure radius was 540 mm. Reopened STL and STEP passed the flat-support checks. The package verified the full-size SVG and included a 50 mm print scale.
 - Bambu Studio generated 578,365 G-code bytes on the A1 mini at 0.20 mm with supports disabled and produced no bridge, overhang, or support toolpaths. See `out/turnout-proof/` for the package, render and slicer evidence. Operational components and physical running tests are pending.
 - The full core run passed 332 tests. The final three focused tests also checked invalid frog numbers, undersized beds and altered guides. The desktop build, seven Vitest cases and 28 browser scenarios passed. The browser turnout test verified mirrored frog locations, an edited frog angle and package export.
+
+### Flat-bottom cant easement
+
+- The CLI exported a 120 mm HO transition from level straight to a 457.2 mm radius left curve with 0.75 mm of outer rail lift. STEP measurements at all 19 ties matched the intended cross-level to within 0.000001 mm. Both end frames matched their neighbors, and the three reopened solids joined without interference. An 85 mm N-scale example easing from a 0.40 mm right-hand bank to level also exported a flat STL with concrete ties and tie plates.
+- Bambu Studio generated 811,764 G-code bytes on the A1 mini at 0.20 mm with supports disabled and no bridge, overhang, or support toolpaths. See `out/cant-easement-proof/` for the files and measurement plot. Physical rail fit and wheel travel are pending.
+- The full runs passed 334 core tests, 29 browser scenarios, seven Vitest cases and the desktop build. The Workshop verified both joints and exported the cant easement as STL and STEP.

@@ -1,4 +1,4 @@
-NEXT: Prototype transitions between level and banked track with matching endpoint rail angles. Experimental turnout base export is available. Operational turnout components and physical tests are pending.
+NEXT: Prototype operational turnout components against reference frog and flangeway geometry. Cant transitions have passed export and joint checks. Physical tests are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -28,7 +28,7 @@ NEXT: Prototype transitions between level and banked track with matching endpoin
 - M6 planar transitions and endpoint alignment are available over RPC. The 120 mm HO reference joined a straight to a 457.2 mm radius arc with matching position, tangent and curvature. [Test results](TEST_RESULTS.md)
 - M6 transitions print as whole parts or segments. The planner keeps sleepers intact and can add a flat tongue and open-top slot to each cut. The 300 mm HO sample split at 150 mm and assembled in CAD without overlap. Physical fit is pending. [Test results](TEST_RESULTS.md)
 - The Workshop S-curve preset uses a continuous change between opposite curvatures. The 150 mm HO reference snapped between equal-radius opposite curves and sliced flat. [Test results](TEST_RESULTS.md)
-- Circular curves support constant outer rail lift on a flat-bottom base. The opened HO sample measured a 0.75 mm seat difference. Layout checked for matching rail angles. Transition pieces for changing the bank are pending. [Banked circular track](../apps/desktop/README.md#banked-circular-track)
+- Circular curves support constant outer rail lift on a flat-bottom base. Planar transitions ease between signed end cross-levels and match the rail angles at adjoining joints. The 120 mm HO sample matched a level straight and a 0.75 mm banked curve. [Banked circular track](../apps/desktop/README.md#banked-circular-track)
 - Experimental left- and right-hand turnout bases export as flat tie webs with a full-size gauge-line guide. The N-scale No. 6 sample passed CAD and slicing checks. Operational switch components remain pending. [Turnout guide](../apps/desktop/README.md#experimental-turnout-base)
 - Straight and circular layout pieces can export separate flat-bottom grade risers from the elevation planner. Both reference pieces seated on three verified risers at the requested heights in CAD. Circular exports report the installed grade range and cross-level. Physical fit and running tests are pending. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The elevation planner smooths grade changes with adjustable vertical easements. Easements preserve the route endpoints and the tangent grades at both ends, and riser export stays available for straight pieces outside the eased spans. [Layout guide](../apps/desktop/README.md#layout-and-elevation)

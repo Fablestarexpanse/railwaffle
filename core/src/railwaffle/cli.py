@@ -20,7 +20,8 @@ def _params(a) -> dict:
     if not isinstance(p, dict):
         raise ValueError("the track parameters file must contain a JSON object")
     for k in ("scale_id", "kind", "length_mm", "radius_mm", "angle_deg", "rail_profile_id",
-              "start_curvature_per_mm", "end_curvature_per_mm", "manufacturing_mode", "cant_mm"):
+              "start_curvature_per_mm", "end_curvature_per_mm", "manufacturing_mode", "cant_mm",
+              "start_crosslevel_mm", "end_crosslevel_mm"):
         v = getattr(a, k, None)
         if v is not None:
             p[k] = v
@@ -43,6 +44,10 @@ def main(argv=None) -> int:
         s.add_argument("--angle", dest="angle_deg", type=float)
         if name != "calibration":
             s.add_argument("--cant", dest="cant_mm", type=float, help="Outer rail lift in mm on a circular curve")
+            s.add_argument("--start-cross-level", dest="start_crosslevel_mm", type=float,
+                           help="Left minus right rail height in mm at the start of a transition")
+            s.add_argument("--end-cross-level", dest="end_crosslevel_mm", type=float,
+                           help="Left minus right rail height in mm at the end of a transition")
             s.add_argument("--start-curvature", dest="start_curvature_per_mm", type=float, help="Signed curvature per mm")
             s.add_argument("--end-curvature", dest="end_curvature_per_mm", type=float, help="Signed curvature per mm")
             s.add_argument("--mode", dest="manufacturing_mode", choices=["hybrid_metal_rail", "fully_printed"])

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { rpc } from "./rpc";
+import { hasCant } from "./trackShape";
 import type { Connector, ExportReport, Fit, ManufacturingPackage, ManufacturingRequest, PlatePlacement, PrinterRef } from "./types";
 
 type CalibrationReport = {
@@ -36,7 +37,7 @@ export function ExportPanel(props: Props) {
   const { kind, projectRoot, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const chooseFormats = kind === "track" || kind === "manufacturing";
-  const bankedTrack = props.kind === "track" && Number(props.params.cant_mm) > 0;
+  const bankedTrack = props.kind === "track" && hasCant(props.params);
   const [title, folder] = destinations[kind];
   const separator = projectRoot.includes("\\") ? "\\" : "/";
   const [dir, setDir] = useState(`${projectRoot.replace(/[\\/]$/, "")}${separator}${folder}`);
@@ -118,7 +119,7 @@ export function ExportPanel(props: Props) {
         {kind === "track" && <>
           <label className="toggle"><input type="checkbox" checked={tieJig} disabled={busy || bankedTrack}
             onChange={(event) => { setTieJig(event.target.checked); setLines([]); }} /> Wooden tie jig</label>
-          {bankedTrack && <p>Set outer rail lift to zero to export a wooden tie jig.</p>}
+          {bankedTrack && <p>Set cant and cross-level to zero to export a wooden tie jig.</p>}
           {tieJig && <>
             <p>Export an open tray for spacing wooden ties. Lift them out with masking tape and glue them to the roadbed.</p>
             <fieldset className="stock-options"><legend>Measured wood tie dimensions</legend>

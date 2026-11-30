@@ -4,6 +4,8 @@ Choose **S-curve** for a flat-print transition between opposite bends. Enter the
 
 On a **Circular curve**, enter **Outer rail lift (mm)** to bank the curve. Export the whole piece flat and fit separate metal rails. **Layout** checks the bank angle as well as the curve radius at each joint. [Banked circular track](../apps/desktop/README.md#banked-circular-track)
 
+On a **Transition curve**, set signed rail cross-level at each end to join level and banked pieces. An end set to zero is level. Export the whole part flat. [Cant transition guide](../apps/desktop/README.md#transition-into-or-out-of-a-bank)
+
 Choose **Turnout base** to make an experimental flat-print base with long ties for handlaid rail. Set the hand and frog number, then export STL, STEP and a full-size gauge-line guide. [Turnout guide](../apps/desktop/README.md#experimental-turnout-base)
 
 The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or transition curve and use the geometry fields or **Edit shape** to drag the free endpoint. Whole straights can print their own rails. Use hybrid metal rails for other generators.

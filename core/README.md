@@ -118,6 +118,12 @@ On a circular curve, `cant_mm` sets the outer rail's height difference from the 
 uv run rw export --kind curve --scale nmra-ho --radius 457.2 --angle 15 --cant 0.75 --out "C:\path\to\project\exports"
 ```
 
+For `kind: "transition"`, use `start_crosslevel_mm` and `end_crosslevel_mm` instead. Both are signed as left rail minus right rail and default to zero. The cross-level changes as a cubic with zero slope at both ends. Use whole-track export for any banked piece.
+
+```powershell
+uv run rw export --kind transition --scale nmra-ho --length 120 --start-curvature 0 --end-curvature 0.0021872265966754157 --end-cross-level -0.75 --out "C:\path\to\project\exports"
+```
+
 `geometry.solve_spatial_endpoint` accepts the `fixed` and `moving` rail-top frames. Each frame supplies its endpoint ID, XYZ position and `rail_top_z`, outward tangent, gauge, named rail profile, and signed plan curvature in its forward track direction. An optional `up` vector represents the rail plane's upward normal. Leave it out for uncanted track.
 
 The result supplies `rotation_rad` for a rotation about +Z, followed by `translation_mm` with three components. Apply the rotation and then the translation to the moving geometry. The solve aligns the rail tops and oppositely directed outward tangents while preserving each piece's designed grade and cant. Mismatched grades, cant, plan curvature, gauges, or rail profiles are refused. `geometry.solve_endpoint` remains the planar operation with a two-component translation.

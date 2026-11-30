@@ -14,6 +14,7 @@ function curvePoints(radius: number, angle: number): Point2[] {
 
 export function centerline(model: TrackModel, preview: Preview | null): Point2[] {
   const line = model.centerline;
+  if (line.points_mm) return line.points_mm;
   if (line.kind === "curve" && line.radius_mm) return curvePoints(line.radius_mm, line.angle_rad);
   if (line.kind === "transition" && preview?.rails.length === 2) {
     const [left, right] = preview.rails;

@@ -5,7 +5,7 @@ import random
 
 from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.build import ARC_CHORD_TOL_MM
-from railwaffle.cad.cant import CantedCurve
+from railwaffle.cad.cant import BankedTrack
 from railwaffle.cad.print_bounds import convex_hull
 from railwaffle.geometry.path import Arc, Line, offset_point, sleeper_end_allowance
 from railwaffle.geometry.transition import Transition
@@ -457,38 +457,56 @@ def generate(reg, raw: dict) -> dict:
     cant_mm = p.get("cant_mm", 0)
     if type(cant_mm) not in (int, float) or not math.isfinite(cant_mm) or cant_mm < 0:
         raise ValueError("Outer rail lift must be a finite nonnegative number")
-    if cant_mm:
-        if not isinstance(path, Arc) or skew or holes or joiner:
-            raise GeometryInvalid("GEO-012", "Cant requires a circular curve with unskewed ties and no mounting holes or joiners.",
+    crosslevel_keys = ("start_crosslevel_mm", "end_crosslevel_mm")
+    crosslevels = tuple(p.get(key, 0.0) for key in crosslevel_keys)
+    if not all(type(value) in (int, float) and math.isfinite(value) for value in crosslevels):
+        raise ValueError("Transition cross-level values must be finite numbers")
+    if (any(crosslevels) and not transition) or (cant_mm and not isinstance(path, Arc)):
+        raise GeometryInvalid("GEO-012", "Cant requires a circular curve or a transition curve with end cross-level settings.",
+                              "Outer rail lift applies to circular curves. End cross-level applies to transitions.",
+                              "Use the cant settings for the selected geometry.")
+    for key in ("cant_mm", *crosslevel_keys):
+        if not p.get(key):
+            p.pop(key, None)
+            model["params"].pop(key, None)
+    if cant_mm or any(crosslevels):
+        if skew or holes or joiner:
+            raise GeometryInvalid("GEO-012", "Cant requires unskewed ties and no mounting holes or joiners.",
                                   "The banked solid uses continuous rail seats and a flat base.",
-                                  "Use a circular curve and turn off tie skew and fastening.")
-        ratio = cant_mm / (2 * rail_centre)
-        if ratio > math.sin(math.radians(10)):
+                                  "Turn off tie skew and fastening.")
+        signed_lift = crosslevels if transition else (-path.sign * cant_mm,) * 2
+        ratios = tuple(lift / (2 * rail_centre) for lift in signed_lift)
+        if max(map(abs, ratios)) > math.sin(math.radians(10)):
             raise GeometryInvalid("GEO-012", "Cant exceeds the prototype's 10° roll limit.",
                                   "Steeper banks can leave too little printable base under the lower rail.",
                                   "Reduce the outer rail lift.")
-        roll = math.asin(-path.sign * ratio)
-        model["cant"] = {"outer_rail_lift_mm": cant_mm, "roll_rad": roll}
-        banked = CantedCurve(model)
+        start_roll, end_roll = map(math.asin, ratios)
+        if transition:
+            model["cant"] = {"start_roll_rad": start_roll, "end_roll_rad": end_roll,
+                             **dict(zip(crosslevel_keys, crosslevels, strict=True))}
+            centerline["points_mm"] = [[pose.x, pose.y] for pose in cl]
+        else:
+            model["cant"] = {"outer_rail_lift_mm": cant_mm, "roll_rad": start_roll}
+        banked = BankedTrack(model)
         try:
             model["printed_bbox"], model["footprint"] = banked.dimensions(model["footprint"])
         except ValueError as error:
-            raise GeometryInvalid("GEO-012", str(error), "The entire base and rail seats must stay above the build plate.",
-                                  "Reduce the outer rail lift or increase base thickness.") from error
-        for frame, heading in zip(model["endpoints"], (0, end.heading), strict=True):
-            frame["up"] = list(banked.cant.up(heading))
+            raise GeometryInvalid("GEO-012", str(error), "Banked track needs a flat base and clear joint faces.",
+                                  "Reduce the rail height difference or check the base and tie dimensions.") from error
+        for frame, pose, station in zip(model["endpoints"], (cl[0], end), (0, L), strict=True):
+            frame["up"] = list(banked.profile.at(station).up(pose.heading))
         model["z"]["printed_top"] = model["printed_bbox"]["max"][2]
         high_rail_edge = rail_centre + rail["head_width_mm"] / 2
-        assembly_top = max(z_rail + high_rail_edge * abs(math.sin(roll)), model["z"]["printed_top"])
+        assembly_top = max(z_rail + high_rail_edge * max(map(abs, ratios)), model["z"]["printed_top"])
         outline_xs, outline_ys = zip(*model["footprint"])
         model["assembly_bbox"] = bbox(assembly_top, outline_xs, outline_ys)
-        offset = G / 2 * math.cos(roll)
-        left_len, right_len = path.offset_length(offset), path.offset_length(-offset)
+        if transition:
+            left_len, right_len = (banked.profile.gauge_line_length(path, d) for d in (G / 2, -G / 2))
+        else:
+            offset = G / 2 * math.cos(start_roll)
+            left_len, right_len = path.offset_length(offset), path.offset_length(-offset)
         model["rails"].update(left_gauge_line_mm=left_len, right_gauge_line_mm=right_len,
                               inner_gauge_line_mm=min(left_len, right_len), outer_gauge_line_mm=max(left_len, right_len))
-    else:
-        p.pop("cant_mm", None)
-        model["params"].pop("cant_mm", None)
     canon = json.dumps({"g": GENERATOR_VERSION, "p": {k: v for k, v in p.items() if k != "experimental_fields"}},
                        sort_keys=True, default=str)
     model["param_hash"] = hashlib.sha256(canon.encode()).hexdigest()

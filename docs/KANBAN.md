@@ -45,7 +45,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Planar transitions and endpoint alignment | Complete | A transition joins compatible straight and arc endpoints with continuous curvature |
 | M6 Flat transition solid and export | Complete | Left and right whole parts passed STL and STEP checks and sliced with supports disabled |
 | M6 Printable S-curve | Software complete | Workshop preset snapped between opposite circular bends and exported as one flat part. A1 mini slice passed with supports disabled |
-| M6 Constant cant on circular track | Software complete | Reopened and measured banked rail seats on a flat base. Layout refuses unmatched banks. Cant transitions and physical fit are pending |
+| M6 Constant cant on circular track | Software complete | Reopened and measured banked rail seats on a flat base. Layout refuses unmatched banks. Physical fit is pending |
+| M6 Cant easements | Software complete | Signed end cross-levels ease between level and banked track. Both HO joints matched in CAD and the part sliced flat |
 | M6 Experimental turnout base | Prototype verified | Mirrored turnout guide and flat STL and STEP export. N-scale No. 6 sliced without supports. Operational hardware remains pending |
 | M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |
 | Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |

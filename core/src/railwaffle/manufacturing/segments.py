@@ -182,7 +182,7 @@ class TrackSlices:
 def slice_track(model: dict, stations_mm: Sequence[float], *, protected: Sequence[Interval] = ()) -> list[Segment]:
     """Apply ordered, interior cuts and return each part in its own start frame."""
     if model.get("cant"):
-        raise ValueError("Banked curves use whole-track export")
+        raise ValueError("Banked track uses whole-track export")
     length = model["centerline"]["length_mm"]
     intervals = _protected_intervals(protected, length)
     cuts = tuple(stations_mm)

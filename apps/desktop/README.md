@@ -54,7 +54,13 @@ Print the base flat. Print the guide at **100%** or **actual size** and measure 
 
 Choose **Circular curve** and enter **Outer rail lift (mm)**. The value sets the height difference between the rail centers, and the curve direction determines which rail goes up. Leave it blank or set it to zero for level track. The underside stays flat and the sloped seats accept separate metal rails. Use **Export…** to export the whole part as STL or STEP.
 
-Layout joins require matching rail angles. Constant bank runs all the way to each end. A transition from level track to a banked curve remains future work. Banked curves currently use unskewed ties and direct export. Set lift to zero to use mounting holes, a wooden tie jig, grade supports, or manufacturing cuts. The geometry refuses rolls over 10° or a base too thin for the lift. Rail fit and running performance still require a physical trial.
+Layout joins require matching rail angles. Constant bank runs all the way to each end. Banked curves use unskewed ties and direct export. Set lift to zero to use mounting holes, a wooden tie jig, grade supports, or manufacturing cuts. The geometry refuses rolls over 10° or a base too thin for the lift. Rail fit and running performance still require a physical trial.
+
+### Transition into or out of a bank
+
+Choose **Transition curve**. Enter the adjoining pieces’ signed curvatures and set **Start cross-level (mm)** and **End cross-level (mm)**. Cross-level is left rail height minus right rail height in the A-to-B direction. Leave a level end blank or set it to zero. For a transition from a level straight to a left curve at 457.2 mm radius with 0.75 mm outer rail lift, enter start curvature and cross-level of zero, end curvature of `0.0021872266` and end cross-level of `-0.75`.
+
+The cross-level eases in and out between the end heights. Choose **Layout** to snap the transition between the adjoining pieces. The joint checks compare both curvature and rail angle. Export the whole transition through **Export…**, print it flat, and fit continuous metal rails. Physical running clearance remains to be verified.
 
 ## Layout and elevation
 

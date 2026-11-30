@@ -39,7 +39,8 @@ export type TrackEndpoint = {
 };
 export interface TrackModel {
   param_hash: string; gauge_mm: number; params: Record<string, unknown> & { experimental_fields: string[] };
-  centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number; sagitta_mm: number | null };
+  centerline: { kind: string; length_mm: number; radius_mm: number | null; angle_rad: number; chord_mm: number;
+    sagitta_mm: number | null; points_mm?: Point2[] };
   rails: { left_gauge_line_mm: number; right_gauge_line_mm: number; inner_gauge_line_mm: number; outer_gauge_line_mm: number; note: string };
   sleepers: { count: number; spacing_mm: number; size_mm: number[] };
   endpoints: TrackEndpoint[];
