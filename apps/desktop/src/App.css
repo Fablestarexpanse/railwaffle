@@ -91,6 +91,8 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .turnout-workspace { grid-area: 2 / 2 / 4 / 4; padding: 22px; overflow: auto; align-items: flex-start; }
 .turnout-workspace h2 { font-size: 18px; margin-bottom: 0; }
 .turnout-workspace fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; }
+.turnout-workspace .frog-coupon { margin-top: 16px; }
+.frog-coupon small { flex-basis: 100%; color: var(--muted); }
 .turnout-drawing { width: 100%; max-height: 45vh; min-height: 120px; margin-top: 18px; background: var(--page); border-radius: 8px; }
 .turnout-measurements { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 .turnout-measurements dt { color: var(--muted); }

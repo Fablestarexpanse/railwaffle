@@ -332,6 +332,24 @@ def export_turnout(base: TurnoutBase, plan: dict, printer: dict | None, formats:
     return _publish(manifest, {part_id: base}, target, guide=guide)
 
 
+def export_frog_coupon(coupon: PrintableGeometry, plan: dict, printer: dict | None,
+                       formats: tuple[str, ...], target: Path) -> dict:
+    part_id = "frog-coupon"
+    plates = []
+    if printer is not None:
+        pose = next(placement_candidates(coupon.positives, resolve_bed(printer), 0), None)
+        if pose is None:
+            raise ValueError("The frog coupon does not fit the selected printer")
+        plates.append({"plate_index": 0, "placements": [dict(asdict(pose), plate_index=0, part_id=part_id)]})
+    manifest = {
+        "schema": SCHEMA, "kind": "turnout_frog_coupon", "algorithm": "rw-frog-coupon/1",
+        "experimental": True, "geometry": plan, "printer": printer, "formats": formats, "plates": plates,
+        "parts": [{"id": part_id, "local_bounds": _bounds(coupon)}],
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, {part_id: coupon}, target)
+
+
 def _assembly(manifest: dict) -> str:
     lines = ["# Assembly", "", f"Package plan ID: `{manifest['plan_id']}`", ""]
     if manifest["kind"] == "track":
@@ -405,6 +423,18 @@ def _assembly(manifest: dict) -> str:
         ])
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
+    elif manifest["kind"] == "turnout_frog_coupon":
+        plan = manifest["geometry"]
+        lines.extend([
+            f"Experimental {plan['hand']}-hand No. {plan['frog_number']:g} frog coupon for {plan['scale_id']}.",
+            "", "Print with the flat coupon base on the bed. Keep the slicer at 100% scale.",
+            "", f"Each straight flangeway has a nominal width of {plan['flangeway_mm']:.4f} mm "
+            f"and a nominal depth of {plan['depth_mm']:.4f} mm. Measure across the parallel channel walls "
+            "away from the crossing and truncated nose, then measure down from the running surface.",
+            "", "The coupon origin is the theoretical frog. The wings and clipped nose test printed clearances. "
+            "An operational build requires separate guard rails, wing flares, stock rails and wheel testing.",
+            "", f"[NMRA S-3.2 reference]({plan['datum']['source']})",
+        ])
     else:
         lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
     lines.extend(["", "## Slicer handoff", "",

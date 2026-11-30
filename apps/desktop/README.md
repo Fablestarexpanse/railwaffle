@@ -50,6 +50,8 @@ Choose **Turnout base** in the Workshop, select HO or N in **Scale**, and set th
 
 Print the base flat. Print the guide at **100%** or **actual size** and measure its 50 mm scale bar before using it. The guide shows the inner edges of the railheads. Fit the metal rail, switch points, frog, guard rails and throw mechanism separately. A working turnout needs physical checks of gauge, flangeways and wheel travel.
 
+For **NMRA HO** and **NMRA N**, use **Frog test coupon** below the turnout preview. It shares the turnout's hand and frog number. Leave the flangeway fields blank to use the displayed defaults, or enter a width and depth within the shown limits. Export STL and STEP, print flat, then measure across the parallel channel walls and down from the running surface. The coupon contains a clipped nose and wing rails for measuring F1, the gap at the frog. Guard rails, flares, wheel travel and electrical behavior require a separate build. [NMRA S-3.2](https://www.nmra.org/sites/default/files/standards/sandrp/Mech/S/s-3.2_track_standard_scale.pdf)
+
 ## Banked circular track
 
 Choose **Circular curve** and enter **Outer rail lift (mm)**. The value sets the height difference between the rail centers, and the curve direction determines which rail goes up. Leave it blank or set it to zero for level track. The underside stays flat and the sloped seats accept separate metal rails. Use **Export…** to export the whole part as STL or STEP.

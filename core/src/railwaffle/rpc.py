@@ -42,6 +42,7 @@ METHODS = {
     "track.export": lambda p: _track_export(**p),
     "turnout.generate": lambda p: service.turnout_generate(**p),
     "turnout.export": lambda p: service.turnout_export(**p),
+    "turnout.frog_export": lambda p: service.turnout_frog_export(**p),
     "calibration.export": lambda p: _calibration_export(**p),
     "calibration.record": lambda p: service.calibration_record(**p),
     "calibration.list_results": lambda p: service.calibration_list_results(**p),

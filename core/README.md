@@ -26,6 +26,8 @@ Run `uv run rw turnout generate --request turnout.json` to get the geometry, or 
 
 For `uv run rw turnout export --request turnout.json` or `turnout.export` over RPC, also pass `formats` and an absolute project-local `out_dir`. An optional `printer` checks fit of the whole part. Each package contains the selected CAD files, assembly notes, and a full-size gauge-line SVG.
 
+Use `uv run rw turnout frog-export --request turnout.json` or `turnout.frog_export` to export the test coupon for `nmra-ho` or `nmra-n`. You can add `flangeway_mm` and `depth_mm`. The manifest records the source edition and the nominal dimensions. The June 2026 reference targets for F1 are 1.2192 mm in HO and 0.7112 mm in N. The default depths are 0.8 and 0.6 mm respectively. Guard-rail check gauge and span are reference values in the manifest. They apply to the later assembly. [NMRA S-3.2, sections 2.8.1 and 2.10.1](https://www.nmra.org/sites/default/files/standards/sandrp/Mech/S/s-3.2_track_standard_scale.pdf)
+
 ## Printable grade supports
 
 Use `rw manufacture grade-supports --request grade-supports.json` or the `manufacturing.grade_supports` RPC. The request selects a straight, sets the rail heights along the direction from `start_end`, and gives the benchwork elevation in the same reference system.

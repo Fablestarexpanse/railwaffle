@@ -48,6 +48,7 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Constant cant on circular track | Software complete | Reopened and measured banked rail seats on a flat base. Layout refuses unmatched banks. Physical fit is pending |
 | M6 Cant easements | Software complete | Signed end cross-levels ease between level and banked track. Both HO joints matched in CAD and the part sliced flat |
 | M6 Experimental turnout base | Prototype verified | Mirrored turnout guide and flat STL and STEP export. N-scale No. 6 sliced without supports. Operational hardware remains pending |
+| M6 Frog flangeway coupons | Prototype verified | HO and N No. 6 coupons reopen at the selected F1 width and depth and slice flat. Guard rails and physical validation are pending |
 | M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |
 | Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |
 | M6 Transition cuts and connectors | Complete | Preserve sleepers and matching end frames, verify the assembled CAD joint and slice the finished parts flat |

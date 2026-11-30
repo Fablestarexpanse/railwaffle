@@ -198,6 +198,26 @@ test("experimental turnout base mirrors the branch and exports a verified kit", 
   expect(fs.existsSync(path.join(folder, "RAIL_GUIDE.svg"))).toBe(true);
 });
 
+test("frog coupon refuses an oversize flangeway and exports the entered dimensions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Turnout base", exact: true }).click();
+  const coupon = page.getByRole("group", { name: "Frog test coupon" });
+  const width = coupon.getByLabel("Flangeway width (mm)");
+  const exportButton = coupon.getByRole("button", { name: "Export frog coupon…" });
+  await expect(width).toHaveAttribute("placeholder", "1.2192");
+  await width.fill("1.4");
+  await expect(exportButton).toBeDisabled();
+  await width.fill("1.18");
+  await coupon.getByLabel("Flangeway depth (mm)").fill("0.9");
+  await exportButton.click();
+  const report = page.getByTestId("frog-package");
+  await expect(report).toContainText("Verified frog coupon STL and STEP saved", { timeout: 60_000 });
+  const folder = await report.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(folder, "manufacturing.json"), "utf-8"));
+  expect(manifest.geometry).toMatchObject({ scale_id: "nmra-ho", flangeway_mm: 1.18, depth_mm: 0.9 });
+  expect(manifest.files).toHaveLength(2);
+});
+
 test("cant easement snaps from level to banked track and exports flat", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

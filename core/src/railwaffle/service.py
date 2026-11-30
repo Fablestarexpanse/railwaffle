@@ -24,6 +24,7 @@ from railwaffle.geometry.transition import Transition
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
 from railwaffle.manufacturing.connectors import fastened_track
+from railwaffle.manufacturing.frog import build_frog_coupon, frog_reference
 from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
 from railwaffle.manufacturing.turnout import build_turnout
 from railwaffle.manufacturing.vertical_track import VerticalProfile
@@ -424,13 +425,22 @@ def _turnout(scale_id: str, hand: str, frog_number: float):
 
 
 def turnout_generate(scale_id: str, hand: str, frog_number: float) -> dict:
-    return _turnout(scale_id, hand, frog_number)[1]
+    plan = _turnout(scale_id, hand, frog_number)[1]
+    return dict(plan, frog_reference=frog_reference(scale_id))
 
 
 def turnout_export(scale_id: str, hand: str, frog_number: float, formats: list[str], out_dir: str,
                    printer: dict | None = None) -> dict:
     base, plan = _turnout(scale_id, hand, frog_number)
     return delivery.export_turnout(base, plan, printer_get(printer), delivery.export_formats(formats), safe_out_dir(out_dir))
+
+
+def turnout_frog_export(scale_id: str, hand: str, frog_number: float, formats: list[str], out_dir: str,
+                        printer: dict | None = None, flangeway_mm: float | None = None, depth_mm: float | None = None) -> dict:
+    plan = _turnout(scale_id, hand, frog_number)[1]
+    coupon, detail = build_frog_coupon(plan, flangeway_mm, depth_mm)
+    return delivery.export_frog_coupon(coupon, detail, printer_get(printer), delivery.export_formats(formats),
+                                       safe_out_dir(out_dir))
 
 
 def manufacturing_grade_supports(params: dict, out_dir: str, formats: list[str], start_end: str,

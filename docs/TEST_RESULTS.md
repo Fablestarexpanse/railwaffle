@@ -327,3 +327,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The CLI exported a 120 mm HO transition from level straight to a 457.2 mm radius left curve with 0.75 mm of outer rail lift. STEP measurements at all 19 ties matched the intended cross-level to within 0.000001 mm. Both end frames matched their neighbors, and the three reopened solids joined without interference. An 85 mm N-scale example easing from a 0.40 mm right-hand bank to level also exported a flat STL with concrete ties and tie plates.
 - Bambu Studio generated 811,764 G-code bytes on the A1 mini at 0.20 mm with supports disabled and no bridge, overhang, or support toolpaths. See `out/cant-easement-proof/` for the files and measurement plot. Physical rail fit and wheel travel are pending.
 - The full runs passed 334 core tests, 29 browser scenarios, seven Vitest cases and the desktop build. The Workshop verified both joints and exported the cant easement as STL and STEP.
+
+### Flat turnout frog coupons
+
+- The CLI exported left-hand HO and right-hand N No. 6 coupons. Both reopened as one flat solid. STEP measured each channel at 1.2192 mm wide and 0.8000 mm deep for HO and 0.7112 mm wide and 0.6000 mm deep for N. A full-length sweep 0.002 mm under each nominal channel width and depth had zero solid interference.
+- Bambu Studio generated 110,354 G-code bytes for HO and 80,729 for N at 0.20 mm on the A1 mini. Supports were disabled. Neither slice contained bridge, overhang or support toolpaths. See `out/frog-coupon-proof/` for models, measured profiles and slicer receipts. Physical flange clearance and assembled wheel travel are pending.
+- The full runs passed 340 core tests, 30 browser scenarios, seven Vitest cases and the desktop build. The browser refused an oversize flangeway and exported the entered width and depth. A separate sweep built valid No. 4 and No. 12 coupons in both hands and both scales.
