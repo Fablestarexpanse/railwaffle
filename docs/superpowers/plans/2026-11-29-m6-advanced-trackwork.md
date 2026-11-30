@@ -14,6 +14,7 @@
 - [x] Prototype a flat turnout base and a 1:1 gauge-line guide. Verify frog geometry and mirrored previews, then export and slice a representative part.
 - [x] Add transitions between level and banked track with matching end frames.
 - [x] Prototype flat frog coupons and measure flangeway width and depth for NMRA HO and N.
-- [ ] Prototype guard rails and flares, check gauge and span, then verify wheel travel on the assembled parts.
+- [x] Prototype flared guard rails and stock rails on the frog coupon. Verify check gauge and span on both routes.
+- [ ] Add wing flares, integrate the turnout components and verify physical wheel travel on the assembled parts.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

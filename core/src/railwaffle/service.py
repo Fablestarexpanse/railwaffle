@@ -436,9 +436,10 @@ def turnout_export(scale_id: str, hand: str, frog_number: float, formats: list[s
 
 
 def turnout_frog_export(scale_id: str, hand: str, frog_number: float, formats: list[str], out_dir: str,
-                        printer: dict | None = None, flangeway_mm: float | None = None, depth_mm: float | None = None) -> dict:
+                        printer: dict | None = None, flangeway_mm: float | None = None, depth_mm: float | None = None,
+                        guarded: bool = False) -> dict:
     plan = _turnout(scale_id, hand, frog_number)[1]
-    coupon, detail = build_frog_coupon(plan, flangeway_mm, depth_mm)
+    coupon, detail = build_frog_coupon(plan, flangeway_mm, depth_mm, guarded=guarded)
     return delivery.export_frog_coupon(coupon, detail, printer_get(printer), delivery.export_formats(formats),
                                        safe_out_dir(out_dir))
 

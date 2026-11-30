@@ -218,6 +218,30 @@ test("frog coupon refuses an oversize flangeway and exports the entered dimensio
   expect(manifest.files).toHaveLength(2);
 });
 
+test("guarded frog coupon checks coupled dimensions and reports both routes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Turnout base", exact: true }).click();
+  await page.getByLabel("Scale", { exact: true }).selectOption("nmra-n");
+  const coupon = page.getByRole("group", { name: "Frog test coupon" });
+  const width = coupon.getByLabel("Flangeway width (mm)");
+  await expect(width).toHaveAttribute("placeholder", "0.7112");
+  await coupon.getByLabel("Include flared guard rails").check();
+  await expect(width).toHaveAttribute("placeholder", "0.75");
+  const exportButton = coupon.getByRole("button", { name: "Export frog coupon…" });
+  await width.fill("0.7112");
+  await exportButton.click();
+  await expect(page.getByRole("alert")).toContainText("check gauge and span");
+  await width.clear();
+  await exportButton.click();
+  const report = page.getByTestId("frog-package");
+  await expect(report).toContainText("Check gauge 8.2532 mm", { timeout: 60_000 });
+  await expect(report).toContainText("Span 7.5032 mm");
+  await expect(report).toContainText("Guard gap 0.7468 mm");
+  const folder = await report.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(folder, "manufacturing.json"), "utf-8"));
+  expect(manifest.geometry.guards.flare_angle_deg).toBe(8);
+});
+
 test("cant easement snaps from level to banked track and exports flat", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

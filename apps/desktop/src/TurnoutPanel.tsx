@@ -17,9 +17,12 @@ type TurnoutPlan = {
   bounds_mm: [number[], number[]];
   frog_reference: {
     width_min_mm: number; width_target_mm: number; width_max_mm: number;
+    width_guarded_default_mm: number;
     depth_min_mm: number; depth_default_mm: number; source: string;
   } | null;
 };
+
+type GuardDimensions = { check_gauge_mm: number; span_mm: number; guard_gap_mm: number };
 
 function TurnoutDrawing({ plan }: { plan: TurnoutPlan }) {
   const [low, high] = plan.bounds_mm;
@@ -44,10 +47,11 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
   const [frog, setFrog] = useState("6");
   const [plan, setPlan] = useState<TurnoutPlan | null>(null);
   const [error, setError] = useState("");
-  const [exported, setExported] = useState<{ plan: TurnoutPlan; coupon: boolean; directory: string } | null>(null);
+  const [exported, setExported] = useState<{ plan: TurnoutPlan; coupon: boolean; directory: string; guards?: GuardDimensions } | null>(null);
   const [busy, setBusy] = useState(false);
   const [width, setWidth] = useState("");
   const [depth, setDepth] = useState("");
+  const [guarded, setGuarded] = useState(false);
   const frogNumber = Number(frog);
   const valid = scaleId !== "custom" && frogNumber >= 4 && frogNumber <= 12;
   const current = valid && plan?.scale_id === scaleId && plan.hand === hand && plan.frog_number === frogNumber ? plan : null;
@@ -79,13 +83,14 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
     setExported(null);
     const separator = projectRoot.includes("\\") ? "\\" : "/";
     try {
-      const result = await rpc<{ package_dir: string }>(coupon ? "turnout.frog_export" : "turnout.export", {
+      const result = await rpc<{ package_dir: string; manifest: { geometry: { guards?: GuardDimensions } } }>(
+        coupon ? "turnout.frog_export" : "turnout.export", {
         scale_id: current.scale_id, hand: current.hand, frog_number: current.frog_number, printer,
         out_dir: `${projectRoot.replace(/[\\/]$/, "")}${separator}turnouts`,
         formats: ["stl", "step"],
-        ...(coupon && { flangeway_mm: width === "" ? null : Number(width), depth_mm: depth === "" ? null : Number(depth) }),
+        ...(coupon && { guarded, flangeway_mm: width === "" ? null : Number(width), depth_mm: depth === "" ? null : Number(depth) }),
       });
-      setExported({ plan: current, coupon, directory: result.package_dir });
+      setExported({ plan: current, coupon, directory: result.package_dir, guards: result.manifest.geometry.guards });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -118,12 +123,15 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
     <button className="primary" disabled={!current || busy} onClick={() => void exportPart(false)}>Export turnout base…</button>
     {reference && <fieldset className="layout-controls frog-coupon" disabled={busy}>
       <legend>Frog test coupon</legend>
-      <label>Flangeway width (mm)<input type="number" step="any" value={width} placeholder={String(reference.width_target_mm)}
+      <label>Flangeway width (mm)<input type="number" step="any" value={width}
+        placeholder={String(guarded ? reference.width_guarded_default_mm : reference.width_target_mm)}
         min={reference.width_min_mm} max={reference.width_max_mm} aria-invalid={!widthValid}
         onChange={(event) => { setWidth(event.target.value); setExported(null); }} /></label>
       <label>Flangeway depth (mm)<input type="number" step="any" value={depth} placeholder={String(reference.depth_default_mm)}
         min={reference.depth_min_mm} max={3} aria-invalid={!depthValid}
         onChange={(event) => { setDepth(event.target.value); setExported(null); }} /></label>
+      <label className="toggle"><input type="checkbox" checked={guarded}
+        onChange={(event) => { setGuarded(event.target.checked); setExported(null); }} /> Include flared guard rails</label>
       <button disabled={!widthValid || !depthValid} onClick={() => void exportPart(true)}>Export frog coupon…</button>
       <small>Width {reference.width_min_mm}–{reference.width_max_mm} mm. Minimum depth {reference.depth_min_mm} mm.</small>
     </fieldset>}
@@ -131,6 +139,8 @@ export function TurnoutPanel({ scaleId, printer, projectRoot }: { scaleId: strin
     {error && <p role="alert">{error}</p>}
     {exported && exported.plan === current && <p role="status" data-testid={exported.coupon ? "frog-package" : "turnout-package"}>
       {exported.coupon ? "Verified frog coupon STL and STEP saved." : "Verified STL, STEP and the 1:1 rail guide saved."}
+      {exported.guards && <><br />Check gauge {exported.guards.check_gauge_mm.toFixed(4)} mm.
+        {" "}Span {exported.guards.span_mm.toFixed(4)} mm. Guard gap {exported.guards.guard_gap_mm.toFixed(4)} mm.</>}
       <br /><code>{exported.directory}</code>
     </p>}
   </>;

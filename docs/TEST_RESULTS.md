@@ -333,3 +333,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The CLI exported left-hand HO and right-hand N No. 6 coupons. Both reopened as one flat solid. STEP measured each channel at 1.2192 mm wide and 0.8000 mm deep for HO and 0.7112 mm wide and 0.6000 mm deep for N. A full-length sweep 0.002 mm under each nominal channel width and depth had zero solid interference.
 - Bambu Studio generated 110,354 G-code bytes for HO and 80,729 for N at 0.20 mm on the A1 mini. Supports were disabled. Neither slice contained bridge, overhang or support toolpaths. See `out/frog-coupon-proof/` for models, measured profiles and slicer receipts. Physical flange clearance and assembled wheel travel are pending.
 - The full runs passed 340 core tests, 30 browser scenarios, seven Vitest cases and the desktop build. The browser refused an oversize flangeway and exported the entered width and depth. A separate sweep built valid No. 4 and No. 12 coupons in both hands and both scales.
+
+### Guarded frog coupons
+
+- Reopened STEP measured check gauge, span and guard gap of 15.3924, 14.1732 and 1.1076 mm on both HO routes, and 8.2532, 7.5032 and 0.7468 mm on both N routes. Probes near each end confirmed the 8° taper. The nominal mouths are 1.905 mm in HO and 1.143 mm in N. The previous unguarded N package was reused at the same ID.
+- Bambu Studio generated 164,697 HO and 99,691 N G-code bytes on an A1 mini at 0.20 mm with supports disabled. Neither slice contained bridge, overhang or support toolpaths. Exports, measured routes and renders are in `out/guarded-frog-proof/`. Wing flares and physical wheel travel remain to be checked.
+- The full runs passed 343 core tests, 31 browser scenarios, seven Vitest cases and the desktop build. The browser rejected an incompatible N frog gap and exported the guarded default. The No. 4 and No. 12 geometry also formed valid solids for both scales and hands.

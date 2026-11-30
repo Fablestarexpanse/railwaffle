@@ -425,6 +425,7 @@ def _assembly(manifest: dict) -> str:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])
     elif manifest["kind"] == "turnout_frog_coupon":
         plan = manifest["geometry"]
+        guards = plan.get("guards")
         lines.extend([
             f"Experimental {plan['hand']}-hand No. {plan['frog_number']:g} frog coupon for {plan['scale_id']}.",
             "", "Print with the flat coupon base on the bed. Keep the slicer at 100% scale.",
@@ -432,9 +433,18 @@ def _assembly(manifest: dict) -> str:
             f"and a nominal depth of {plan['depth_mm']:.4f} mm. Measure across the parallel channel walls "
             "away from the crossing and truncated nose, then measure down from the running surface.",
             "", "The coupon origin is the theoretical frog. The wings and clipped nose test printed clearances. "
-            "An operational build requires separate guard rails, wing flares, stock rails and wheel testing.",
-            "", f"[NMRA S-3.2 reference]({plan['datum']['source']})",
+            + ("An operational build requires wing flares, switch hardware and wheel testing."
+               if guards else "An operational build requires separate guard rails, wing flares, stock rails and wheel testing."),
         ])
+        if guards:
+            lines.extend([
+                "", f"On both routes, track gauge G is {guards['track_gauge_mm']:.4f} mm, "
+                f"check gauge C is {guards['check_gauge_mm']:.4f} mm, and span S is {guards['span_mm']:.4f} mm. "
+                f"The guard gap F2 is {guards['guard_gap_mm']:.4f} mm. "
+                f"Each guard opens to {guards['mouth_mm']:.4f} mm at an {guards['flare_angle_deg']:g}° flare.",
+                "", "Measure at the parallel faces of each guard. Check the two routes separately with an NMRA gauge.",
+            ])
+        lines.extend(["", f"[NMRA S-3.2 reference]({plan['datum']['source']})"])
     else:
         lines.append("Print the tongue and socket flat. Slide the tongue into the socket and record the measured fit.")
     lines.extend(["", "## Slicer handoff", "",

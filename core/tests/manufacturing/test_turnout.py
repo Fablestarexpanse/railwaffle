@@ -108,3 +108,55 @@ def test_frog_coupon_refuses_incompatible_dimensions(tmp_path, monkeypatch, chan
     response = rpc.handle({"id": "frog", "method": "turnout.frog_export", "params": {**params, **changes}})
     assert not response["ok"] and message in response["error"]["message"]
     assert not list(tmp_path.glob("rw_turnout_frog_coupon*"))
+
+
+@pytest.mark.parametrize("scale, hand, gauge", [("nmra-ho", "left", 16.5), ("nmra-n", "right", 9.0)])
+def test_guarded_coupon_measures_check_gauge_span_and_flares(tmp_path, monkeypatch, scale, hand, gauge):
+    from build123d import Edge, import_step
+
+    monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))
+    exported = request("turnout.frog_export", scale_id=scale, hand=hand, frog_number=6, guarded=True,
+                       formats=["stl", "step"], out_dir=str(tmp_path))
+    folder = Path(exported["package_dir"])
+    assert load_flat_stl((folder / "frog-coupon.stl").read_bytes()).body_count == 1
+    solid = import_step(folder / "frog-coupon.step")
+    plan = exported["manifest"]["geometry"]
+    guarded = plan["guards"]
+    ref = plan["datum"]
+    width = plan["flangeway_mm"]
+    check = guarded["check_gauge_mm"]
+    span = guarded["span_mm"]
+    assert ref["check_gauge_min_mm"] < check < ref["check_gauge_max_mm"]
+    assert ref["span_min_mm"] < span < ref["span_max_mm"]
+    assert guarded["guard_gap_mm"] == pytest.approx(gauge - check)
+    assert span == pytest.approx(check - width)
+    assert guarded["mouth_mm"] >= 1.5 * ref["width_max_mm"]
+    assert guarded["flare_angle_deg"] <= 10
+
+    sign = 1 if hand == "left" else -1
+    angle = math.radians(plan["frog_angle_deg"])
+    height = solid.bounding_box().max.Z - plan["depth_mm"] / 2
+    for heading, side in ((0, -sign), (sign * angle, sign)):
+        nx, ny = -math.sin(heading), math.cos(heading)
+
+        def faces(station):
+            x, y = station * math.cos(heading), station * math.sin(heading)
+            probe = Edge.make_line((x - 25 * nx, y - 25 * ny, height), (x + 25 * nx, y + 25 * ny, height))
+            return {round(side * ((v.X - x) * nx + (v.Y - y) * ny), 6)
+                    for edge in solid.intersect(probe) for v in edge.vertices()}
+
+        center = faces(guarded["parallel_end_mm"] - 0.1)
+        assert {0, round(check, 6), round(width, 6), gauge} <= center
+        for end in (guarded["parallel_start_mm"], guarded["parallel_end_mm"]):
+            direction = -1 if end < 0 else 1
+            taper = guarded["flare_length_mm"] - 0.1
+            opening = guarded["guard_gap_mm"] + taper * math.tan(math.radians(guarded["flare_angle_deg"]))
+            assert round(gauge - opening, 6) in faces(end + direction * taper)
+
+
+def test_guarded_coupon_refuses_an_n_frog_gap_with_no_feasible_check_gauge(tmp_path, monkeypatch):
+    monkeypatch.setenv("RW_PROJECT_ROOT", str(tmp_path))
+    params = dict(scale_id="nmra-n", hand="right", frog_number=6, guarded=True, flangeway_mm=0.7112,
+                  formats=["stl"], out_dir=str(tmp_path))
+    result = rpc.handle({"id": "frog", "method": "turnout.frog_export", "params": params})
+    assert not result["ok"] and "check gauge and span" in result["error"]["message"]
