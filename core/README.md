@@ -98,6 +98,12 @@ uv run rw export --scale nmra-ho --kind transition --length 120 --start-curvatur
 
 The exporters reopen each part and verify one connected body with its underside on the bed. Use `manufacture plan` to split an oversized planar transition and optionally add the support-free `top_slot` connector at each cut. Cut stations preserve the source sleeper positions and end curvature. The plan refuses protected cuts, cuts through sleepers, and connector footprints that leave the base. Use metal rail with the printed seats.
 
+## Spatial endpoint RPC
+
+`geometry.solve_spatial_endpoint` accepts the `fixed` and `moving` rail-top frames. Each frame supplies its endpoint ID, XYZ position and `rail_top_z`, outward tangent, gauge, named rail profile, and signed plan curvature in its forward track direction. An optional `up` vector represents the rail plane's upward normal. Leave it out for uncanted track.
+
+The result supplies `rotation_rad` for a rotation about +Z, followed by `translation_mm` with three components. Apply the rotation and then the translation to the moving geometry. The solve aligns the rail tops and oppositely directed outward tangents while preserving each piece's designed grade and cant. Mismatched grades, cant, plan curvature, gauges, or rail profiles are refused. `geometry.solve_endpoint` remains the planar operation with a two-component translation.
+
 ## Fully printed straight track
 
 Use `--mode fully_printed` with a straight track, or put `"manufacturing_mode": "fully_printed"` in RPC track parameters.

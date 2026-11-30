@@ -62,8 +62,11 @@ function routeFrom(pieces: Piece[]) {
   for (let from: string | undefined = start; from; from = linked.get(opposite(from))) {
     const id = Number(from.split(":")[0]);
     const piece = pieces[id - 1];
-    route.push({ id, from: from.replace(":", ""), to: opposite(from).replace(":", ""), length: piece.length,
-      kind: piece.kind, params: piece.params, railTop: piece.ends[0].rail_top_z });
+    const to = opposite(from);
+    const fromSide = from.slice(-1), toSide = to.slice(-1);
+    route.push({ id, from: from.replace(":", ""), to: to.replace(":", ""), length: piece.length,
+      kind: piece.kind, params: piece.params, railTop: piece.ends[0].rail_top_z,
+      fromFrame: piece.ends.find(({ id }) => id === fromSide)!, toFrame: piece.ends.find(({ id }) => id === toSide)! });
   }
   return route;
 }

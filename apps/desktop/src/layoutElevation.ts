@@ -1,6 +1,9 @@
+import type { TrackEndpoint } from "./types";
+
 export type ElevationPiece = { id: number; from: string; to: string; length: number };
 export type PlacedElevationPiece = ElevationPiece & {
   kind: string; params: Record<string, unknown>; railTop: number;
+  fromFrame: TrackEndpoint; toFrame: TrackEndpoint;
 };
 export type ProfilePiece = ElevationPiece & {
   fromStation: number; toStation: number; fromElevation: number; toElevation: number; gradePercent: number;

@@ -131,6 +131,7 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .elevation-line { fill: none; stroke: #eabf8b; stroke-width: 2; }
 .elevation-curve { fill: none; stroke: #80c7eb; stroke-width: 3; }
 .vertical-easements { margin: 12px 14px; }
+.joint-alignment { margin: 12px 14px; }
 .vertical-easements > label { display: block; margin: 6px 0; }
 .vertical-easements input[type="number"] { display: block; width: 10em; }
 .grade-supports { margin: 12px 14px; overflow-wrap: anywhere; }

@@ -281,6 +281,11 @@ test("vertical easement smooths the grade change and keeps the endpoint heights"
   await elevation.getByLabel("Set by").selectOption("grade");
   await elevation.getByLabel("Route grade (%)").fill("2");
   await elevation.getByLabel("Piece 1 locked grade (%)").fill("0");
+  const spatialCheck = elevation.getByRole("button", { name: "Check 3D joints" });
+  const spatialRows = elevation.getByRole("table", { name: "3D joint results" }).getByRole("row");
+  await spatialCheck.click();
+  await expect(spatialRows.nth(1)).toContainText("grades are discontinuous");
+  await expect(spatialRows.nth(2)).toContainText("Frames match");
   await elevation.getByRole("checkbox", { name: "Smooth grade changes" }).check();
   const defaultLength = elevation.getByLabel("Default easement length (mm)");
   await defaultLength.fill("245");
@@ -293,6 +298,11 @@ test("vertical easement smooths the grade change and keeps the endpoint heights"
   await expect(rows.nth(2).getByRole("cell").nth(1)).toHaveText("10.15");
   await expect(elevation.getByRole("status")).toContainText("End elevation 14.80 mm");
   await expect(elevation.getByRole("img", { name: "Side profile of track elevations" }).locator(".elevation-curve")).toHaveCount(1);
+  await expect(spatialRows).toHaveCount(0);
+  await spatialCheck.click();
+  await expect(spatialRows.nth(1)).toContainText("10.15");
+  await expect(spatialRows.nth(1)).toContainText("1.00 → 1.00");
+  await expect(spatialRows.nth(1)).toContainText("Frames match");
   const supports = elevation.getByRole("group", { name: "Printable grade supports" });
   await expect(supports.getByLabel("Track piece").locator("option")).toHaveCount(1);
   await expect(supports.getByLabel("Track piece")).toHaveValue("3");

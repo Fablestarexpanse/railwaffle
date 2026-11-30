@@ -6,6 +6,7 @@
 - [x] Snap multiple tracks into a planar Workshop layout and plan elevations from a target height or grade, with overrides for individual pieces.
 - [x] Export separate printable risers for flat-printed straight track. Verify the top heights and placement digitally and leave physical fit pending.
 - [x] Plan adjustable vertical easements in the Workshop. Preserve the specified route endpoint heights and match both adjacent grades.
-- [ ] Extend spatial endpoint alignment, printable vertical transitions, curved grade supports, S-curves, cant, and turnouts in tested slices.
+- [x] Check compatible graded endpoint frames in XYZ and report sharp grade joints in the Workshop.
+- [ ] Prototype printable vertical transitions, curved grade supports, S-curves, cant, and turnouts in tested slices.
 
 The planar RPC operations return geometry for design calculations. Whole-part solid manufacturing is verified separately. [Product specification](../../PRODUCT_SPEC.md)

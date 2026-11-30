@@ -285,3 +285,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 
 - The browser placed three 120 mm straights and applied a 60 mm easement from 0% to 2%. The curve ran from station 90 to 150 mm. Rail height was 10.15 mm at the joint, and the route retained its 14.80 mm target. Riser export stayed available for the third piece. A zero override restored the sharp joint, and an oversize length was refused.
 - All 24 browser scenarios, seven Vitest cases, and the desktop production build passed. Unit tests checked adjoining tangent heights and grades for rising and falling curves, overlap refusal, and adjoining easements that meet at a common tangent. The rendered example and profile data are under `out/vertical-easement-proof/`.
+
+### Spatial joint alignment
+
+- Through the installed `rw rpc`, two 2.5% approaches aligned with a 90° yaw and a `[105, 197, 22]` mm translation. Changing the moving approach to 1% returned a grade discontinuity. Inputs and receipts are under `out/spatial-joint-proof/`. Regression cases also cover canted frames, travel reversal, and incompatible gauge, curvature, rail profile and up vectors.
+- In the real Workshop, **Check 3D joints** reported the sharp 0% to 2% break. Adding a 60 mm easement matched both approaches at 1.00% and a 10.15 mm joint rail height. The check applies to the planned profile. Printable vertical transitions and physical joint tests are pending.
+- All 315 core tests, 24 browser scenarios, seven Vitest cases, and the desktop production build passed.

@@ -1,4 +1,4 @@
-NEXT: Prototype spatial endpoint alignment for pieces with matching grade and rail height, then work toward printable vertical transition geometry. Physical grade-support, connector, calibration, jig and wheel-fit tests are pending.
+NEXT: Prototype printable vertical transition geometry that follows the elevation plan while keeping a flat print base. Physical grade-support, connector, calibration, jig and wheel-fit tests are pending.
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -29,6 +29,7 @@ NEXT: Prototype spatial endpoint alignment for pieces with matching grade and ra
 - M6 transitions print as whole parts or segments. The planner keeps sleepers intact and can add a flat tongue and open-top slot to each cut. The 300 mm HO sample split at 150 mm and assembled in CAD without overlap. Physical fit is pending. [Test results](TEST_RESULTS.md)
 - Straight layout pieces can export separate flat-bottom grade risers from the elevation planner. The reference straight seated on three verified risers at the requested heights in CAD. Physical attachment and curved-grade supports are pending. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
 - The elevation planner smooths grade changes with adjustable vertical easements. Easements preserve the route endpoints and the tangent grades at both ends, and riser export stays available for straight pieces outside the eased spans. [Layout guide](../apps/desktop/README.md#layout-and-elevation)
+- The spatial endpoint solver matches compatible graded rail frames in XYZ, preserving pitch and cant. **Check 3D joints** reports sharp grade breaks and verifies matching slopes on an eased plan. [Spatial endpoint RPC](../core/README.md#spatial-endpoint-rpc)
 - The Workshop snaps compatible pieces into a session layout and calculates grades and rail heights from a route target with optional locked piece grades. Export stays flat. Printable supports and vertical transitions are future work. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 - The export dialog makes a flat wooden tie jig from the current tie positions and measured stock. Push-out ports, a full-length centerline groove and the minimum-wall check are independently adjustable and optional. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 - Fully printed straight track exports integral rails in a single solid. The HO reference retained 16.50 mm gauge and sliced with supports disabled. Wheel fit and wear still require physical testing. [Workshop guide](../apps/desktop/README.md#fully-printed-straight-track)
