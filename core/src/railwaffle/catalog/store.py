@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from contextlib import contextmanager
@@ -11,7 +12,7 @@ from uuid import uuid4
 from railwaffle.catalog.blobs import Blobs, package_files
 from railwaffle.manufacturing.support_free import load_flat_stl
 
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
 _SCHEMA = (
     """
     CREATE TABLE assets (
@@ -51,6 +52,12 @@ _GEOMETRY_SCHEMA = (
     )
     """,
 )
+_COMMERCIAL_SCHEMA = """
+    CREATE TABLE commercial_profiles (
+        id TEXT PRIMARY KEY,
+        profile TEXT NOT NULL
+    )
+"""
 
 
 def _check_asset_id(asset_id: str) -> None:
@@ -84,7 +91,7 @@ class Catalog:
     @staticmethod
     def _initialize(db: sqlite3.Connection) -> None:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version in (0, 1):
+        if version in (0, 1, 2):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -97,10 +104,31 @@ class Catalog:
                 if version == 1:
                     for definition in _GEOMETRY_SCHEMA:
                         db.execute(definition)
+                    version = 2
+                if version == 2:
+                    db.execute(_COMMERCIAL_SCHEMA)
                     db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
                     version = _SCHEMA_VERSION
         if version != _SCHEMA_VERSION:
             raise ValueError(f"unsupported catalog schema version {version}")
+
+    def record_commercial(self, profile: dict) -> dict:
+        encoded = json.dumps(profile, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        profile_id = hashlib.sha256(encoded.encode()).hexdigest()
+        with self._connection() as db:
+            db.execute("INSERT INTO commercial_profiles (id, profile) VALUES (?, ?) ON CONFLICT(id) DO NOTHING",
+                       (profile_id, encoded))
+        return dict(profile, profile_id=profile_id)
+
+    def list_commercial(self) -> list[dict]:
+        with self._connection() as db:
+            rows = db.execute("""
+                SELECT id, profile FROM commercial_profiles
+                ORDER BY json_extract(profile, '$.manufacturer') COLLATE NOCASE,
+                         json_extract(profile, '$.family') COLLATE NOCASE,
+                         json_extract(profile, '$.component') COLLATE NOCASE, id
+            """)
+            return [dict(json.loads(row["profile"]), profile_id=row["id"]) for row in rows]
 
     @staticmethod
     def _asset(db: sqlite3.Connection, asset_id: str) -> sqlite3.Row:

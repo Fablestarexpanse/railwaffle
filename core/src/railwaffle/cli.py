@@ -78,6 +78,9 @@ def main(argv=None) -> int:
     turnout = sub.add_parser("turnout").add_subparsers(dest="operation", required=True)
     for operation in ("generate", "export", "frog-export", "integrated-generate", "integrated-export"):
         turnout.add_parser(operation).add_argument("--request", required=True, help="JSON object or path to a JSON request file")
+    commercial = sub.add_parser("commercial").add_subparsers(dest="operation", required=True)
+    commercial.add_parser("record").add_argument("--request", required=True, help="JSON object or path to a JSON request file")
+    commercial.add_parser("list").set_defaults(request="{}")
     a = ap.parse_args(argv)
 
     if a.cmd == "mcp":
@@ -97,9 +100,9 @@ def main(argv=None) -> int:
                                "params": {"manifest_path": a.manifest, "measurements_path": a.measurements}})
         elif a.cmd == "calibration-results":
             resp = rpc.handle({"id": "cli", "method": "calibration.list_results", "params": {"kit_id": a.kit_id}})
-        elif a.cmd in ("manufacture", "turnout"):
+        elif a.cmd in ("manufacture", "turnout", "commercial"):
             operation = "connector_coupon" if a.operation == "coupon" else a.operation.replace("-", "_")
-            namespace = "turnout" if a.cmd == "turnout" else "manufacturing"
+            namespace = "manufacturing" if a.cmd == "manufacture" else a.cmd
             raw = a.request
             if not raw.lstrip().startswith(("{", "[")):
                 raw = Path(raw).read_text(encoding="utf-8-sig")

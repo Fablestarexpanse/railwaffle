@@ -260,6 +260,31 @@ test("integrated turnout previews the printed frog and exports its rail guide", 
   expect(fs.existsSync(path.join(dir, "RAIL_GUIDE.svg"))).toBe(true);
 });
 
+test("commercial measurements persist with source and uncertainty after reloading", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Commercial track…" }).click();
+  const modal = page.getByRole("dialog", { name: "Commercial track measurements" });
+  await modal.getByLabel("Manufacturer", { exact: true }).fill("Fixture maker");
+  await modal.getByLabel("Track family").fill("Bench set");
+  await modal.getByLabel("Component name").fill("Straight C100");
+  await modal.getByLabel("Part number").fill("C100");
+  await modal.getByLabel("Measurement source").fill("Synthetic caliper test");
+  await modal.getByLabel("Linear uncertainty (± mm)").fill("0.03");
+  await modal.getByLabel("Track gauge (mm)").fill("16.53");
+  await modal.getByText("Roadbed, joiner and geometry measurements").click();
+  await modal.getByLabel("Joiner width (mm)").fill("2.7");
+  await modal.getByRole("button", { name: "Save measured profile" }).click();
+  await expect(modal.getByRole("status")).toHaveText("Measured profile saved.");
+  await modal.getByRole("button", { name: "Close", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Commercial track…" }).click();
+  await modal.getByLabel("Saved measured profiles").selectOption({ label: "Fixture maker · Bench set · Straight C100 (C100)" });
+  await expect(modal.getByText("Synthetic caliper test", { exact: true })).toBeVisible();
+  await expect(modal.getByText("± 0.03 mm", { exact: true })).toBeVisible();
+  await expect(modal.getByText("16.53 mm", { exact: true })).toBeVisible();
+  await expect(modal.getByText("2.7 mm", { exact: true })).toBeVisible();
+});
+
 test("cant easement snaps from level to banked track and exports flat", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

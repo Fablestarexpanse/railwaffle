@@ -1,4 +1,4 @@
-NEXT: Physically print and handlay an integrated turnout and run the M6 acceptance checks. The integrated CAD and slicer verification is complete.
+NEXT: Use measured commercial profiles to define a functional adapter interface. Printing is paused while the printer is being repaired. Open hardware checks are tracked in the [physical test list](PHYSICAL_TESTS.md).
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -44,3 +44,4 @@ NEXT: Physically print and handlay an integrated turnout and run the M6 acceptan
 - Mounting holes are paired across the base. Choose the interval in ties and an exact or automatic number of pairs. [Workshop guide](../apps/desktop/README.md#joining-and-mounting-track)
 - Whole straights offer a drop-in dovetail with 0.40 mm clearance per flank and at the back by default. New end and cut joints refuse clearance below 0.30 mm. A fully printed HO dovetail exported flat, seated and lifted clear in CAD, and sliced with supports disabled. [Test results](TEST_RESULTS.md)
 - Hybrid straight and circular track STL use Manifold. Transition STL, integral rail STL, STEP and engraved calibration STL use build123d. SolidCraft 0.47.0 is optional and external. Physical validation is pending.
+- M7 begins with project-local commercial track measurements. Workshop and CLI records include source and uncertainty. Reopening and retrying preserves each observation. Adapter and inventory work is pending. [Commercial measurements](../apps/desktop/README.md#commercial-track-measurements)

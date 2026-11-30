@@ -32,6 +32,7 @@ The Python core owns generation, validation, manufacturing plans, and exports. T
 
 - [Download, start, and upgrade on Windows](docs/INSTALL_WINDOWS.md)
 - [Current status](docs/CURRENT_STATUS.md)
+- [Pending physical print and running tests](docs/PHYSICAL_TESTS.md)
 - [Kanban](docs/KANBAN.md)
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Implementation plan, M0 + M1](docs/superpowers/plans/2026-11-28-m0-m1-track-workshop.md)

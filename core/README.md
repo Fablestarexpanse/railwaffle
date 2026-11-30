@@ -20,6 +20,24 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 - For `manufacture export`, keep the original fields, add the accepted `plan_id`, set `formats` to `["stl", "step"]` or either format alone, and supply an absolute `out_dir` inside the RailWaffle project folder. Include the accepted `placements` for a manual layout. The package includes verified part files, `manufacturing.json`, and `ASSEMBLY.md`.
 - For `manufacture coupon`, provide `connector`, `printer`, and `out_dir`. A `top_slot` connector requires `tongue_width_mm`, `tongue_length_mm`, `height_mm`, `clearance_mm`, and `provenance`. Set `provenance.kind` to `user_experimental` for trial dimensions.
 
+## Commercial track measurements
+
+`rw commercial record --request measurement.json` saves an observation. Use `rw commercial list` to reopen all observations from the same `RW_PROJECT_ROOT`. The RPC counterparts are `commercial.record` and `commercial.list`.
+
+```json
+{
+  "manufacturer": "Example fixture maker",
+  "family": "Bench sample",
+  "component": "Straight 100",
+  "scale_id": "nmra-ho",
+  "source": "Example caliper readings",
+  "uncertainty_mm": 0.03,
+  "dimensions": { "gauge_mm": 16.53, "rail_height_mm": 2.1 }
+}
+```
+
+Gauge is required. Additional dimension fields can be omitted if they were unavailable. Include `uncertainty_deg` with `turnout_angle_deg`. The project catalog stores each distinct observation and returns the same ID on retry. The example uses synthetic measurements.
+
 ## Experimental turnout base
 
 Run `uv run rw turnout generate --request turnout.json` to get the geometry, or call `turnout.generate` over RPC. Pass a named `scale_id`, `hand` of `left` or `right`, and a `frog_number` from 4 to 12. The preview uses a circular closure and a straight branch through the theoretical frog. It follows the NMRA frog-angle convention and uses an experimental lead. [NMRA TN-12, equations I-1 and I-2](https://www.nmra.org/sites/default/files/standards/sandrp/General/TN/tn-12_2015.03.05.pdf)

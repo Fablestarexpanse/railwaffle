@@ -44,6 +44,12 @@ Choose **Transition curve** and enter its length and signed start and end curvat
 
 Choose **S-curve** for a smooth connection between bends in opposite directions. The preset uses the circular radius and direction in the Workshop, or starts with a left bend at 457.2 mm radius. Edit the length and both end curvatures for your layout. Use each adjoining curve's signed inverse radius in travel order. Equal and opposite end curvatures give parallel end tangents. The part prints flat and uses separate metal rail.
 
+## Commercial track measurements
+
+Choose **Commercial track…** under **Production**. Enter the manufacturer, family, component, measured scale, source, linear uncertainty and measured track gauge. Optional fields cover the rail profile, roadbed, tie spacing, joiner, connection height, curve radius, component length and turnout angle. Record angular uncertainty when you enter an angle. A part number helps identify the exact specimen.
+
+**Save measured profile** keeps the observation in the current project. To reopen it, choose it under **Saved measured profiles**. Repeat submissions of the same reading reuse the record. Changed measurements can be saved as a separate observation. Adapter generation and inventory are later steps. [CLI commands](../../core/README.md#commercial-track-measurements)
+
 ## Experimental turnout base
 
 Choose **Turnout base** in the Workshop, select HO or N in **Scale**, and set the hand and frog number. The preview shows both routes and circles the theoretical frog. The branch runs straight through the frog. **Export turnout base…** saves verified STL and STEP, a `RAIL_GUIDE.svg`, and assembly notes. A selected printer must fit the whole base.

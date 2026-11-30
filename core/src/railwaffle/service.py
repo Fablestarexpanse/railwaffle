@@ -15,6 +15,7 @@ from railwaffle.cad import handoff, returns, solidcraft
 from railwaffle.cad.cant import BankedTrack
 from railwaffle.cad.primitives import from_model, has_fastening, has_integral_rails, primitive_payload
 from railwaffle.catalog import repeat
+from railwaffle.catalog.commercial import measured_profile
 from railwaffle.catalog.store import Catalog
 from railwaffle.data.registry import Registry
 from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid
@@ -504,6 +505,21 @@ def _catalog() -> Catalog:
     if root not in path.parents:
         raise PermissionError("the catalog database is outside the project folder")
     return Catalog(path)
+
+
+def commercial_record(manufacturer: str, family: str, component: str, scale_id: str, source: str,
+                      uncertainty_mm: float, dimensions: dict, uncertainty_deg: float | None = None,
+                      sku: str | None = None) -> dict:
+    if not isinstance(scale_id, str) or scale_id not in registry().scales:
+        raise ValueError("Choose a named scale for the measured profile")
+    profile = measured_profile(manufacturer=manufacturer, family=family, component=component, scale_id=scale_id,
+                               source=source, uncertainty_mm=uncertainty_mm, dimensions=dimensions,
+                               uncertainty_deg=uncertainty_deg, sku=sku)
+    return _catalog().record_commercial(profile)
+
+
+def commercial_list() -> list[dict]:
+    return _catalog().list_commercial()
 
 
 def catalog_save_track(params: dict, name: str | None = None, asset_id: str | None = None,

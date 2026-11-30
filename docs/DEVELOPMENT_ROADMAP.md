@@ -9,5 +9,6 @@ The [Milestone 1 acceptance record](Milestones/M1.md) covers the first Track Wor
 | M4 · SolidCraft round-trip and MCP | CAD adapter, import and export, revision comparison, MCP server and client | A part modified in SolidCraft can return as a new catalog revision with a validation report. |
 | M5 · Physical testing intake | Collect printer, material, rail-retention, gauge, and repeatability results | Owner measurements can be recorded and applied to later designs. The [current HO calibration kit](TEST_RESULTS.md) is waiting on printed measurements. |
 | M6 · Advanced trackwork | Transition curves, endpoint solving, elevations, and turnouts | Generated parts preserve valid geometry and show the provenance and physical verification of the design. |
+| M7 · Commercial compatibility and inventory | Measured commercial track profiles, adapters, and inventory-aware orders | Save and reopen a measured profile with source and uncertainty, inspect an adapter, and calculate missing quantities. |
 
-M7 through M9 remain in the product specification. The [Kanban](KANBAN.md) tracks UI and workflow improvements deferred from M1.
+M8 and M9 remain in the product specification. Open hardware checks are tracked in the [physical test list](PHYSICAL_TESTS.md). The [Kanban](KANBAN.md) tracks deferred UI and workflow work.

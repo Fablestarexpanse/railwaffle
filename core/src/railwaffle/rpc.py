@@ -56,6 +56,8 @@ METHODS = {
     "manufacturing.grade_supports": lambda p: service.manufacturing_grade_supports(**p),
     "manufacturing.vertical_transition": lambda p: service.manufacturing_vertical_transition(**p),
     "catalog.save_track": lambda p: service.catalog_save_track(**p),
+    "commercial.record": lambda p: service.commercial_record(**p),
+    "commercial.list": lambda p: service.commercial_list(**p),
     "catalog.get": lambda p: service.catalog_get(**p),
     "catalog.list": lambda p: service.catalog_list(**p),
     "catalog.history": lambda p: service.catalog_history(**p),

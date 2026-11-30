@@ -98,6 +98,15 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .turnout-measurements dt { color: var(--muted); }
 .turnout-measurements dd { margin: 0; font-variant-numeric: tabular-nums; }
 .turnout-workspace code { overflow-wrap: anywhere; }
+.commercial-dialog { width: min(700px, calc(100vw - 2rem)); }
+.commercial-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px 12px; }
+.commercial-fields label { display: grid; gap: 3px; }
+.commercial-fields input, .commercial-fields select { width: 100%; }
+.commercial-fields .commercial-source, .commercial-extra { grid-column: 1 / -1; }
+.commercial-extra > div { padding-top: 8px; }
+.commercial-summary { display: grid; grid-template-columns: minmax(min-content, 1fr) 2fr; gap: 4px 12px; }
+.commercial-summary > div { display: contents; }
+.commercial-summary dd { margin: 0; overflow-wrap: anywhere; }
 .viewport-toolbar {
   position: absolute;
   inset: 0 0 auto;

@@ -346,3 +346,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - STEP probes measured check gauge and span at 15.3924 and 14.1732 mm in HO and 8.2532 and 7.5032 mm in N. The wing mouths measured 1.9671 mm in HO and 1.1289 mm in N at 0.10 mm from the ends. Nominal tip openings are 1.9812 and 1.1430 mm.
 - Bambu Studio generated 1,374,323 G-code bytes on an A1 for HO and 663,923 on an A1 mini for N. Both used 0.20 mm layers and supports disabled. Neither contained bridge, overhang or support toolpaths. Files, measurements and render are in `out/integrated-turnout-proof/`. [Physical acceptance](Milestones/M6.md)
 - The full runs passed 344 core tests, 32 browser scenarios, seven Vitest cases and the desktop build. The browser previewed the integrated geometry and reopened its export receipt and rail guide. No. 4 and No. 12 plans passed the tangent-length check in both scales and hands.
+
+### Commercial track measurement intake
+
+- Separate installed CLI processes saved, resubmitted and reopened one synthetic HO profile with 16.53 mm gauge, 2.7 mm joiner width and ±0.03 mm uncertainty. The same project returned the same profile ID, while the project-isolation regression returned an empty list in a second project. The fixture and receipts are under `out/commercial-profile-proof/`.
+- The catalog migration from schema 2 preserved both revisions of an existing asset. Missing gauge, missing uncertainty and unsupported fields were refused. The [physical test list](PHYSICAL_TESTS.md) contains nine open items and all checklist links resolve.
+- The Workshop saved a profile and recovered gauge, joiner width, source and uncertainty after reloading. The full runs passed 347 core tests and 33 browser scenarios. The desktop build and seven Vitest cases passed.

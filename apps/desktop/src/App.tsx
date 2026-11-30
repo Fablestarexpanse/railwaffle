@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { CalibrationResults } from "./CalibrationResults";
 import { CatalogPanel } from "./CatalogPanel";
+import { CommercialTrack } from "./CommercialTrack";
 import { ExportPanel } from "./ExportPanel";
 import { LayoutView } from "./LayoutView";
 import { ManufacturingPanel } from "./ManufacturingPanel";
@@ -21,7 +22,7 @@ type WorkshopView = View | "edit" | "layout";
 const VIEWS: Record<WorkshopView, string> = { "3d": "3D", top: "Top", side: "Side", edit: "Edit shape", layout: "Layout" };
 
 type Catalog = { meta: Meta; scales: Scale[]; rails: RailProfile[]; printers: PrinterSummary[] };
-type Dialog = "track" | "calibration" | "calibration-results";
+type Dialog = "track" | "calibration" | "calibration-results" | "commercial";
 
 function removeSeatCalibration(params: Record<string, unknown>, resetClearance: boolean) {
   const next = { ...params };
@@ -179,6 +180,7 @@ export default function App() {
           </button>
           <button className="gen" aria-pressed={workspace === "catalog"}
             onClick={() => setWorkspace(workspace === "catalog" ? "track" : "catalog")}>Asset catalog</button>
+          <button className="gen" onClick={() => setDialog("commercial")}>Commercial track…</button>
           <h2>Test prints</h2>
           <button className="gen" onClick={() => setDialog("calibration")}>Calibration kit…</button>
           <button className="gen" onClick={() => setDialog("calibration-results")}>Calibration results…</button>
@@ -225,6 +227,8 @@ export default function App() {
         onRemoveSeatCalibration={() => editParams(removeSeatCalibration(params, true))} />
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} /></>}
+      {dialog === "commercial" && <CommercialTrack scales={catalog.scales} scaleId={String(params.scale_id)}
+        onClose={() => setDialog(null)} />}
       {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root}
         params={params} printer={printer} onClose={() => setDialog(null)}
         onApply={(next) => { editParams(next); setWorkspace("track"); setDialog(null); }} />}
