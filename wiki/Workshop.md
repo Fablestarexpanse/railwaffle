@@ -2,6 +2,8 @@
 
 Choose **Commercial track…** to save measurements with their source and uncertainty. The [physical test list](../docs/PHYSICAL_TESTS.md) tracks the open hardware checks.
 
+Open **Measured straight adapter** in the same dialog to export STL and STEP using two compatible saved profiles. [Adapter guide](../apps/desktop/README.md#measured-straight-adapter)
+
 Choose **S-curve** for a flat-print transition between opposite bends. Enter the length and signed end curvatures. In **Layout**, snap it between pieces with matching curvatures at the joints. [Workshop guide](../apps/desktop/README.md)
 
 On a **Circular curve**, enter **Outer rail lift (mm)** to bank the curve. Export the whole piece flat and fit separate metal rails. **Layout** checks the bank angle as well as the curve radius at each joint. [Banked circular track](../apps/desktop/README.md#banked-circular-track)

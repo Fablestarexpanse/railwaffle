@@ -38,6 +38,8 @@ For a 300 mm HO straight with a manual cut at 150 mm, use this `plan.json`.
 
 Gauge is required. Additional dimension fields can be omitted if they were unavailable. Include `uncertainty_deg` with `turnout_angle_deg`. The project catalog stores each distinct observation and returns the same ID on retry. The example uses synthetic measurements.
 
+`rw commercial adapter-export --request adapter.json` or `commercial.adapter_export` accepts `start_profile_id`, `end_profile_id`, `formats`, and a project-local `out_dir`. Optional fields include `printer`, `length_mm`, `max_grade_percent`, `seat_clearance_mm`, `joiner_relief_mm` and `joiner_depth_mm`. Both profiles need `gauge_mm`, `rail_height_mm`, `rail_head_width_mm`, `rail_foot_width_mm` and `connection_height_mm` measured vertically from the common bench plane to the rail top. The receipt records both profiles, the shared rail dimensions, and the end datums. Assemblies use continuous metal rails and separate rail joiners.
+
 ## Experimental turnout base
 
 Run `uv run rw turnout generate --request turnout.json` to get the geometry, or call `turnout.generate` over RPC. Pass a named `scale_id`, `hand` of `left` or `right`, and a `frog_number` from 4 to 12. The preview uses a circular closure and a straight branch through the theoretical frog. It follows the NMRA frog-angle convention and uses an experimental lead. [NMRA TN-12, equations I-1 and I-2](https://www.nmra.org/sites/default/files/standards/sandrp/General/TN/tn-12_2015.03.05.pdf)

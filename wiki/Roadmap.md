@@ -11,7 +11,7 @@ Milestones from the product specification (section 33).
 | M4 | SolidCraft round-trip and MCP | software acceptance complete |
 | M5 | Physical testing | calibration intake and seat application available, physical measurements pending |
 | M6 | Advanced trackwork | experimental turnout bases, S-curves, circular cant and cant easements, spatial joint checks, vertical easements, transition cuts and grade supports available |
-| M7 | Commercial compatibility and inventory | measured profiles available. Adapters and inventory pending |
+| M7 | Commercial compatibility and inventory | measured profiles and straight adapters available. Inventory pending |
 | M8 | Complete Layout Designer | planned |
 | M9 | Infrastructure and advanced systems | planned |
 

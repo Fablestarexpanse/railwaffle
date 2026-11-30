@@ -12,6 +12,7 @@ from railwaffle import GENERATOR_VERSION
 from railwaffle.cad.primitives import Box, primitive_payload
 from railwaffle.export.files import export_step, export_step_solid, export_stl, export_stl_solid, needs_flat_check
 from railwaffle.manufacturing.bed import Bed, placement_candidates, resolve_bed
+from railwaffle.manufacturing.commercial_adapter import CommercialAdapter
 from railwaffle.manufacturing.connectors import (
     DEFAULT_JOINER_CLEARANCE_MM, ConnectorProvenance, ConnectorSpec, PrintableGeometry, SegmentGeometry, build_connector_coupon,
     finite_number, validate_connector,
@@ -24,7 +25,7 @@ from railwaffle.manufacturing.vertical_track import VerticalProfile, VerticalTra
 
 SCHEMA = "railwaffle.manufacturing/1"
 ALGORITHM = "rw-manufacturing/1"
-ExportGeometry = PrintableGeometry | GradeSupport | CurvedGradeSupport | VerticalTrack | TurnoutBase
+ExportGeometry = PrintableGeometry | GradeSupport | CurvedGradeSupport | VerticalTrack | TurnoutBase | CommercialAdapter
 
 
 def _canonical(value) -> str:
@@ -291,6 +292,26 @@ def export_vertical_transition(model: dict, profile: VerticalProfile, printer: d
     return _publish(manifest, {part_id: geometry}, target)
 
 
+def export_adapter(adapter: CommercialAdapter, plan: dict, printer: dict | None,
+                   formats: tuple[str, ...], target: Path) -> dict:
+    part_id = "commercial-adapter"
+    plates = []
+    if printer is not None:
+        envelope = Box(adapter.length_mm / 2, 0, 0, adapter.length_mm, adapter.width_mm,
+                       adapter.expected_bounds.max_mm[2], 0, "adapter_bounds")
+        pose = next(placement_candidates((envelope,), resolve_bed(printer), 0), None)
+        if pose is None:
+            raise ValueError("The adapter does not fit the selected printer")
+        plates.append({"plate_index": 0, "placements": [dict(asdict(pose), plate_index=0, part_id=part_id)]})
+    manifest = {
+        "schema": SCHEMA, "kind": "commercial_adapter", "algorithm": "rw-commercial-adapter/1",
+        "experimental": True, "geometry": plan, "formats": formats, "printer": printer, "plates": plates,
+        "parts": [{"id": part_id, "local_bounds": _bounds(adapter)}],
+    }
+    manifest["plan_id"] = _fingerprint(manifest)
+    return _publish(manifest, {part_id: adapter}, target)
+
+
 def export_coupon(connector: dict, printer: dict, target: Path) -> dict:
     spec = _connector(connector)
     bed = resolve_bed(printer)
@@ -424,6 +445,21 @@ def _assembly(manifest: dict) -> str:
             f"The diverging tangent is {plan['frog_angle_deg']:.3f}° from the straight route.",
             "", "Fit the metal rails and supply the switch points, frog, guard rails, throw mechanism and electrical isolation. "
             "Verify track and check gauge, flangeways, rail fit, and running clearance on a physical build.",
+        ])
+        if not manifest["plates"]:
+            lines.extend(["", "Printer fit was not checked because no printer was selected."])
+    elif manifest["kind"] == "commercial_adapter":
+        plan = manifest["geometry"]
+        low, high = plan["rail_top_end_heights_mm"]
+        lines.extend([
+            "Experimental straight adapter for separate metal rails.",
+            "", "Print flat. A is at X = 0. B is at the opposite end. Place both adjoining track pieces on the same bench datum.",
+            "", f"Rail tops above the bed are {low:.4f} mm at A and {high:.4f} mm at B. "
+                f"Use {plan['gauge_mm']:.4f} mm gauge and {plan['peak_grade_percent']:.3f}% peak grade.",
+            "", f"Each rail-foot gap is {plan['seat_gap_mm']:.4f} mm. Each joiner recess runs "
+                f"{plan['joiner_relief_mm']:g} mm inboard and sits {plan['joiner_depth_mm']:g} mm below the rail seat.",
+            "", "Fit continuous metal rails to the seats and use separate compatible rail joiners. Confirm rail fit, "
+                "check railhead alignment across both joints, and roll a test wheelset through both directions.",
         ])
         if not manifest["plates"]:
             lines.extend(["", "Printer fit was not checked because no printer was selected."])

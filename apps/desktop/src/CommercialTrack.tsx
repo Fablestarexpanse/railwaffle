@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CommercialAdapter } from "./CommercialAdapter";
 import { rpc } from "./rpc";
-import type { Scale } from "./types";
+import type { PrinterRef, Scale } from "./types";
 
 const RAIL_FIELDS = [
   ["gauge_mm", "Track gauge"], ["rail_height_mm", "Rail height"],
@@ -10,7 +11,7 @@ const OTHER_FIELDS = [
   ["roadbed_width_mm", "Roadbed width"], ["roadbed_height_mm", "Roadbed height"],
   ["tie_spacing_mm", "Tie spacing"], ["joiner_width_mm", "Joiner width"],
   ["joiner_height_mm", "Joiner height"], ["joiner_length_mm", "Joiner length"],
-  ["connection_height_mm", "Connection height"], ["curve_radius_mm", "Curve radius"],
+  ["connection_height_mm", "Connection height from bench to rail top"], ["curve_radius_mm", "Curve radius"],
   ["length_mm", "Component length"], ["turnout_angle_deg", "Turnout angle"],
 ] as const;
 const FIELDS = [...RAIL_FIELDS, ...OTHER_FIELDS];
@@ -28,7 +29,9 @@ type MeasuredProfile = {
   dimensions: Record<string, number>;
 };
 
-export function CommercialTrack({ scales, scaleId, onClose }: { scales: Scale[]; scaleId: string; onClose: () => void }) {
+export function CommercialTrack({ scales, scaleId, projectRoot, printer, onClose }: {
+  scales: Scale[]; scaleId: string; projectRoot: string; printer: PrinterRef | null; onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [profiles, setProfiles] = useState<MeasuredProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,6 +133,7 @@ export function CommercialTrack({ scales, scaleId, onClose }: { scales: Scale[];
         <dt>{label}</dt><dd>{profile.dimensions[id]}{id === "turnout_angle_deg" ? "°" : " mm"}</dd>
       </div>)}
     </dl>}
+    <CommercialAdapter profiles={profiles} projectRoot={projectRoot} printer={printer} />
     <button type="button" disabled={busy} onClick={onClose}>Close</button>
   </dialog>;
 }

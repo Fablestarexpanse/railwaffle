@@ -285,6 +285,43 @@ test("commercial measurements persist with source and uncertainty after reloadin
   await expect(modal.getByText("2.7 mm", { exact: true })).toBeVisible();
 });
 
+test("measured straight adapter refuses excessive grade and exports both saved ends", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Commercial track…" }).click();
+  const modal = page.getByRole("dialog", { name: "Commercial track measurements" });
+  await modal.getByLabel("Manufacturer", { exact: true }).fill("Fit test");
+  await modal.getByLabel("Track family").fill("Adapter fixtures");
+  await modal.getByLabel("Measurement source").fill("Synthetic measurements");
+  await modal.getByLabel("Linear uncertainty (± mm)").fill("0.02");
+  await modal.getByLabel("Track gauge (mm)").fill("16.5");
+  await modal.getByLabel("Rail height (mm)").fill("2.1");
+  await modal.getByLabel("Railhead width (mm)").fill("0.85");
+  await modal.getByLabel("Rail foot width (mm)").fill("1.6");
+  await modal.getByText("Roadbed, joiner and geometry measurements").click();
+  for (const [side, height] of [["Low", "5"], ["High", "6"]]) {
+    await modal.getByLabel("Component name").fill(side);
+    await modal.getByLabel("Connection height from bench to rail top (mm)").fill(height);
+    await modal.getByRole("button", { name: "Save measured profile" }).click();
+    await expect(modal.getByRole("status")).toHaveText("Measured profile saved.");
+  }
+  await modal.getByText("Measured straight adapter", { exact: true }).click();
+  await modal.getByLabel("Start profile (A)").selectOption({ label: "Fit test · Adapter fixtures · Low" });
+  await modal.getByLabel("End profile (B)").selectOption({ label: "Fit test · Adapter fixtures · High" });
+  const length = modal.getByLabel("Adapter length (mm)");
+  const exportButton = modal.getByRole("button", { name: "Export straight adapter…" });
+  await length.fill("50");
+  await exportButton.click();
+  await expect(modal.getByRole("alert")).toContainText("Peak grade 3% is above the 2% limit");
+  await length.fill("100");
+  await exportButton.click();
+  const receipt = modal.getByTestId("commercial-adapter-package");
+  await expect(receipt).toContainText("Rail tops 5.00 mm at A and 6.00 mm at B", { timeout: 60_000 });
+  const directory = await receipt.locator("code").innerText();
+  const manifest = JSON.parse(fs.readFileSync(path.join(directory, "manufacturing.json"), "utf-8"));
+  expect(manifest.geometry.ends.map((end: { component: string }) => end.component)).toEqual(["Low", "High"]);
+  expect(manifest.files).toHaveLength(2);
+});
+
 test("cant easement snaps from level to banked track and exports flat", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Layout", exact: true }).click();

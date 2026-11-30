@@ -352,3 +352,9 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - Separate installed CLI processes saved, resubmitted and reopened one synthetic HO profile with 16.53 mm gauge, 2.7 mm joiner width and ±0.03 mm uncertainty. The same project returned the same profile ID, while the project-isolation regression returned an empty list in a second project. The fixture and receipts are under `out/commercial-profile-proof/`.
 - The catalog migration from schema 2 preserved both revisions of an existing asset. Missing gauge, missing uncertainty and unsupported fields were refused. The [physical test list](PHYSICAL_TESTS.md) contains nine open items and all checklist links resolve.
 - The Workshop saved a profile and recovered gauge, joiner width, source and uncertainty after reloading. The full runs passed 347 core tests and 33 browser scenarios. The desktop build and seven Vitest cases passed.
+
+### Straight commercial adapter
+
+- The installed CLI exported a 100 mm HO adapter from two synthetic measured profiles. Reopened STEP checked A at 5.00 mm and B at 6.00 mm above the bed using the planned rail datum, a 1.90 mm rail-foot slot, and under-rail joiner clearance. The shared gauge was 16.51 mm and peak grade 1.50%. STL reopened as one flat solid.
+- Bambu Studio generated 353,897 G-code bytes on an A1 mini at 0.20 mm with supports disabled. No bridge, overhang or support toolpaths appeared. The example, render and independent measurements are in `out/commercial-adapter-proof/`. Fit against real commercial components is pending.
+- A level adapter between synthetic NMRA N and NEM N profiles also reopened flat in both formats. The Workshop refused a 3% peak grade when the limit was 2%, then exported the same measured ends after the adapter was lengthened. All 352 core tests, 34 browser scenarios, seven Vitest cases and the desktop build passed.

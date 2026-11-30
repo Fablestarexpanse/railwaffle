@@ -81,6 +81,7 @@ def main(argv=None) -> int:
     commercial = sub.add_parser("commercial").add_subparsers(dest="operation", required=True)
     commercial.add_parser("record").add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     commercial.add_parser("list").set_defaults(request="{}")
+    commercial.add_parser("adapter-export").add_argument("--request", required=True, help="JSON object or path to a JSON request file")
     a = ap.parse_args(argv)
 
     if a.cmd == "mcp":

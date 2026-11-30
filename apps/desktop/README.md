@@ -48,7 +48,13 @@ Choose **S-curve** for a smooth connection between bends in opposite directions.
 
 Choose **Commercial track…** under **Production**. Enter the manufacturer, family, component, measured scale, source, linear uncertainty and measured track gauge. Optional fields cover the rail profile, roadbed, tie spacing, joiner, connection height, curve radius, component length and turnout angle. Record angular uncertainty when you enter an angle. A part number helps identify the exact specimen.
 
-**Save measured profile** keeps the observation in the current project. To reopen it, choose it under **Saved measured profiles**. Repeat submissions of the same reading reuse the record. Changed measurements can be saved as a separate observation. Adapter generation and inventory are later steps. [CLI commands](../../core/README.md#commercial-track-measurements)
+**Save measured profile** keeps the observation in the current project. To reopen it, choose it under **Saved measured profiles**. Repeat submissions of the same reading reuse the record. Changed measurements can be saved as a separate observation. [CLI commands](../../core/README.md#commercial-track-measurements)
+
+### Measured straight adapter
+
+Open **Measured straight adapter** under **Commercial track…** and choose two saved profiles with tangent ends. Each needs measured gauge, rail height, railhead width, rail-foot width and the vertical distance from the same bench surface to its rail top. A is at the start of the export. The tool uses a shared gauge and rail section within the recorded uncertainties and eases between the end heights.
+
+Set length, maximum grade, rail-seat clearance, and the joiner recess length and depth. **Export straight adapter…** saves verified STL and STEP with assembly notes. Print flat, fit continuous metal rails through the adapter, and use separate joiners. [Physical test list](../../docs/PHYSICAL_TESTS.md)
 
 ## Experimental turnout base
 

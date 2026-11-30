@@ -24,6 +24,7 @@ from railwaffle.geometry.path import Arc, Line, offset_point
 from railwaffle.geometry.transition import Transition
 from railwaffle.logs import get_logger, log_event
 from railwaffle.manufacturing import delivery, printer_db, printers
+from railwaffle.manufacturing.commercial_adapter import build_adapter
 from railwaffle.manufacturing.connectors import fastened_track
 from railwaffle.manufacturing.frog import build_frog_coupon, frog_reference
 from railwaffle.manufacturing.tie_jig import TieJigOptions, build_tie_jig
@@ -520,6 +521,23 @@ def commercial_record(manufacturer: str, family: str, component: str, scale_id: 
 
 def commercial_list() -> list[dict]:
     return _catalog().list_commercial()
+
+
+def commercial_adapter_export(start_profile_id: str, end_profile_id: str, formats: list[str], out_dir: str, *,
+                               length_mm: float = 100, max_grade_percent: float = 2, seat_clearance_mm: float = 0.1,
+                               joiner_relief_mm: float = 3, joiner_depth_mm: float = 0.6,
+                               printer: dict | None = None) -> dict:
+    catalog = _catalog()
+    start, end = catalog.get_commercial(start_profile_id), catalog.get_commercial(end_profile_id)
+    scales = registry().scales
+    first, second = scales[start["scale_id"]], scales[end["scale_id"]]
+    if first["model_gauge_mm"] != second["model_gauge_mm"]:
+        raise ValueError("Choose profiles in the same nominal track gauge")
+    geometry, plan = build_adapter(start, end, first["experimental_defaults"], length_mm=length_mm,
+                                   max_grade_percent=max_grade_percent, seat_clearance_mm=seat_clearance_mm,
+                                   joiner_relief_mm=joiner_relief_mm, joiner_depth_mm=joiner_depth_mm)
+    return delivery.export_adapter(geometry, plan, printer_get(printer), delivery.export_formats(formats),
+                                   safe_out_dir(out_dir))
 
 
 def catalog_save_track(params: dict, name: str | None = None, asset_id: str | None = None,

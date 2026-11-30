@@ -130,6 +130,15 @@ class Catalog:
             """)
             return [dict(json.loads(row["profile"]), profile_id=row["id"]) for row in rows]
 
+    def get_commercial(self, profile_id: str) -> dict:
+        if not isinstance(profile_id, str) or not profile_id.strip():
+            raise ValueError("Choose a measured commercial profile")
+        with self._connection() as db:
+            row = db.execute("SELECT profile FROM commercial_profiles WHERE id = ?", (profile_id,)).fetchone()
+        if row is None:
+            raise KeyError(f"commercial profile {profile_id}")
+        return dict(json.loads(row["profile"]), profile_id=profile_id)
+
     @staticmethod
     def _asset(db: sqlite3.Connection, asset_id: str) -> sqlite3.Row:
         asset = db.execute("SELECT id, name FROM assets WHERE id = ?", (asset_id,)).fetchone()

@@ -58,6 +58,7 @@ METHODS = {
     "catalog.save_track": lambda p: service.catalog_save_track(**p),
     "commercial.record": lambda p: service.commercial_record(**p),
     "commercial.list": lambda p: service.commercial_list(**p),
+    "commercial.adapter_export": lambda p: service.commercial_adapter_export(**p),
     "catalog.get": lambda p: service.catalog_get(**p),
     "catalog.list": lambda p: service.catalog_list(**p),
     "catalog.history": lambda p: service.catalog_history(**p),

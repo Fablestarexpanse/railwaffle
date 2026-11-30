@@ -228,6 +228,7 @@ export default function App() {
       <StatusBar state={state} showSourceTitle={workspace !== "track"} onOverride={recordOverride}
         onRetry={() => setGenerationAttempt((attempt) => attempt + 1)} /></>}
       {dialog === "commercial" && <CommercialTrack scales={catalog.scales} scaleId={String(params.scale_id)}
+        projectRoot={catalog.meta.project_root} printer={printer}
         onClose={() => setDialog(null)} />}
       {dialog === "calibration-results" && <CalibrationResults projectRoot={catalog.meta.project_root}
         params={params} printer={printer} onClose={() => setDialog(null)}
