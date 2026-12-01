@@ -17,7 +17,7 @@ _NUMBER = {"type": "number"}
 _PACKAGE = {"asset_id": _TEXT, "revision": {"type": "integer", "minimum": 1}, "package_id": _TEXT}
 _RETURN = dict(_PACKAGE, step_path=_TEXT)
 _ORDER = {"items": _ARRAY, "printer": _OBJECT, "material": _TEXT}
-_ORDER_OPTIONS = {"allowance_mm": _NUMBER, "filament_diameter_mm": _NUMBER}
+_ORDER_OPTIONS = {"allowance_mm": _NUMBER, "filament_diameter_mm": _NUMBER, "use_inventory": _BOOL}
 
 
 def _tool(method, description, required=None, optional=None, output=_OBJECT):
@@ -42,6 +42,7 @@ _TOOLS = [
     _tool("catalog.list", "List local catalog assets.", optional={"details": _BOOL}, output=_ARRAY),
     _tool("catalog.geometry", "List geometry packages for a saved revision.",
           {key: _PACKAGE[key] for key in ("asset_id", "revision")}, output=_ARRAY),
+    _tool("catalog.get_stock", "Read the stock count for an exact saved STL package.", _PACKAGE),
     _tool("catalog.plan_order", "Prepare a repeat-print plan for explicit saved revisions.", _ORDER, _ORDER_OPTIONS),
     _tool("catalog.export_order", "Write a verified repeat-print package to the project folder.",
           dict(_ORDER, order_id=_TEXT, out_dir=_TEXT), _ORDER_OPTIONS),

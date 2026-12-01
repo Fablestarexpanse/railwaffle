@@ -571,6 +571,16 @@ def catalog_set_production(asset_id: str, revision: int, package_id: str) -> dic
     return _catalog().set_production(asset_id, revision, package_id)
 
 
+def catalog_get_stock(asset_id: str, revision: int, package_id: str) -> dict:
+    return _catalog().stock(asset_id, revision, package_id)
+
+
+def catalog_set_stock(asset_id: str, revision: int, package_id: str, on_hand: int) -> dict:
+    if type(on_hand) is not int or not 0 <= on_hand <= 2**31 - 1:
+        raise ValueError("on_hand must be a whole number from 0 to 2147483647")
+    return _catalog().stock(asset_id, revision, package_id, on_hand=on_hand)
+
+
 def catalog_attach_geometry(asset_id: str, revision: int, printer: dict, options: dict, plan_id: str,
                             formats: list[str], placements: list | None = None) -> dict:
     selected = delivery.export_formats(formats)
@@ -596,16 +606,20 @@ def catalog_attach_geometry(asset_id: str, revision: int, printer: dict, options
 
 
 def catalog_plan_order(items: list, printer: dict, material: str, allowance_mm: float = 0.5,
-                       filament_diameter_mm: float = 1.75) -> dict:
-    plan, _ = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm)
+                       filament_diameter_mm: float = 1.75, use_inventory: bool = False) -> dict:
+    plan, _ = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm,
+                             use_inventory=use_inventory)
     return plan
 
 
 def catalog_export_order(items: list, printer: dict, material: str, order_id: str, out_dir: str,
-                         allowance_mm: float = 0.5, filament_diameter_mm: float = 1.75) -> dict:
-    plan, meshes = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm)
+                         allowance_mm: float = 0.5, filament_diameter_mm: float = 1.75, use_inventory: bool = False) -> dict:
+    plan, meshes = repeat.prepare(_catalog(), items, _required_printer(printer), material, allowance_mm, filament_diameter_mm,
+                                  use_inventory=use_inventory)
     if plan["order_id"] != order_id:
         raise ValueError("repeat-print order is stale; recalculate before exporting")
+    if not plan["parts"]:
+        raise ValueError("stock covers this order; there is nothing to print")
     return repeat.export(plan, meshes, safe_out_dir(out_dir))
 
 

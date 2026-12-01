@@ -51,4 +51,32 @@ test("save, attach verified files, and reopen an earlier production revision", a
   const manifest = JSON.parse(readFileSync(join(await output.innerText(), "print-order.json"), "utf-8"));
   expect(manifest.selections[0]).toMatchObject({ revision: 1, quantity: 2 });
   expect(manifest.plates[0].placements).toHaveLength(2);
+
+  const stock = page.getByLabel(/Sets on hand for HO catalog yard lead, revision 1/);
+  const saveStock = page.getByRole("button", { name: "Save stock" });
+  const planOrder = page.getByRole("button", { name: "Plan repeat order" });
+  const exportOrder = page.getByRole("button", { name: "Export repeat order" });
+  await expect(stock).toHaveValue("0");
+  await stock.fill("1");
+  await saveStock.click();
+  await expect(saveStock).toBeDisabled();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("button", { name: "Add to repeat order" }).click();
+  await expect(stock).toHaveValue("1");
+  await page.getByLabel("Quantity for HO catalog yard lead, revision 1").fill("2");
+  await page.getByLabel("Use stock on hand").check();
+  await planOrder.click();
+  await expect(page.getByTestId("repeat-stock")).toHaveText("2 required · 1 on hand · 1 from stock · 1 to print");
+  await exportOrder.click();
+  await expect(output).toBeVisible();
+  const shortage = JSON.parse(readFileSync(join(await output.innerText(), "print-order.json"), "utf-8"));
+  expect(shortage.inventory[0]).toMatchObject({ required: 2, on_hand: 1, from_stock: 1, to_print: 1 });
+  expect(shortage.plates[0].placements).toHaveLength(1);
+
+  await stock.fill("2");
+  await saveStock.click();
+  await expect(exportOrder).toBeDisabled();
+  await planOrder.click();
+  await expect(page.getByTestId("repeat-estimate")).toHaveText("Stock covers this order. Nothing to print.");
+  await expect(exportOrder).toBeDisabled();
 });

@@ -4,6 +4,8 @@ Choose **Commercial track…** to save measurements with their source and uncert
 
 Open **Measured straight adapter** in the same dialog to export STL and STEP using two compatible saved profiles. [Adapter guide](../apps/desktop/README.md#measured-straight-adapter)
 
+In **Asset catalog**, add a saved package to a repeat order. Enter **Sets on hand**, choose **Save stock**, then turn on **Use stock on hand** to plan plates for the missing sets. [Catalog guide](../apps/desktop/README.md#asset-catalog)
+
 Choose **S-curve** for a flat-print transition between opposite bends. Enter the length and signed end curvatures. In **Layout**, snap it between pieces with matching curvatures at the joints. [Workshop guide](../apps/desktop/README.md)
 
 On a **Circular curve**, enter **Outer rail lift (mm)** to bank the curve. Export the whole piece flat and fit separate metal rails. **Layout** checks the bank angle as well as the curve radius at each joint. [Banked circular track](../apps/desktop/README.md#banked-circular-track)

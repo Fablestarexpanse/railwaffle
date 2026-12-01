@@ -12,7 +12,7 @@ from uuid import uuid4
 from railwaffle.catalog.blobs import Blobs, package_files
 from railwaffle.manufacturing.support_free import load_flat_stl
 
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
 _SCHEMA = (
     """
     CREATE TABLE assets (
@@ -58,6 +58,16 @@ _COMMERCIAL_SCHEMA = """
         profile TEXT NOT NULL
     )
 """
+_STOCK_SCHEMA = """
+    CREATE TABLE print_stock (
+        asset_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        package_id TEXT NOT NULL,
+        on_hand INTEGER NOT NULL CHECK (on_hand BETWEEN 0 AND 2147483647),
+        PRIMARY KEY (asset_id, revision, package_id),
+        FOREIGN KEY (asset_id, revision, package_id) REFERENCES geometry (asset_id, revision, package_id)
+    )
+"""
 
 
 def _check_asset_id(asset_id: str) -> None:
@@ -91,7 +101,7 @@ class Catalog:
     @staticmethod
     def _initialize(db: sqlite3.Connection) -> None:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version in (0, 1, 2):
+        if version in (0, 1, 2, 3):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -107,6 +117,9 @@ class Catalog:
                     version = 2
                 if version == 2:
                     db.execute(_COMMERCIAL_SCHEMA)
+                    version = 3
+                if version == 3:
+                    db.execute(_STOCK_SCHEMA)
                     db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
                     version = _SCHEMA_VERSION
         if version != _SCHEMA_VERSION:
@@ -281,6 +294,34 @@ class Catalog:
                 raise ValueError("choose one verified STL package for the specified asset revision")
             receipt = self._checked_receipt(candidates[0]["receipt"])
         return self.get(asset_id, revision), receipt
+
+    def stock_counts(self, keys) -> dict[tuple[str, int, str], int]:
+        """Read all resolved package counts from a single SQLite snapshot."""
+        counts = {}
+        with self._connection() as db:
+            db.execute("BEGIN")
+            for key in keys:
+                row = db.execute("""
+                    SELECT on_hand FROM print_stock WHERE asset_id = ? AND revision = ? AND package_id = ?
+                """, key).fetchone()
+                counts[key] = row["on_hand"] if row else 0
+        return counts
+
+    def stock(self, asset_id: str, revision: int, package_id: str, *, on_hand: int | None = None) -> dict:
+        _check_revision(revision)
+        if not isinstance(package_id, str) or not package_id:
+            raise ValueError("package_id must be a non-empty string")
+        self.resolve_print_geometry(asset_id, revision, package_id)
+        key = (asset_id, revision, package_id)
+        if on_hand is None:
+            on_hand = self.stock_counts([key])[key]
+        else:
+            with self._connection() as db:
+                db.execute("""
+                    INSERT INTO print_stock (asset_id, revision, package_id, on_hand) VALUES (?, ?, ?, ?)
+                    ON CONFLICT(asset_id, revision, package_id) DO UPDATE SET on_hand = excluded.on_hand
+                """, (*key, on_hand))
+        return {"asset_id": asset_id, "revision": revision, "package_id": package_id, "on_hand": on_hand}
 
     @staticmethod
     def _matching_geometry(db: sqlite3.Connection, asset_id: str, revision: int, plan_key: str):

@@ -48,6 +48,7 @@ def test_catalog_v2_migration_preserves_saved_track_revisions(tmp_path):
     first = catalog.save("first", {"params": {"kind": "straight", "length_mm": 12}}, name="Existing track")
     second = catalog.save("second", {"params": {"kind": "straight", "length_mm": 15}}, asset_id=first["asset_id"])
     with sqlite3.connect(path) as connection:
+        connection.execute("DROP TABLE print_stock")
         connection.execute("DROP TABLE commercial_profiles")
         connection.execute("PRAGMA user_version=2")
 

@@ -24,6 +24,8 @@ Milestones 0 through 4 are complete. Calibration capture and application are ava
 
 The experimental turnout tool exports a flat handlaying base or an integrated base with the frog, wings and guards printed in place. Both exports include a full-size gauge-line guide. [Turnout guide](apps/desktop/README.md#experimental-turnout-base)
 
+The asset catalog can count complete sets you already have and export only the missing pieces in a repeat-print order. [Catalog guide](apps/desktop/README.md#asset-catalog)
+
 ## Architecture
 
 The Python core owns generation, validation, manufacturing plans, and exports. The Tauri and React Workshop uses the same core as the `rw` CLI. build123d and OpenCASCADE provide STEP and detailed solids. Manifold supplies hybrid straight and circular print meshes. The optional SolidCraft adapter verifies STEP and supports local MCP exchange. [SolidCraft and MCP acceptance](docs/Milestones/M4.md)

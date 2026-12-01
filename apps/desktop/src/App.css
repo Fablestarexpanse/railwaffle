@@ -283,6 +283,7 @@ legend { padding: 0 4px; color: var(--muted); }
 .cad-exchange input:not([type="checkbox"]) { width: 100%; }
 .catalog-order { border-top: 1px solid var(--line); margin-top: 16px; }
 .catalog-order label { display: grid; gap: 3px; }
+.catalog-order .stock-toggle { display: flex; align-items: center; gap: 6px; }
 .catalog-order input[type="number"] { max-width: 150px; }
 
 @container (max-width: 560px) {

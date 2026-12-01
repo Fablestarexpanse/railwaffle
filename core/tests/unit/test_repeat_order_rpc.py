@@ -1,5 +1,6 @@
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -68,3 +69,56 @@ def test_order_refuses_changed_inputs_and_failed_publication(order, tmp_path, mo
     monkeypatch.setattr(repeat, "_write_plate", failed)
     assert "simulated" in call("catalog.export_order", **args)["error"]["message"]
     assert not list(root.iterdir())
+
+
+def test_repeat_order_prints_only_missing_exact_sets(order, tmp_path):
+    first, second = order["items"]
+    available, = result("catalog.geometry", asset_id=first["asset_id"], revision=1)
+    key = dict(asset_id=first["asset_id"], revision=1, package_id=available["package_id"])
+    with sqlite3.connect(service._catalog().path) as db:
+        db.execute("DROP TABLE print_stock")
+        db.execute("PRAGMA user_version=3")
+    assert result("catalog.get_stock", **key)["on_hand"] == 0
+    for invalid in (-1, True, 1.5, 2**31):
+        assert not call("catalog.set_stock", **key, on_hand=invalid)["ok"]
+    assert result("catalog.set_stock", **key, on_hand=1)["on_hand"] == 1
+
+    default = result("catalog.plan_order", **order)
+    assert len(default["parts"]) == 3 and "inventory" not in default
+    tracked = dict(order, use_inventory=True)
+    plan = result("catalog.plan_order", **tracked)
+    assert len(plan["parts"]) == 2
+    counts = {line.pop("asset_id"): line for line in map(dict, plan["inventory"])}
+    assert counts[first["asset_id"]] == dict(revision=1, package_id=key["package_id"], required=2,
+                                            on_hand=1, from_stock=1, to_print=1)
+    assert counts[second["asset_id"]]["on_hand"] == 0
+    duplicate = call("catalog.plan_order", **dict(tracked, items=[first, dict(key, quantity=1)]))
+    assert "duplicate" in duplicate["error"]["message"]
+
+    args = dict(tracked, order_id=plan["order_id"], out_dir=str(tmp_path / "deliveries"))
+    exported = result("catalog.export_order", **args)["manifest"]
+    assert exported["inventory"] == plan["inventory"]
+    assert result("catalog.get_stock", **key)["on_hand"] == 1
+    result("catalog.set_stock", **key, on_hand=2)
+    assert "stale" in call("catalog.export_order", **args)["error"]["message"]
+
+    # A fully covered order need not fit the selected printer.
+    covered = dict(tracked, items=[first], printer=dict(order["printer"], x_mm=40, y_mm=40))
+    empty = result("catalog.plan_order", **covered)
+    assert empty["parts"] == empty["plates"] == []
+    assert empty["inventory"][0]["from_stock"] == 2
+    assert empty["inventory"][0]["to_print"] == 0
+    failure = call("catalog.export_order", **covered, order_id=empty["order_id"], out_dir=str(tmp_path / "empty"))
+    assert "nothing to print" in failure["error"]["message"]
+    assert not (tmp_path / "empty").exists()
+
+    params = {"kind": "straight", "scale_id": "nmra-ho", "length_mm": 120}
+    planner = result("manufacturing.plan", params=params, printer=order["printer"], options={})
+    alternative = result("catalog.attach_geometry", asset_id=key["asset_id"], revision=1, printer=order["printer"],
+                         options={}, plan_id=planner["plan_id"], formats=["stl", "step"])
+    other_package = dict(key, package_id=alternative["package_id"])
+    assert other_package["package_id"] != key["package_id"]
+    assert result("catalog.get_stock", **other_package)["on_hand"] == 0
+    other_plan = result("catalog.plan_order", **dict(tracked, items=[dict(other_package, quantity=2)]))
+    assert other_plan["inventory"][0]["to_print"] == 2
+    assert result("catalog.get_stock", **key)["on_hand"] == 2

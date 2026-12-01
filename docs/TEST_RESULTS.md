@@ -358,3 +358,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The installed CLI exported a 100 mm HO adapter from two synthetic measured profiles. Reopened STEP checked A at 5.00 mm and B at 6.00 mm above the bed using the planned rail datum, a 1.90 mm rail-foot slot, and under-rail joiner clearance. The shared gauge was 16.51 mm and peak grade 1.50%. STL reopened as one flat solid.
 - Bambu Studio generated 353,897 G-code bytes on an A1 mini at 0.20 mm with supports disabled. No bridge, overhang or support toolpaths appeared. The example, render and independent measurements are in `out/commercial-adapter-proof/`. Fit against real commercial components is pending.
 - A level adapter between synthetic NMRA N and NEM N profiles also reopened flat in both formats. The Workshop refused a 3% peak grade when the limit was 2%, then exported the same measured ends after the adapter was lengthened. All 352 core tests, 34 browser scenarios, seven Vitest cases and the desktop build passed.
+
+### Inventory-aware repeat printing
+
+- The Workshop reopened a saved stock count of one set for a 120 mm HO straight. Ordering two sets exported one placement. The plate hash matched the manifest and the STL reopened as one watertight body, with a 120 × 30 mm footprint and an underside at Z = 0. When the count reached two, the Workshop showed that stock covered the order and disabled export.
+- Core checks migrated a schema 3 catalog, kept a second package for the same revision separate, and refused export when the count changed after planning. All 353 core tests, 34 browser scenarios, seven Vitest cases and the desktop build passed.

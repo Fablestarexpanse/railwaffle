@@ -175,4 +175,4 @@ def test_existing_v1_snapshot_is_preserved_when_opening_catalog(project_root):
     assert result("get", asset_id="old-asset")["snapshot"] == snapshot
     assert result("geometry", asset_id="old-asset", revision=1) == []
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)

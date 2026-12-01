@@ -63,7 +63,9 @@ def _compatibility(saved, manifest, bed, material, *, fdm):
         raise ValueError("saved connector calibration belongs to a different printer, nozzle, or material")
 
 
-def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_mm):
+def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_mm, *, use_inventory=False):
+    if type(use_inventory) is not bool:
+        raise ValueError("use_inventory must be a boolean")
     if not isinstance(items, list) or not 1 <= len(items) <= _MAX_PARTS:
         raise ValueError("items must be a non-empty list of up to 256 asset selections")
     if not isinstance(material, str) or not material.strip():
@@ -87,10 +89,23 @@ def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_m
             raise ValueError("combine quantities for duplicate order selections")
         selected[key] = record, receipt, quantity
 
+    stock = catalog.stock_counts(selected) if use_inventory else {}
+    inventory = []
     meshes, orientations, parts, selections = {}, {}, [], []
     volume_mm3 = rail_mm = 0.0
     connectors = 0
-    for line, (record, receipt, quantity) in enumerate((selected[key] for key in sorted(selected)), 1):
+    for key in sorted(selected):
+        record, receipt, quantity = selected[key]
+        if use_inventory:
+            on_hand = stock[key]
+            from_stock = min(quantity, on_hand)
+            inventory.append({"asset_id": key[0], "revision": key[1], "package_id": key[2],
+                              "required": quantity, "on_hand": on_hand, "from_stock": from_stock,
+                              "to_print": quantity - from_stock})
+            quantity -= from_stock
+            if not quantity:
+                continue
+        line = len(selections) + 1
         manifest = json.loads(catalog.blobs.read(receipt["package_id"]))
         _compatibility(record, manifest, bed, material, fdm=printer.get("process", "fdm") == "fdm")
         files = {item["part_id"]: item["sha256"] for item in receipt["files"] if item["role"] == "stl"}
@@ -126,6 +141,8 @@ def prepare(catalog, items, printer, material, allowance_mm, filament_diameter_m
     plan = {"schema": "railwaffle.print-order/1", "bed": asdict(bed), "material": material,
             "allowance_mm": float(allowance_mm), "filament_diameter_mm": float(filament_diameter_mm),
             "selections": selections, "parts": parts, "plates": [asdict(plate) for plate in plates], "estimates": estimates}
+    if use_inventory:
+        plan["inventory"] = inventory
     plan["order_id"] = _hash(_json(plan))
     return plan, {part["part_id"]: meshes[part["sha256"]][0] for part in parts}
 

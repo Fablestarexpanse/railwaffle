@@ -128,6 +128,8 @@ Choose **STEP exchange** on an original whole-track package to send a copy to So
 
 For repeat printing, choose **Add to repeat order** on each saved package, enter the quantities, and select a printer and material. **Plan repeat order** checks the saved mesh and shows estimated plate count, volume, filament, rails, and connectors. **Export repeat order** saves the verified plates under the project's `repeat-print` folder. Import one numbered STL per slicer plate and keep its flat orientation with supports disabled. Review any placement changes the slicer makes.
 
+To use pieces you already have, enter **Sets on hand** and choose **Save stock**. One set contains every printed piece from that package, including all segments of a split design. Stock belongs to the exact saved revision and package shown on the order line. Turn on **Use stock on hand** before planning to see how many sets you need, how many are available, and how many to print. If stock covers the order, there are no plates to export. Update the count when pieces are printed or used. Planning and exporting leave the saved count intact.
+
 If an older revision is refused for an unsupported underside, open it with **Edit saved design** and save it as a new revision. Attach a fresh manufacturing plan to that revision and select its verified package for production.
 
 ## Catalog backup and restore

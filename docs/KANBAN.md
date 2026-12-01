@@ -53,7 +53,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M6 Integrated turnout | Software prototype verified | Printed frog, flared wings and guards with a matching handlaying guide. Physical switch and wheel testing is pending |
 | M7 Measured commercial track profiles | Software complete | Save and reopen user measurements with source and uncertainty in the project catalog |
 | M7 Measured straight adapter | Software prototype verified | Compatible saved ends drive flat STL and STEP. Physical rail and joiner fit are pending |
-| M7 Inventory-aware orders | Ready | Track available quantities and calculate order shortages |
+| M7 Inventory-aware orders | Software complete | Save stock per exact STL package and export repeat-print plates for shortages |
+| M8 Save Layout Designer work | Ready | Save and reopen editable connected layouts and their elevation settings |
 | M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |
 | Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |
 | M6 Transition cuts and connectors | Complete | Preserve sleepers and matching end frames, verify the assembled CAD joint and slice the finished parts flat |

@@ -200,6 +200,8 @@ To attach managed geometry, call `catalog.attach_geometry` with `asset_id`, `rev
 
 Use `catalog.plan_order` with `items`, a `printer`, and a `material`. Each item has an `asset_id` and a positive integer `quantity`. Omit the revision to use the production selection. For another revision, include its `revision` and its `package_id` if it has more than one STL package. The allowance defaults to 0.5 mm per side and filament diameter to 1.75 mm. Pass the plan's `order_id`, the same inputs, and a project-local `out_dir` to `catalog.export_order`.
 
+Use `catalog.get_stock` or `catalog.set_stock` with `asset_id`, `revision`, and `package_id` to read or replace the count of complete sets for that verified STL package. `catalog.set_stock` also takes the nonnegative whole number `on_hand`. Pass `use_inventory: true` to both planning and export to use that stock. The plan and manifest record `required`, `on_hand`, `from_stock`, and `to_print` for each selection. The plate files and print estimates cover the shortages. If stock changes, recalculate before exporting. An order filled from stock has no plates to export. Update counts separately as inventory changes.
+
 The order uses stored meshes and preserves their flat build orientation. A batch contains up to 256 parts and one verified STL per plate. The manifest records XY placements and estimates. A printer or material change can invalidate connector calibration and requires a new plan.
 
 ## SolidCraft STEP exchange
