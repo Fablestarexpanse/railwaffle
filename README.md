@@ -22,6 +22,8 @@ The Workshop generates straights, circular curves, and transition curves, includ
 
 Milestones 0 through 4 are complete. Calibration capture and application are available, with physical measurements still pending. The Workshop snaps pieces into named layouts that you can save and reopen with their elevation settings. It exports flat-bottom vertical transitions and risers for straights and circular curves. [Layout and elevation guide](apps/desktop/README.md#layout-and-elevation) · [Current status](docs/CURRENT_STATUS.md)
 
+Drop a track diagram into **Layout** to use it as a scalable reference background. RailWaffle saves the original file, placement and selected page with the project. [Layout reference guide](apps/desktop/README.md#layout-reference-images)
+
 The experimental turnout tool exports a flat handlaying base or an integrated base with the frog, wings and guards printed in place. Both exports include a full-size gauge-line guide. [Turnout guide](apps/desktop/README.md#experimental-turnout-base)
 
 The asset catalog can count complete sets you already have and export only the missing pieces in a repeat-print order. [Catalog guide](apps/desktop/README.md#asset-catalog)

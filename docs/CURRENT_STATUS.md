@@ -1,4 +1,4 @@
-NEXT: Start Image-to-Layout with scalable reference backgrounds in the Workshop. Named layouts passed core and browser verification. Printing is paused while the printer is being repaired. [Importer phases](IMAGE_TO_LAYOUT.md) · [Physical test list](PHYSICAL_TESTS.md)
+NEXT: Calibrate a reference image from two known points, then add manual tracing with snapping. Reference backgrounds passed native and browser verification. Printing is paused while the printer is being repaired. [Importer phases](IMAGE_TO_LAYOUT.md) · [Physical test list](PHYSICAL_TESTS.md)
 
 # Current status
 - M0 complete. See [foundation acceptance](Milestones/M0.md).
@@ -37,6 +37,7 @@ NEXT: Start Image-to-Layout with scalable reference backgrounds in the Workshop.
 - The spatial endpoint solver matches compatible graded rail frames in XYZ, preserving pitch and cant. **Check 3D joints** reports sharp grade breaks and verifies matching slopes on an eased plan. [Spatial endpoint RPC](../core/README.md#spatial-endpoint-rpc)
 - Straight-in-plan easements can export a flat-bottom vertical transition with curved metal rail seats. The package records the span, benchwork datum and plastic end clearance. Reopened STEP checks verified the seat profile and clearance with tilted adjoining straights. [Workshop guide](../apps/desktop/README.md#layout-and-elevation)
 - The Workshop snaps compatible pieces into a named layout and calculates grades and rail heights from a route target. A save retains the placed geometry, joints, target, grade locks, warning threshold and easements. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
+- Layout saves PNG, JPG, TIFF, SVG and PDF reference originals with proportional placement, selected page or frame, display mode and opacity. Reference-only layouts can be saved before placing track. [Reference image guide](../apps/desktop/README.md#layout-reference-images)
 - The export dialog makes a flat wooden tie jig from the current tie positions and measured stock. Push-out ports, a full-length centerline groove and the minimum-wall check are independently adjustable and optional. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)
 - Fully printed straight track exports integral rails in a single solid. The HO reference retained 16.50 mm gauge and sliced with supports disabled. Wheel fit and wear still require physical testing. [Workshop guide](../apps/desktop/README.md#fully-printed-straight-track)
 - Optional tie plates, spike heads, and clip blocks can be switched off or resized. The default HO examples sliced with supports disabled, and the nozzle-width finding followed the selected printer. [Workshop guide](../apps/desktop/README.md#printed-details)

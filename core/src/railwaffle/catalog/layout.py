@@ -3,6 +3,7 @@
 import json
 import math
 
+from railwaffle.catalog.layout_reference import validate_reference
 from railwaffle.geometry.connection import solve_endpoint
 
 _SCHEMA = "railwaffle.layout/1"
@@ -79,8 +80,11 @@ def encode_snapshot(snapshot):
     if not isinstance(snapshot, dict) or snapshot.get("schema") != _SCHEMA:
         raise ValueError("unsupported layout snapshot schema")
     pieces = snapshot.get("pieces")
-    if not isinstance(pieces, list) or not pieces:
-        raise ValueError("a saved layout needs at least one track piece")
+    reference = snapshot.get("reference")
+    if reference is not None:
+        validate_reference(reference)
+    if not isinstance(pieces, list) or (not pieces and reference is None):
+        raise ValueError("a saved layout needs a track piece or reference image")
     try:
         encoded = json.dumps(snapshot, separators=(",", ":"), allow_nan=False)
     except (ValueError, RecursionError) as error:

@@ -104,6 +104,12 @@ A rigid curve tilted to meet the planned rail heights changes grade along the cu
 
 The riser exporter skips pieces crossed by an easement. Crossing and clearance checks are planned.
 
+### Layout reference images
+
+Drop an authorized PNG, JPG, TIFF, SVG or PDF onto **Layout**, or open **Reference image** and choose a file. Select a page for a PDF or a frame for a multipage TIFF. Set **Image width (mm)** to scale it proportionally and use **Image left X** and **Image top Y** to place its top-left corner. X increases to the right and Y increases up the plan. Width is a manual placement setting. Two-point calibration and tracing are the next importer phase.
+
+**Original** shows the image, **Overlay** shows the image with placed track, and **Converted** shows placed track by itself. Use **Source opacity** to adjust the overlay. You can name and save a reference-only layout before placing track. The original stays with the project, and reopening restores the selected page, placement, opacity and view. Reference files may be up to 12 MiB. Raster pages may be up to 48 megapixels, and SVGs should be self-contained. [Importer roadmap](../../docs/IMAGE_TO_LAYOUT.md)
+
 ## Wooden tie jig
 
 Set the track shape and tie spacing in the Workshop. Seeded variation and skew carry through to the jig. In **Export…**, turn on **Wooden tie jig** and enter the length, width, and thickness of a finished tie measured with calipers. The app fills in the current track's tie dimensions as a starting point. **Pocket clearance per side** starts at 0.30 mm. Choose STL or STEP. Test-fit a few ties before printing a long jig. The export checks the tray footprint against the selected printer.
@@ -136,4 +142,4 @@ If an older revision is refused for an unsupported underside, open it with **Edi
 
 ## Catalog backup and restore
 
-Close RailWaffle and any standalone core processes, then copy the project's entire `.railwaffle` folder. It contains the SQLite catalog, saved layouts, and the managed files the catalog references. To restore, copy that folder into a new project directory and set `RW_PROJECT_ROOT` to that directory before opening RailWaffle. Open the catalog and check a saved revision's managed geometry before making a new print order.
+Close RailWaffle and any standalone core processes, then copy the project's entire `.railwaffle` folder. It contains the SQLite catalog, saved layouts, reference originals and managed track files. To restore, copy that folder into a new project directory and set `RW_PROJECT_ROOT` to that directory before opening RailWaffle. Open the catalog and check a saved revision's managed geometry before making a new print order.

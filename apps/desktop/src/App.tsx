@@ -153,7 +153,9 @@ export default function App() {
   );
 
   return (
-    <div className={workspace !== "track" ? "app manufacturing-open" : "app"}>
+    <div className={workspace !== "track" ? "app manufacturing-open" : "app"}
+      onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+      onDrop={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}>
       <header className="top">
         <div className="identity"><span className="rail-mark" aria-hidden="true" /><span className="brand">RailWaffle</span></div>
         <h1>Track Workshop</h1>

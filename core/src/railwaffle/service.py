@@ -567,6 +567,14 @@ def layout_list() -> list[dict]:
     return _catalog().list_layouts()
 
 
+def layout_reference_import(filename: str, content: str) -> dict:
+    return _catalog().import_layout_reference(filename, content)
+
+
+def layout_reference_view(filename: str, sha256: str, page: int) -> dict:
+    return _catalog().view_layout_reference(filename, sha256, page)
+
+
 def catalog_list(details: bool = False) -> list[dict]:
     return _catalog().list(details)
 

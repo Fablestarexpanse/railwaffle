@@ -4,12 +4,14 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from railwaffle import service
+from railwaffle.catalog.layout_reference import MAX_UPLOAD_BYTES
 from railwaffle.geometry.connection import solve_endpoint, solve_spatial_endpoint
 from railwaffle.logs import get_logger, log_event
 
 _log = get_logger("rpc")
 _DEV_ORIGIN = "http://localhost:1420"
 _MAX_HTTP_BYTES = 1024 * 1024
+_REFERENCE_UPLOAD_PATH = "/rpc/layout-reference"
 
 
 def _track_export(**params):
@@ -63,6 +65,8 @@ METHODS = {
     "layout.save": lambda p: service.layout_save(**p),
     "layout.get": lambda p: service.layout_get(**p),
     "layout.list": lambda p: service.layout_list(**p),
+    "layout.reference_import": lambda p: service.layout_reference_import(**p),
+    "layout.reference_view": lambda p: service.layout_reference_view(**p),
     "catalog.list": lambda p: service.catalog_list(**p),
     "catalog.history": lambda p: service.catalog_history(**p),
     "catalog.geometry": lambda p: service.catalog_geometry(**p),
@@ -118,11 +122,15 @@ def _reject_constant(value: str):
     raise ValueError(f"invalid JSON number {value}")
 
 
-def _handle_json(body: str | bytes) -> str:
+def _handle_json(body: str | bytes, only_method: str | None = None) -> str:
     try:
         request = json.loads(body, parse_constant=_reject_constant)
     except (ValueError, RecursionError):
         return json.dumps(error_response(None, "invalid_params", "request is not valid JSON"))
+    if only_method is not None and (not isinstance(request, dict) or request.get("method") != only_method):
+        request_id = request.get("id") if isinstance(request, dict) else None
+        return json.dumps(error_response(request_id if isinstance(request_id, str) else None,
+                                         "invalid_params", "the upload route only accepts layout reference imports"))
     result = handle(request)
     try:
         return json.dumps(result, allow_nan=False)
@@ -164,7 +172,7 @@ def serve_http(port: int = 8765) -> None:
                 self.wfile.write(body)
 
         def _rpc_route(self):
-            if self.path != "/rpc":
+            if self.path not in ("/rpc", _REFERENCE_UPLOAD_PATH):
                 self._reply(404)
                 return False
             if not self._allowed():
@@ -184,8 +192,11 @@ def serve_http(port: int = 8765) -> None:
                 length = int(self.headers.get("Content-Length", ""))
             except ValueError:
                 length = 0
-            if self.headers.get_content_type() != "application/json" or not 0 < length <= _MAX_HTTP_BYTES:
-                body = error_response(None, "invalid_params", "expected a JSON body of up to 1 MiB")
+            reference_upload = self.path == _REFERENCE_UPLOAD_PATH
+            limit = MAX_UPLOAD_BYTES if reference_upload else _MAX_HTTP_BYTES
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= limit:
+                message = "expected a reference file of up to 12 MiB" if reference_upload else "expected a JSON body of up to 1 MiB"
+                body = error_response(None, "invalid_params", message)
                 self._reply(400, json.dumps(body).encode("utf-8"))
                 return
             self.connection.settimeout(10)
@@ -194,7 +205,8 @@ def serve_http(port: int = 8765) -> None:
             except TimeoutError:
                 self._reply(408)
                 return
-            self._reply(200, _handle_json(body).encode("utf-8"))
+            method = "layout.reference_import" if reference_upload else None
+            self._reply(200, _handle_json(body, method).encode("utf-8"))
 
         def log_message(self, *a):
             pass

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ElevationView } from "./ElevationView";
+import { importReference, ReferenceControls, viewReference, type LayoutReference, type ReferencePreview } from "./LayoutReference";
 import { DEFAULT_ELEVATION, type ElevationInputs, type PlacedElevationPiece } from "./layoutElevation";
 import { centerline } from "./PlanEditor";
 import { rpc } from "./rpc";
@@ -16,7 +17,7 @@ type Piece = {
   ends: TrackEndpoint[];
   joint: { target: string; source: string } | null;
 };
-type LayoutSnapshot = { schema: "railwaffle.layout/1"; pieces: Piece[]; elevation: ElevationInputs };
+type LayoutSnapshot = { schema: "railwaffle.layout/1"; pieces: Piece[]; elevation: ElevationInputs; reference?: LayoutReference | null };
 type SavedLayout = { layout_id: string; name: string; revision: number };
 
 const ORIGIN: Placement = { rotation_rad: 0, translation_mm: [0, 0] };
@@ -75,17 +76,26 @@ function routeFrom(pieces: Piece[]) {
   return route;
 }
 
-function LayoutPlan({ pieces, open }: { pieces: Piece[]; open: Set<string> }) {
+function LayoutPlan({ pieces, open, reference, preview }: {
+  pieces: Piece[]; open: Set<string>; reference: LayoutReference | null; preview: ReferencePreview | null;
+}) {
   const points = pieces.flatMap((piece) => piece.line);
+  const image = reference && preview ? { x: reference.x_mm, y: -reference.top_mm,
+    width: reference.width_mm, height: reference.width_mm * preview.ratio } : null;
+  if (image) points.push([image.x, -image.y], [image.x + image.width, -image.y - image.height]);
+  if (!points.length) return null;
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => -y);
   const x = Math.min(...xs), y = Math.min(...ys);
   const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
   const margin = Math.max(...pieces.map((piece) => piece.gauge * 2), Math.max(width, height) * 0.07);
+  const showTrack = reference?.mode !== "original" || !preview;
   return <svg role="img" aria-label="Track layout plan" viewBox={`${x - margin} ${y - margin} ${width + 2 * margin} ${height + 2 * margin}`}>
-    {pieces.map((piece, index) => <g key={index}>
+    {reference && preview && image && reference.mode !== "converted" && <image {...image} href={preview.url}
+      opacity={reference.mode === "original" ? 1 : reference.opacity / 100} data-testid="layout-reference-image" />}
+    {showTrack && pieces.map((piece, index) => <g key={index}>
       <polyline points={piece.line.map(([px, py]) => `${px},${-py}`).join(" ")} className="edit-centerline" strokeWidth={piece.gauge} />
     </g>)}
-    {pieces.flatMap((piece, index) => piece.ends.map(({ id, position: [px, py] }) => {
+    {showTrack && pieces.flatMap((piece, index) => piece.ends.map(({ id, position: [px, py] }) => {
       const key = `${index + 1}:${id}`;
       if (!open.has(key)) return null;
       const radius = piece.gauge * 0.19;
@@ -108,14 +118,16 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
   const [status, setStatus] = useState("");
   const [showElevation, setShowElevation] = useState(false);
   const [elevation, setElevation] = useState(DEFAULT_ELEVATION);
+  const [reference, setReference] = useState<LayoutReference | null>(null);
+  const [preview, setPreview] = useState<ReferencePreview | null>(null);
   const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
   const [active, setActive] = useState<SavedLayout | null>(null);
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("");
   const [savedKey, setSavedKey] = useState("");
   const [opened, setOpened] = useState(0);
-  const editKey = useMemo(() => JSON.stringify([name.trim(), pieces, elevation]), [name, pieces, elevation]);
-  const dirty = active ? editKey !== savedKey : pieces.length > 0 || !!name.trim();
+  const editKey = useMemo(() => JSON.stringify([name.trim(), pieces, elevation, reference]), [name, pieces, elevation, reference]);
+  const dirty = active ? editKey !== savedKey : pieces.length > 0 || !!reference || !!name.trim();
 
   useEffect(() => {
     if (hidden) return;
@@ -171,14 +183,17 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     return !busy && (!dirty || window.confirm("Discard unsaved layout changes?"));
   }
 
-  function replaceLayout(next: SavedLayout | null, nextPieces: Piece[], nextElevation: ElevationInputs) {
+  function replaceLayout(next: SavedLayout | null, nextPieces: Piece[], nextElevation: ElevationInputs,
+    nextReference: LayoutReference | null = null, nextPreview: ReferencePreview | null = null) {
     const nextName = next?.name ?? "";
     setActive(next);
     setName(nextName);
     setSelected(next?.layout_id ?? "");
-    setSavedKey(JSON.stringify([nextName, nextPieces, nextElevation]));
+    setSavedKey(JSON.stringify([nextName, nextPieces, nextElevation, nextReference]));
     setPieces(nextPieces);
     setElevation(nextElevation);
+    setReference(nextReference);
+    setPreview(nextPreview);
     setOpened((count) => count + 1);
     setShowElevation(false);
     setTarget("");
@@ -194,7 +209,18 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     setError(null);
     try {
       const { snapshot, ...record } = await rpc<SavedLayout & { snapshot: LayoutSnapshot }>("layout.get", { layout_id: selected });
-      replaceLayout(record, snapshot.pieces, snapshot.elevation);
+      const nextReference = snapshot.reference ?? null;
+      let nextPreview: ReferencePreview | null = null;
+      let referenceError: string | null = null;
+      if (nextReference) {
+        try {
+          nextPreview = await viewReference(nextReference);
+        } catch (cause) {
+          referenceError = cause instanceof Error ? cause.message : String(cause);
+        }
+      }
+      replaceLayout(record, snapshot.pieces, snapshot.elevation, nextReference, nextPreview);
+      if (referenceError) setError(`Reference could not be opened. ${referenceError}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -203,8 +229,8 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
   }
 
   async function saveLayout() {
-    if (busy || !pieces.length || !name.trim() || !dirty) return;
-    const snapshot: LayoutSnapshot = { schema: "railwaffle.layout/1", pieces, elevation };
+    if (busy || (!pieces.length && !reference) || !name.trim() || !dirty) return;
+    const snapshot: LayoutSnapshot = { schema: "railwaffle.layout/1", pieces, elevation, reference };
     setBusy(true);
     setError(null);
     setStatus("");
@@ -224,10 +250,49 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     }
   }
 
-  return <section className="layout-view" aria-label="Layout placement" hidden={hidden}>
+  async function loadReference(file: File) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const imported = await importReference(file);
+      const width = 300;
+      setReference({ filename: file.name, sha256: imported.sha256, page: 1, width_mm: width, x_mm: 0,
+        top_mm: width * imported.preview.ratio / 2, opacity: 35, mode: "overlay" });
+      setPreview(imported.preview);
+      setShowElevation(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeReferencePage(page: number) {
+    if (!reference || busy) return;
+    const next = { ...reference, page };
+    setBusy(true);
+    setError(null);
+    try {
+      const nextPreview = await viewReference(next);
+      setReference(next);
+      setPreview(nextPreview);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="layout-view" aria-label="Layout placement" hidden={hidden}
+    onDrop={(event) => {
+      if (!event.dataTransfer.files.length) return;
+      event.preventDefault();
+      void loadReference(event.dataTransfer.files[0]);
+    }}>
     <div className="layout-controls">
       <label>Layout name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} disabled={busy} /></label>
-      <button onClick={() => void saveLayout()} disabled={busy || !name.trim() || !pieces.length || !dirty}>Save layout</button>
+      <button onClick={() => void saveLayout()} disabled={busy || !name.trim() || (!pieces.length && !reference) || !dirty}>Save layout</button>
       <button onClick={() => { if (canReplace()) replaceLayout(null, [], DEFAULT_ELEVATION); }} disabled={busy || (!active && !dirty)}>New layout</button>
       <label>Saved layout<select value={selected} onChange={(event) => setSelected(event.target.value)} disabled={busy}>
         <option value="">Choose a layout</option>
@@ -235,6 +300,9 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
       </select></label>
       <button onClick={() => void openLayout()} disabled={busy || !selected}>Open layout</button>
     </div>
+    <ReferenceControls reference={reference} preview={preview} busy={busy} onImport={(file) => void loadReference(file)}
+      onPage={(page) => void changeReferencePage(page)} onChange={(change) => setReference((current) => current && { ...current, ...change })}
+      onRemove={() => { setReference(null); setPreview(null); setError(null); }} />
     <div className="layout-controls">
       {pieces.length > 0 && <>
         <label>Open end <select value={fixed?.key ?? ""} onChange={(event) => { setTarget(event.target.value); setError(null); }} disabled={busy}>
@@ -251,14 +319,14 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
       {pieces.length > 0 && <button aria-pressed={showElevation} disabled={busy} onClick={() => setShowElevation(!showElevation)}>Elevation</button>}
     </div>
     {error && <p className="layout-error" role="alert">{error}</p>}
-    {pieces.length > 0 ? <>
-      {!showElevation && <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} />}
+    {!showElevation && (pieces.length > 0 || preview) &&
+      <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} reference={reference} preview={preview} />}
+    {pieces.length > 0 ?
       <div className="elevation-shell" hidden={!showElevation} inert={busy}>
         <ElevationView key={opened} route={routeFrom(pieces)} inputs={elevation}
           onChange={(change) => setElevation((current) => ({ ...current, ...change }))} printer={printer} projectRoot={projectRoot} />
       </div>
-    </>
-      : <p className="layout-empty">Place the current track to start a layout.</p>}
+      : !preview && <p className="layout-empty">Place the current track or import a reference image to start a layout.</p>}
     <footer className="layout-info">
       <p role="status">{dirty ? "Unsaved changes" : status || "Plan view"}</p>
       {!showElevation && pieces.length > 0 && <ol aria-label="Placed track pieces">{pieces.map((piece, index) => <li key={index}>

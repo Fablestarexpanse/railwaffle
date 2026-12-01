@@ -7,8 +7,10 @@ import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+from railwaffle.catalog import layout_reference
 from railwaffle.catalog.blobs import Blobs, package_files
 from railwaffle.catalog.layout import encode_snapshot
 from railwaffle.manufacturing.support_free import load_flat_stl
@@ -94,6 +96,7 @@ class Catalog:
     def __init__(self, path: Path):
         self.path = path
         self.blobs = Blobs(path.parent / "blobs")
+        self.references = Blobs(path.parent / "layout-references")
 
     @contextmanager
     def _connection(self):
@@ -149,6 +152,9 @@ class Catalog:
         elif revision is not None:
             raise ValueError("a revision requires a saved layout ID")
         encoded = encode_snapshot(snapshot)
+        reference = snapshot.get("reference")
+        if reference is not None:
+            layout_reference.preview(self.references.read(reference["sha256"]), reference["filename"], reference["page"], render=False)
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM layouts WHERE name_key = ? AND layout_id IS NOT ?", (name_key, layout_id)).fetchone():
@@ -181,6 +187,21 @@ class Catalog:
     def list_layouts(self) -> list[dict]:
         with self._connection() as db:
             return [dict(row) for row in db.execute("SELECT layout_id, name, revision FROM layouts ORDER BY name_key")]
+
+    def import_layout_reference(self, filename: str, content: str) -> dict:
+        data = layout_reference.decode_source(content)
+        render = layout_reference.preview(data, filename)
+        digest = hashlib.sha256(data).hexdigest()
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            with TemporaryDirectory(dir=self.path.parent, prefix="layout-reference-") as staging:
+                source = Path(staging) / "reference"
+                source.write_bytes(data)
+                self.references.put(source, digest)
+        return {"sha256": digest, "preview": render}
+
+    def view_layout_reference(self, filename: str, sha256: str, page: int) -> dict:
+        return layout_reference.preview(self.references.read(sha256), filename, page)
 
     def record_commercial(self, profile: dict) -> dict:
         encoded = json.dumps(profile, sort_keys=True, separators=(",", ":"), allow_nan=False)

@@ -208,6 +208,8 @@ The order uses stored meshes and preserves their flat build orientation. A batch
 
 `layout.list` returns the project layouts' IDs, names, and current revisions. Pass a `layout_id` to `layout.get` to read its `railwaffle.layout/1` snapshot. It contains the placed pieces with source parameters, centerlines, endpoint frames and joints, plus the editable elevation inputs. To create a layout, send `name` and `snapshot` to `layout.save`. When updating, also send its `layout_id` and latest `revision` so an older editor cannot overwrite another save.
 
+`layout.reference_import` accepts a `filename` and base64 `content`, stores the original by SHA-256, and returns its hash and a display preview. Over HTTP, send the request to `/rpc/layout-reference` for the 12 MiB source limit. `layout.reference_view` returns the preview for a `filename`, `sha256` and one-based `page`. A layout snapshot can carry a `reference` with those fields plus `width_mm`, `x_mm`, `top_mm`, `opacity` (0–100), and `mode` (`original`, `overlay`, or `converted`). A snapshot with a managed reference can be saved with an empty `pieces` array.
+
 ## SolidCraft STEP exchange
 
 Use the `cad.solidcraft_status`, `cad.export_catalog_step`, and `cad.solidcraft_measure` RPC methods to find the optional reader, copy a verified catalog STEP, and measure it independently. [STEP handoff guide](../docs/CAD_Integration/STEP_HANDOFF.md)

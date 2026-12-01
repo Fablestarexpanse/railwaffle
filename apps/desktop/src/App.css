@@ -130,6 +130,8 @@ nav h2:not(:first-child), .right h2:not(:first-child) {
 .layout-view[hidden] { display: none; }
 .layout-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 8px 14px; }
 .layout-controls label { display: grid; gap: 4px; color: var(--muted); }
+.layout-reference > summary { cursor: pointer; padding: 6px 14px; overflow-wrap: anywhere; }
+.layout-reference input[type="number"] { width: 9em; }
 .layout-view svg { flex: 1; min-height: 0; width: 100%; }
 .layout-view svg text { fill: var(--text); }
 .layout-error, .layout-empty, .layout-info { margin: 0; padding: 10px 14px; }

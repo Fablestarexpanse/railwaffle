@@ -368,3 +368,10 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 
 - The Workshop saved `HO yard approach` with a straight and transition joined at `1B / 2A`. After a reload, both centerlines had the same SVG coordinates. The reopened route rose from 10 to 16 mm, with piece 1 locked at 1%, a 5% warning threshold and a 24 mm joint easement. Editing the target to 17 mm and saving again produced revision 2 with the other inputs intact.
 - The core migrated a schema 4 project, isolated layouts by project and refused broken joints and stale saves. All 355 core tests, 35 browser scenarios, seven Vitest cases and the desktop build passed.
+
+### Image-to-Layout reference backgrounds
+
+- The core opened synthetic PNG, JPG, TIFF, SVG and PDF originals. Second-page PDF and second-frame TIFF previews kept their 1:2 proportions. Invalid content, unavailable pages and missing stored originals were refused. Every imported original retained its recorded SHA-256.
+- The browser dropped an 800,190-byte SVG, saved it at 450 × 150 mm, X = −20 mm, top Y = 80 mm and 42% opacity, and reopened it without track. It then added a straight and verified Original, Overlay and Converted visibility. A separate reference-only save restored the taller second PDF page after reload.
+- A native Tauri run used WebView2 to drop, save and reopen a 300 × 130 mm synthetic yard diagram with one placed straight. Capture `out/layout-reference-native/reference-overlay.png` shows the reopened overlay.
+- All 361 core tests, 37 browser scenarios, seven Vitest cases and three Rust relay tests passed. The desktop build and offline dependency lock check passed.

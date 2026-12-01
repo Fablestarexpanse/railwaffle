@@ -15,8 +15,9 @@ type Reply<T> = { id: string } & (
 const httpUrl = import.meta.env.VITE_RW_HTTP ?? "http://127.0.0.1:8765/rpc";
 let sequence = 0;
 
-async function browserReply(request: string): Promise<string> {
-  const response = await fetch(httpUrl, {
+async function browserReply(request: string, method: string): Promise<string> {
+  const url = method === "layout.reference_import" ? `${httpUrl.replace(/\/$/, "")}/layout-reference` : httpUrl;
+  const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: request,
@@ -31,7 +32,7 @@ export async function rpc<T>(method: string, params: object = {}): Promise<T> {
   try {
     raw = isTauri()
       ? await invoke<string>("rpc_call", { request })
-      : await browserReply(request);
+      : await browserReply(request, method);
   } catch (error) {
     throw new RpcError("transport", error instanceof Error ? error.message : String(error));
   }
