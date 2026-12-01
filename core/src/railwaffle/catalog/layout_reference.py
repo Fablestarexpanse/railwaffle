@@ -29,7 +29,7 @@ def _format(filename):
 
 
 def validate_reference(reference):
-    if not isinstance(reference, dict) or reference.keys() != {
+    if not isinstance(reference, dict) or reference.keys() - {"calibration"} != {
         "filename", "sha256", "page", "width_mm", "x_mm", "top_mm", "opacity", "mode",
     }:
         raise ValueError("invalid layout reference settings")
@@ -45,6 +45,25 @@ def validate_reference(reference):
         raise ValueError("reference width must be positive and opacity must be 0 to 100 percent")
     if reference["mode"] not in ("original", "overlay", "converted"):
         raise ValueError("reference mode must be Original, Overlay, or Converted")
+    if "calibration" in reference:
+        _validate_calibration(reference["calibration"], reference["width_mm"])
+
+
+def _validate_calibration(calibration, width):
+    if not isinstance(calibration, dict) or calibration.keys() != {"points", "distance_mm", "ratio"}:
+        raise ValueError("invalid reference calibration")
+    distance, ratio, points = (calibration[field] for field in ("distance_mm", "ratio", "points"))
+    if not all(type(value) in (int, float) and math.isfinite(value) and value > 0 for value in (distance, ratio)):
+        raise ValueError("reference calibration needs a positive distance and aspect ratio")
+    if not isinstance(points, (list, tuple)) or len(points) != 2 or any(
+        not isinstance(point, (list, tuple)) or len(point) != 2
+        or not all(type(value) in (int, float) and 0 <= value <= 1 for value in point) for point in points
+    ):
+        raise ValueError("reference calibration needs two points inside the image")
+    (x, y), (end_x, end_y) = points
+    span = math.hypot(end_x - x, (end_y - y) * ratio)
+    if span <= 1e-9 or not math.isfinite(width * ratio) or not math.isclose(width * span, distance, rel_tol=1e-9):
+        raise ValueError("reference calibration distance does not match the saved width and points")
 
 
 def decode_source(content):

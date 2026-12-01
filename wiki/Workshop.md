@@ -26,7 +26,7 @@ Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter 
 
 Enter a **Layout name**, then choose **Save layout**. Choose it from **Saved layout** and select **Open layout** to pick up with the same joints and elevation inputs. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 
-Drop an authorized image or PDF into **Layout** to set a scalable reference. Choose its page or frame, set the width and position, and compare the original and placed track with the opacity slider. Save the layout to keep those settings. [Layout reference guide](../apps/desktop/README.md#layout-reference-images)
+Drop an authorized image or PDF into **Layout** to set a scalable reference. Choose its page or frame, then use **Calibrate image** with two points a known distance apart. Select inches or millimetres and apply the measurement. Save the layout to keep the calibration and overlay settings. [Layout reference guide](../apps/desktop/README.md#layout-reference-images)
 
 **Printable vertical transition** exports a flat-bottom replacement for the eased span between two compatible straights. The package gives cutback distances and placement instructions for fitting continuous metal rail. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 

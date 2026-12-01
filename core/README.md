@@ -210,6 +210,8 @@ The order uses stored meshes and preserves their flat build orientation. A batch
 
 `layout.reference_import` accepts a `filename` and base64 `content`, stores the original by SHA-256, and returns its hash and a display preview. Over HTTP, send the request to `/rpc/layout-reference` for the 12 MiB source limit. `layout.reference_view` returns the preview for a `filename`, `sha256` and one-based `page`. A layout snapshot can carry a `reference` with those fields plus `width_mm`, `x_mm`, `top_mm`, `opacity` (0–100), and `mode` (`original`, `overlay`, or `converted`). A snapshot with a managed reference can be saved with an empty `pieces` array.
 
+A calibrated `reference` also has `calibration` with `points` (two `[u, v]` pairs from the image's top-left, each coordinate from 0 to 1), `distance_mm`, and `ratio` (image height divided by width). The core checks that the saved width and points reproduce the stated distance.
+
 ## SolidCraft STEP exchange
 
 Use the `cad.solidcraft_status`, `cad.export_catalog_step`, and `cad.solidcraft_measure` RPC methods to find the optional reader, copy a verified catalog STEP, and measure it independently. [STEP handoff guide](../docs/CAD_Integration/STEP_HANDOFF.md)

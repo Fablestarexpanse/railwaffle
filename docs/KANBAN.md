@@ -56,7 +56,8 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M7 Inventory-aware orders | Software complete | Save stock per exact STL package and export repeat-print plates for shortages |
 | M8 Save Layout Designer work | Software complete | Save and reopen named editable layouts with their joints, elevations, grade locks and easements |
 | M8 Image-to-Layout phase 1 | Software complete | Save proportionally placed PNG, JPG, TIFF, SVG and PDF references in Layout. [Image-to-Layout phases](IMAGE_TO_LAYOUT.md) |
-| M8 Image-to-Layout phase 2 | Next | Calibrate image dimensions from known points and add manual tracing with snapping |
+| M8 Image-to-Layout phase 2 calibration | Software complete | Set uniform scale from two points and a known distance in millimetres or inches |
+| M8 Image-to-Layout phase 2 tracing | Next | Add workspace boundaries and manually trace track with endpoint snapping |
 | M8 Image-to-Layout phases 3–6 | Prioritized | Add detection, junction review, the editable track graph and workspace fitting |
 | M8 Insert catalog track into layouts | Planned | Select a saved catalog revision and snap it into the layout with procedural track |
 | M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |

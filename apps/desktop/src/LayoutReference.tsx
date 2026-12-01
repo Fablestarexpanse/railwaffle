@@ -1,8 +1,12 @@
+import { useState, type ReactNode } from "react";
+import { calibrateReference, distanceInMillimetres, type ImageCalibration } from "./layoutCalibration";
 import { rpc } from "./rpc";
+import type { Point2 } from "./types";
 
 export type LayoutReference = {
   filename: string; sha256: string; page: number; width_mm: number; x_mm: number; top_mm: number;
   opacity: number; mode: "original" | "overlay" | "converted";
+  calibration?: ImageCalibration;
 };
 type PreviewReply = { url: string; pages: number; ratio?: number | null };
 export type ReferencePreview = PreviewReply & { ratio: number };
@@ -36,10 +40,10 @@ export async function viewReference({ filename, sha256, page }: LayoutReference)
   return screenPreview(await rpc<PreviewReply>("layout.reference_view", { filename, sha256, page }));
 }
 
-export function ReferenceControls({ reference, preview, busy, onImport, onChange, onPage, onRemove }: {
+export function ReferenceControls({ reference, preview, busy, onImport, onChange, onPage, onRemove, children }: {
   reference: LayoutReference | null; preview: ReferencePreview | null; busy: boolean;
   onImport: (file: File) => void; onChange: (change: Partial<LayoutReference>) => void;
-  onPage: (page: number) => void; onRemove: () => void;
+  onPage: (page: number) => void; onRemove: () => void; children?: ReactNode;
 }) {
   return <details className="layout-reference">
     <summary>Reference image{reference ? ` · ${reference.filename}` : ""}</summary>
@@ -74,5 +78,39 @@ export function ReferenceControls({ reference, preview, busy, onImport, onChange
         value={reference.opacity} disabled={busy || reference.mode !== "overlay"}
         onChange={(event) => onChange({ opacity: Number(event.target.value) })} /></label>
     </div>}
+    {children}
   </details>;
+}
+
+export function CalibrationControls({ reference, preview, points, busy, onPick, onCancel, onApply }: {
+  reference: LayoutReference; preview: ReferencePreview; points: Point2[] | null; busy: boolean;
+  onPick: () => void; onCancel: () => void; onApply: (result: Partial<LayoutReference>) => void;
+}) {
+  const [distance, setDistance] = useState("");
+  const [unit, setUnit] = useState<"mm" | "in">("mm");
+  const ratio = reference.calibration?.ratio ?? preview.ratio;
+  const result = points?.length === 2
+    ? calibrateReference(reference, ratio, [points[0], points[1]], distanceInMillimetres(distance, unit)) : null;
+  if (!points) return <div className="layout-controls">
+    <button disabled={busy} onClick={() => {
+      setDistance(reference.calibration ? String(reference.calibration.distance_mm) : "");
+      setUnit("mm");
+      onPick();
+    }}>{reference.calibration ? "Recalibrate image" : "Calibrate image"}</button>
+    {reference.calibration && <span>Calibrated distance {Number(reference.calibration.distance_mm.toPrecision(8))} mm</span>}
+  </div>;
+  return <div className="layout-controls">
+    <p>{points.length === 0 ? "Pick the first point on the image." : points.length === 1
+      ? "Pick the second point on the image." : "Enter the real distance between the two points."}</p>
+    {points.length === 2 && <>
+      <label>Known distance<input type="number" min="0" step="any" value={distance} disabled={busy}
+        onChange={(event) => setDistance(event.target.value)} /></label>
+      <label>Distance unit<select value={unit} disabled={busy} onChange={(event) => setUnit(event.target.value === "in" ? "in" : "mm")}>
+        <option value="mm">Millimetres</option><option value="in">Inches</option>
+      </select></label>
+      <button disabled={busy || !result} onClick={() => { if (result) onApply(result); }}>Apply calibration</button>
+    </>}
+    {points.length > 0 && <button disabled={busy} onClick={onPick}>Pick points again</button>}
+    <button disabled={busy} onClick={onCancel}>Cancel calibration</button>
+  </div>;
 }

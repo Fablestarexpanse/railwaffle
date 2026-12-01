@@ -375,3 +375,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 - The browser dropped an 800,190-byte SVG, saved it at 450 × 150 mm, X = −20 mm, top Y = 80 mm and 42% opacity, and reopened it without track. It then added a straight and verified Original, Overlay and Converted visibility. A separate reference-only save restored the taller second PDF page after reload.
 - A native Tauri run used WebView2 to drop, save and reopen a 300 × 130 mm synthetic yard diagram with one placed straight. Capture `out/layout-reference-native/reference-overlay.png` shows the reopened overlay.
 - All 361 core tests, 37 browser scenarios, seven Vitest cases and three Rust relay tests passed. The desktop build and offline dependency lock check passed.
+
+### Two-point reference calibration
+
+- The Workshop set two points on a yard SVG 10 inches apart. The first point stayed at its original layout coordinates and the final markers were 254 mm apart. Saving and reopening preserved both positions. A manual width edit cleared the calibration.
+- Eight focused core tests passed, including acceptance of consistent saved calibration and refusal of inconsistent widths, coincident points and points outside the image. Four layout browser scenarios, nine Vitest cases and the desktop build passed.

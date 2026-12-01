@@ -106,7 +106,9 @@ The riser exporter skips pieces crossed by an easement. Crossing and clearance c
 
 ### Layout reference images
 
-Drop an authorized PNG, JPG, TIFF, SVG or PDF onto **Layout**, or open **Reference image** and choose a file. Select a page for a PDF or a frame for a multipage TIFF. Set **Image width (mm)** to scale it proportionally and use **Image left X** and **Image top Y** to place its top-left corner. X increases to the right and Y increases up the plan. Width is a manual placement setting. Two-point calibration and tracing are the next importer phase.
+Drop an authorized PNG, JPG, TIFF, SVG or PDF onto **Layout**, or open **Reference image** and choose a file. Select a page for a PDF or a frame for a multipage TIFF. Set **Image width (mm)** to scale it proportionally and use **Image left X** and **Image top Y** to place its top-left corner. X increases to the right and Y increases up the plan.
+
+Choose **Calibrate image**, click two points a known distance apart, enter their distance in inches or millimetres, and choose **Apply calibration**. RailWaffle keeps the first point fixed, scales the full image proportionally, and saves the points and distance with the layout. Pick points far apart for a more reliable scale. A manual width edit or a change of page or frame clears the calibration. Moving the image keeps the measured scale. This procedure sets a uniform scale. Perspective correction and manual tracing are planned.
 
 **Original** shows the image, **Overlay** shows the image with placed track, and **Converted** shows placed track by itself. Use **Source opacity** to adjust the overlay. You can name and save a reference-only layout before placing track. The original stays with the project, and reopening restores the selected page, placement, opacity and view. Reference files may be up to 12 MiB. Raster pages may be up to 48 megapixels, and SVGs should be self-contained. [Importer roadmap](../../docs/IMAGE_TO_LAYOUT.md)
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ElevationView } from "./ElevationView";
-import { importReference, ReferenceControls, viewReference, type LayoutReference, type ReferencePreview } from "./LayoutReference";
+import { CalibrationControls, importReference, ReferenceControls, viewReference,
+  type LayoutReference, type ReferencePreview } from "./LayoutReference";
 import { DEFAULT_ELEVATION, type ElevationInputs, type PlacedElevationPiece } from "./layoutElevation";
 import { centerline } from "./PlanEditor";
 import { rpc } from "./rpc";
@@ -76,22 +77,36 @@ function routeFrom(pieces: Piece[]) {
   return route;
 }
 
-function LayoutPlan({ pieces, open, reference, preview }: {
+function LayoutPlan({ pieces, open, reference, preview, calibrationPoints, onCalibrationPoint }: {
   pieces: Piece[]; open: Set<string>; reference: LayoutReference | null; preview: ReferencePreview | null;
+  calibrationPoints: Point2[] | null; onCalibrationPoint: (point: Point2) => void;
 }) {
   const points = pieces.flatMap((piece) => piece.line);
   const image = reference && preview ? { x: reference.x_mm, y: -reference.top_mm,
-    width: reference.width_mm, height: reference.width_mm * preview.ratio } : null;
+    width: reference.width_mm, height: reference.width_mm * (reference.calibration?.ratio ?? preview.ratio) } : null;
   if (image) points.push([image.x, -image.y], [image.x + image.width, -image.y - image.height]);
   if (!points.length) return null;
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => -y);
   const x = Math.min(...xs), y = Math.min(...ys);
   const width = Math.max(...xs) - x, height = Math.max(...ys) - y;
   const margin = Math.max(...pieces.map((piece) => piece.gauge * 2), Math.max(width, height) * 0.07);
-  const showTrack = reference?.mode !== "original" || !preview;
-  return <svg role="img" aria-label="Track layout plan" viewBox={`${x - margin} ${y - margin} ${width + 2 * margin} ${height + 2 * margin}`}>
-    {reference && preview && image && reference.mode !== "converted" && <image {...image} href={preview.url}
-      opacity={reference.mode === "original" ? 1 : reference.opacity / 100} data-testid="layout-reference-image" />}
+  const picking = calibrationPoints !== null;
+  const showImage = reference && preview && image && (picking || reference.mode !== "converted");
+  const showTrack = !picking && (reference?.mode !== "original" || !preview);
+  const marks = showImage && image ? (calibrationPoints ?? reference.calibration?.points ?? [])
+    .map(([u, v]) => [image.x + u * image.width, image.y + v * image.height]) : [];
+  return <svg role="img" aria-label="Track layout plan" className={picking ? "layout-picking" : undefined}
+    viewBox={`${x - margin} ${y - margin} ${width + 2 * margin} ${height + 2 * margin}`}
+    onClick={(event) => {
+      if (!image || calibrationPoints === null || calibrationPoints.length >= 2) return;
+      const transform = event.currentTarget.getScreenCTM();
+      if (!transform) return;
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
+      const u = (point.x - image.x) / image.width, v = (point.y - image.y) / image.height;
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) onCalibrationPoint([u, v]);
+    }}>
+    {showImage && <image {...image} href={preview.url}
+      opacity={picking || reference.mode === "original" ? 1 : reference.opacity / 100} data-testid="layout-reference-image" />}
     {showTrack && pieces.map((piece, index) => <g key={index}>
       <polyline points={piece.line.map(([px, py]) => `${px},${-py}`).join(" ")} className="edit-centerline" strokeWidth={piece.gauge} />
     </g>)}
@@ -104,6 +119,10 @@ function LayoutPlan({ pieces, open, reference, preview }: {
         <text x={px + radius * 1.5} y={-py - radius * 1.5} fontSize={radius * 2.5}>{index + 1}{id}</text>
       </g>;
     }))}
+    {marks.length > 0 && <g className="calibration-marks" aria-hidden="true" data-testid="layout-calibration-marks">
+      {marks.length === 2 && <line x1={marks[0][0]} y1={marks[0][1]} x2={marks[1][0]} y2={marks[1][1]} vectorEffect="non-scaling-stroke" />}
+      {marks.map(([cx, cy], index) => <circle key={index} cx={cx} cy={cy} r={Math.max(width, height) * 0.009} vectorEffect="non-scaling-stroke" />)}
+    </g>}
   </svg>;
 }
 
@@ -120,6 +139,7 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
   const [elevation, setElevation] = useState(DEFAULT_ELEVATION);
   const [reference, setReference] = useState<LayoutReference | null>(null);
   const [preview, setPreview] = useState<ReferencePreview | null>(null);
+  const [calibrationPoints, setCalibrationPoints] = useState<Point2[] | null>(null);
   const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
   const [active, setActive] = useState<SavedLayout | null>(null);
   const [selected, setSelected] = useState("");
@@ -194,6 +214,7 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     setElevation(nextElevation);
     setReference(nextReference);
     setPreview(nextPreview);
+    setCalibrationPoints(null);
     setOpened((count) => count + 1);
     setShowElevation(false);
     setTarget("");
@@ -260,6 +281,7 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
       setReference({ filename: file.name, sha256: imported.sha256, page: 1, width_mm: width, x_mm: 0,
         top_mm: width * imported.preview.ratio / 2, opacity: 35, mode: "overlay" });
       setPreview(imported.preview);
+      setCalibrationPoints(null);
       setShowElevation(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -270,13 +292,14 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
 
   async function changeReferencePage(page: number) {
     if (!reference || busy) return;
-    const next = { ...reference, page };
+    const next = { ...reference, page, calibration: undefined };
     setBusy(true);
     setError(null);
     try {
       const nextPreview = await viewReference(next);
       setReference(next);
       setPreview(nextPreview);
+      setCalibrationPoints(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -301,8 +324,14 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
       <button onClick={() => void openLayout()} disabled={busy || !selected}>Open layout</button>
     </div>
     <ReferenceControls reference={reference} preview={preview} busy={busy} onImport={(file) => void loadReference(file)}
-      onPage={(page) => void changeReferencePage(page)} onChange={(change) => setReference((current) => current && { ...current, ...change })}
-      onRemove={() => { setReference(null); setPreview(null); setError(null); }} />
+      onPage={(page) => void changeReferencePage(page)} onChange={(change) => setReference((current) => current && {
+        ...current, ...change, calibration: change.width_mm !== undefined && change.width_mm !== current.width_mm ? undefined : current.calibration,
+      })}
+      onRemove={() => { setReference(null); setPreview(null); setCalibrationPoints(null); setError(null); }}>
+      {reference && preview && <CalibrationControls reference={reference} preview={preview} points={calibrationPoints} busy={busy}
+        onPick={() => { setShowElevation(false); setCalibrationPoints([]); }} onCancel={() => setCalibrationPoints(null)}
+        onApply={(change) => { setReference({ ...reference, ...change }); setCalibrationPoints(null); }} />}
+    </ReferenceControls>
     <div className="layout-controls">
       {pieces.length > 0 && <>
         <label>Open end <select value={fixed?.key ?? ""} onChange={(event) => { setTarget(event.target.value); setError(null); }} disabled={busy}>
@@ -320,7 +349,10 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     </div>
     {error && <p className="layout-error" role="alert">{error}</p>}
     {!showElevation && (pieces.length > 0 || preview) &&
-      <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} reference={reference} preview={preview} />}
+      <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} reference={reference} preview={preview}
+        calibrationPoints={calibrationPoints} onCalibrationPoint={(point) => {
+          setCalibrationPoints((current) => current && current.length < 2 ? [...current, point] : current);
+        }} />}
     {pieces.length > 0 ?
       <div className="elevation-shell" hidden={!showElevation} inert={busy}>
         <ElevationView key={opened} route={routeFrom(pieces)} inputs={elevation}

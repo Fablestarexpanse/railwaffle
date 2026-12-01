@@ -66,3 +66,12 @@ def test_reference_only_snapshot_requires_managed_source(tmp_path, monkeypatch):
     assert not call("layout.save", name="Invalid source", snapshot=dict(layout, reference=dict(reference, sha256="0" * 64)))["ok"]
     assert not call("layout.save", name="Invalid scale", snapshot=dict(layout, reference=dict(reference, width_mm=0)))["ok"]
     assert not call("layout.save", name="Invalid page", snapshot=dict(layout, reference=dict(reference, page=2)))["ok"]
+
+    calibration = {"points": [[0.2, 0.4], [0.7, 0.4]], "distance_mm": 200, "ratio": 0.5}
+    calibrated = dict(layout, reference=dict(reference, calibration=calibration))
+    record = result("layout.save", name="Calibrated reference", snapshot=calibrated)
+    assert result("layout.get", layout_id=record["layout_id"])["snapshot"] == calibrated
+    for invalid in (dict(calibration, distance_mm=201), dict(calibration, points=[[1.01, 0], [0.5, 0]]),
+                    dict(calibration, points=[[0, 0], [0, 0]]), None):
+        proposed = dict(layout, reference=dict(reference, calibration=invalid))
+        assert not call("layout.save", name="Invalid calibration", snapshot=proposed)["ok"]
