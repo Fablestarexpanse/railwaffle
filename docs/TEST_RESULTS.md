@@ -363,3 +363,8 @@ Physical print and measurement results are pending for kit `86a303f5c9d7`.
 
 - The Workshop reopened a saved stock count of one set for a 120 mm HO straight. Ordering two sets exported one placement. The plate hash matched the manifest and the STL reopened as one watertight body, with a 120 × 30 mm footprint and an underside at Z = 0. When the count reached two, the Workshop showed that stock covered the order and disabled export.
 - Core checks migrated a schema 3 catalog, kept a second package for the same revision separate, and refused export when the count changed after planning. All 353 core tests, 34 browser scenarios, seven Vitest cases and the desktop build passed.
+
+### Saved Workshop layouts
+
+- The Workshop saved `HO yard approach` with a straight and transition joined at `1B / 2A`. After a reload, both centerlines had the same SVG coordinates. The reopened route rose from 10 to 16 mm, with piece 1 locked at 1%, a 5% warning threshold and a 24 mm joint easement. Editing the target to 17 mm and saving again produced revision 2 with the other inputs intact.
+- The core migrated a schema 4 project, isolated layouts by project and refused broken joints and stale saves. All 355 core tests, 35 browser scenarios, seven Vitest cases and the desktop build passed.

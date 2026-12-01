@@ -24,6 +24,8 @@ The Workshop opens on a 120 mm straight. Choose a straight, circular curve, or t
 
 Use **Layout** to snap track pieces to open ends. Choose **Elevation** to enter a target height or grade, lock individual piece grades, and smooth the joints with adjustable vertical easements. **Check 3D joints** shows the planned approaches from both sides and flags grade mismatches. **Printable grade supports** exports separate risers to seat a straight or a circular curve at its planned end heights after printing. Curved exports include the installed end grades and maximum rail height difference. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 
+Enter a **Layout name**, then choose **Save layout**. Choose it from **Saved layout** and select **Open layout** to pick up with the same joints and elevation inputs. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
+
 **Printable vertical transition** exports a flat-bottom replacement for the eased span between two compatible straights. The package gives cutback distances and placement instructions for fitting continuous metal rail. [Layout and elevation guide](../apps/desktop/README.md#layout-and-elevation)
 
 Turn on **Wooden tie jig** in **Export…** for a tray with pockets at the generated tie positions. Size the pockets to your measured stock and configure optional push-out ports, a full-length centerline groove and a minimum-wall check. Use masking tape to lift the ties together and transfer them to the roadbed. [Wooden tie jig guide](../apps/desktop/README.md#wooden-tie-jig)

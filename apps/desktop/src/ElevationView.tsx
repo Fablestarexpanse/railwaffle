@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { GradeSupports } from "./GradeSupports";
 import { JointAlignment } from "./JointAlignment";
 import { VerticalTransitionExport } from "./VerticalTransitionExport";
 import { elevationOnProfile, elevationProfile, gradeChanges, planVerticalEasements,
-  type PlacedElevationPiece, type ProfilePiece, type VerticalEasement } from "./layoutElevation";
+  type ElevationInputs, type PlacedElevationPiece, type ProfilePiece, type VerticalEasement } from "./layoutElevation";
 import type { PrinterRef } from "./types";
 
 const NMRA_GUIDE = "https://www.nmra.org/beginners-guide-part-2-layout-planning";
@@ -34,18 +33,11 @@ function ProfileChart({ pieces, curves }: { pieces: ProfilePiece[]; curves: Vert
   </svg>;
 }
 
-export function ElevationView({ route, locked, setLocked, printer, projectRoot }: {
-  route: PlacedElevationPiece[]; locked: Record<number, number>; setLocked: (id: number, value?: number) => void;
+export function ElevationView({ route, inputs, onChange, printer, projectRoot }: {
+  route: PlacedElevationPiece[]; inputs: ElevationInputs; onChange: (change: Partial<ElevationInputs>) => void;
   printer: PrinterRef | null; projectRoot: string;
 }) {
-  const [start, setStart] = useState("0");
-  const [targetKind, setTargetKind] = useState<"height" | "grade">("height");
-  const [height, setHeight] = useState("0");
-  const [grade, setGrade] = useState("0");
-  const [limit, setLimit] = useState("2");
-  const [smooth, setSmooth] = useState(false);
-  const [curveLength, setCurveLength] = useState("40");
-  const [curveOverrides, setCurveOverrides] = useState<Record<string, number>>({});
+  const { start, targetKind, height, grade, limit, smooth, curveLength, curveOverrides, locked } = inputs;
   const target = targetKind === "height" ? height : grade;
   const inputValid = [start, target, limit].every((value) => value !== "" && Number.isFinite(Number(value))) && Number(limit) > 0;
   const profile = inputValid ? elevationProfile(route, { start: Number(start), target: { kind: targetKind, value: Number(target) }, locked }) : null;
@@ -59,14 +51,14 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
   const end = route[route.length - 1].to;
   return <section className="elevation-view" aria-label="Elevation planning">
     <div className="layout-controls">
-      <label>Start elevation (mm)<input type="number" step="any" value={start} onChange={(event) => setStart(event.target.value)} /></label>
-      <label>Set by<select value={targetKind} onChange={(event) => setTargetKind(event.target.value === "grade" ? "grade" : "height")}>
+      <label>Start elevation (mm)<input type="number" step="any" value={start} onChange={(event) => onChange({ start: event.target.value })} /></label>
+      <label>Set by<select value={targetKind} onChange={(event) => onChange({ targetKind: event.target.value === "grade" ? "grade" : "height" })}>
         <option value="height">Target elevation</option><option value="grade">Route grade</option>
       </select></label>
       {targetKind === "height"
-        ? <label>Target elevation (mm)<input type="number" step="any" value={height} onChange={(event) => setHeight(event.target.value)} /></label>
-        : <label>Route grade (%)<input type="number" step="any" value={grade} onChange={(event) => setGrade(event.target.value)} /></label>}
-      <label>Warn above (%)<input type="number" step="any" min="0" value={limit} onChange={(event) => setLimit(event.target.value)} /></label>
+        ? <label>Target elevation (mm)<input type="number" step="any" value={height} onChange={(event) => onChange({ height: event.target.value })} /></label>
+        : <label>Route grade (%)<input type="number" step="any" value={grade} onChange={(event) => onChange({ grade: event.target.value })} /></label>}
+      <label>Warn above (%)<input type="number" step="any" min="0" value={limit} onChange={(event) => onChange({ limit: event.target.value })} /></label>
     </div>
     <p>Route {route[0].from} to {end}. Leave a piece grade blank to calculate it automatically.</p>
     {profile ? <>
@@ -75,10 +67,10 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
       {steep.length > 0 && <p className="layout-error" role="alert">Above {limit}% on {steep.map(({ id }) => `piece ${id}`).join(", ")}.</p>}
       {changes.length > 0 && <fieldset className="vertical-easements">
         <legend>Vertical easements</legend>
-        <label className="toggle"><input type="checkbox" checked={smooth} onChange={(event) => setSmooth(event.target.checked)} /> Smooth grade changes</label>
+        <label className="toggle"><input type="checkbox" checked={smooth} onChange={(event) => onChange({ smooth: event.target.checked })} /> Smooth grade changes</label>
         {smooth && <>
           <label>Default easement length (mm)<input type="number" min="0" step="any" value={curveLength}
-            onChange={(event) => setCurveLength(event.target.value)} /></label>
+            onChange={(event) => onChange({ curveLength: event.target.value })} /></label>
           <p>Leave a joint length blank to use the default. Enter 0 to keep that joint sharp.</p>
           <table aria-label="Vertical easement joints">
             <thead><tr><th scope="col">Joint</th><th scope="col">Grades (%)</th><th scope="col">Length (mm)</th><th scope="col">Station range (mm)</th></tr></thead>
@@ -90,13 +82,10 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
                   placeholder={curveLength} value={curveOverrides[change.id] ?? ""} onChange={(event) => {
                     const input = event.target;
                     if (input.validity.badInput) return;
-                    const value = input.value === "" ? undefined : input.valueAsNumber;
-                    setCurveOverrides((current) => {
-                      const next = { ...current };
-                      if (value === undefined) delete next[change.id];
-                      else next[change.id] = value;
-                      return next;
-                    });
+                    const next = { ...curveOverrides };
+                    if (input.value === "") delete next[change.id];
+                    else next[change.id] = input.valueAsNumber;
+                    onChange({ curveOverrides: next });
                   }} /></td>
                 <td>{curve ? `${mm(curve.from)}–${mm(curve.to)}` : curveOverrides[change.id] === 0 ? "Sharp joint" : "—"}</td>
               </tr>;
@@ -121,7 +110,11 @@ export function ElevationView({ route, locked, setLocked, printer, projectRoot }
           <td><input type="number" step="any" aria-label={`Piece ${id} locked grade (%)`} value={locked[id] ?? ""} placeholder="Auto"
             onChange={(event) => {
               const input = event.target;
-              if (!input.validity.badInput) setLocked(id, input.value === "" ? undefined : input.valueAsNumber);
+              if (input.validity.badInput) return;
+              const next = { ...locked };
+              if (input.value === "") delete next[id];
+              else next[id] = input.valueAsNumber;
+              onChange({ locked: next });
             }} /></td>
         </tr>;
       })}</tbody>

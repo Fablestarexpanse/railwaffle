@@ -70,7 +70,7 @@ test("user saves their own printer and it is offered next time", async ({ page }
   await page.getByLabel("Printer", { exact: true }).selectOption({ label: "Custom printer…" });
   await page.getByLabel("Bed X").fill("400");
   await page.getByLabel("Bed Y").fill("400");
-  await page.getByLabel("Name").fill("Garage big box");
+  await page.getByLabel("Name", { exact: true }).fill("Garage big box");
   await page.getByRole("button", { name: "Save as my printer" }).click();
   await expect(page.getByLabel("Printer", { exact: true })).toHaveValue(/^user:/);
   await page.reload();

@@ -10,9 +10,10 @@ from pathlib import Path
 from uuid import uuid4
 
 from railwaffle.catalog.blobs import Blobs, package_files
+from railwaffle.catalog.layout import encode_snapshot
 from railwaffle.manufacturing.support_free import load_flat_stl
 
-_SCHEMA_VERSION = 4
+_SCHEMA_VERSION = 5
 _SCHEMA = (
     """
     CREATE TABLE assets (
@@ -68,6 +69,15 @@ _STOCK_SCHEMA = """
         FOREIGN KEY (asset_id, revision, package_id) REFERENCES geometry (asset_id, revision, package_id)
     )
 """
+_LAYOUT_SCHEMA = """
+    CREATE TABLE layouts (
+        layout_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL UNIQUE,
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        snapshot TEXT NOT NULL
+    )
+"""
 
 
 def _check_asset_id(asset_id: str) -> None:
@@ -101,7 +111,7 @@ class Catalog:
     @staticmethod
     def _initialize(db: sqlite3.Connection) -> None:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version in (0, 1, 2, 3):
+        if version in (0, 1, 2, 3, 4):
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -120,10 +130,57 @@ class Catalog:
                     version = 3
                 if version == 3:
                     db.execute(_STOCK_SCHEMA)
+                    version = 4
+                if version == 4:
+                    db.execute(_LAYOUT_SCHEMA)
                     db.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
                     version = _SCHEMA_VERSION
         if version != _SCHEMA_VERSION:
             raise ValueError(f"unsupported catalog schema version {version}")
+
+    def save_layout(self, name: str, snapshot: dict, layout_id: str | None = None, revision: int | None = None) -> dict:
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
+            raise ValueError("layout name must contain 1 to 80 characters")
+        name = name.strip()
+        name_key = name.casefold()
+        if layout_id is not None:
+            _check_asset_id(layout_id)
+            _check_revision(revision)
+        elif revision is not None:
+            raise ValueError("a revision requires a saved layout ID")
+        encoded = encode_snapshot(snapshot)
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM layouts WHERE name_key = ? AND layout_id IS NOT ?", (name_key, layout_id)).fetchone():
+                raise ValueError("a layout with that name already exists")
+            if layout_id is None:
+                layout_id, revision = uuid4().hex, 1
+                db.execute("INSERT INTO layouts (layout_id, name, name_key, revision, snapshot) VALUES (?, ?, ?, ?, ?)",
+                           (layout_id, name, name_key, revision, encoded))
+            else:
+                updated = db.execute("""
+                    UPDATE layouts SET name = ?, name_key = ?, revision = revision + 1, snapshot = ?
+                    WHERE layout_id = ? AND revision = ?
+                """, (name, name_key, encoded, layout_id, revision))
+                if updated.rowcount != 1:
+                    raise ValueError("the saved layout changed; reopen it before saving again")
+                revision += 1
+        return {"layout_id": layout_id, "name": name, "revision": revision}
+
+    def get_layout(self, layout_id: str) -> dict:
+        _check_asset_id(layout_id)
+        with self._connection() as db:
+            row = db.execute("SELECT layout_id, name, revision, snapshot FROM layouts WHERE layout_id = ?", (layout_id,)).fetchone()
+        if row is None:
+            raise KeyError(f"layout {layout_id}")
+        record = dict(row)
+        record["snapshot"] = json.loads(record["snapshot"])
+        encode_snapshot(record["snapshot"])
+        return record
+
+    def list_layouts(self) -> list[dict]:
+        with self._connection() as db:
+            return [dict(row) for row in db.execute("SELECT layout_id, name, revision FROM layouts ORDER BY name_key")]
 
     def record_commercial(self, profile: dict) -> dict:
         encoded = json.dumps(profile, sort_keys=True, separators=(",", ":"), allow_nan=False)

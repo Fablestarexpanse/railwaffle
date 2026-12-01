@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+
+test("a named layout reopens after reload with its plan and editable elevation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  const layout = page.getByRole("region", { name: "Layout placement" });
+  const name = layout.getByLabel("Layout name");
+  const save = layout.getByRole("button", { name: "Save layout", exact: true });
+  const open = layout.getByRole("button", { name: "Open layout", exact: true });
+  const plan = layout.getByRole("img", { name: "Track layout plan" }).locator("polyline");
+  const coordinates = () => plan.evaluateAll((lines) => lines.map((line) => line.getAttribute("points")));
+  const elevation = page.getByRole("region", { name: "Elevation planning" });
+  const showElevation = () => layout.getByRole("button", { name: "Elevation", exact: true }).click();
+
+  await layout.getByRole("button", { name: "Place first piece" }).click();
+  await page.getByRole("button", { name: "Transition curve" }).click();
+  await layout.getByRole("button", { name: "Snap current piece" }).click();
+  await expect(plan).toHaveCount(2);
+  const original = await coordinates();
+  await showElevation();
+  await elevation.getByLabel("Start elevation (mm)").fill("10");
+  await elevation.getByLabel("Target elevation (mm)").fill("16");
+  await elevation.getByLabel("Piece 1 locked grade (%)").fill("1");
+  await elevation.getByLabel("Warn above (%)").fill("5");
+  await elevation.getByLabel("Smooth grade changes").check();
+  await elevation.getByLabel("Default easement length (mm)").fill("60");
+  await elevation.getByLabel("Easement length at 1B / 2A (mm)").fill("24");
+  await name.fill("HO yard approach");
+  await save.click();
+  await expect(layout.getByText("Saved HO yard approach.", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Layout", exact: true }).click();
+  await layout.getByLabel("Saved layout").selectOption({ label: "HO yard approach" });
+  await open.click();
+  await expect(layout.getByLabel("Open end")).toHaveValue("2:B");
+  await expect(plan).toHaveCount(2);
+  expect(await coordinates()).toEqual(original);
+  await showElevation();
+  await expect(elevation.getByLabel("Start elevation (mm)")).toHaveValue("10");
+  await expect(elevation.getByLabel("Target elevation (mm)")).toHaveValue("16");
+  await expect(elevation.getByLabel("Piece 1 locked grade (%)")).toHaveValue("1");
+  await expect(elevation.getByLabel("Warn above (%)")).toHaveValue("5");
+  await expect(elevation.getByLabel("Smooth grade changes")).toBeChecked();
+  await expect(elevation.getByLabel("Default easement length (mm)")).toHaveValue("60");
+  await expect(elevation.getByLabel("Easement length at 1B / 2A (mm)")).toHaveValue("24");
+  await expect(elevation.getByRole("status")).toHaveText("End elevation 16.00 mm. Rise 6.00 mm.");
+
+  await elevation.getByLabel("Target elevation (mm)").fill("17");
+  const fresh = layout.getByRole("button", { name: "New layout", exact: true });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await fresh.click();
+  await expect(elevation.getByLabel("Target elevation (mm)")).toHaveValue("17");
+  await save.click();
+  await expect(layout.getByText("Saved HO yard approach.", { exact: true })).toBeVisible();
+  await fresh.click();
+  await expect(layout.getByRole("button", { name: "Place first piece" })).toBeEnabled();
+  await layout.getByLabel("Saved layout").selectOption({ label: "HO yard approach" });
+  await open.click();
+  await expect(plan).toHaveCount(2);
+  await showElevation();
+  await expect(elevation.getByLabel("Target elevation (mm)")).toHaveValue("17");
+});

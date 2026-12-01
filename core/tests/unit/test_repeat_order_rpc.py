@@ -76,6 +76,7 @@ def test_repeat_order_prints_only_missing_exact_sets(order, tmp_path):
     available, = result("catalog.geometry", asset_id=first["asset_id"], revision=1)
     key = dict(asset_id=first["asset_id"], revision=1, package_id=available["package_id"])
     with sqlite3.connect(service._catalog().path) as db:
+        db.execute("DROP TABLE layouts")
         db.execute("DROP TABLE print_stock")
         db.execute("PRAGMA user_version=3")
     assert result("catalog.get_stock", **key)["on_hand"] == 0

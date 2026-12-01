@@ -1,5 +1,15 @@
 import type { TrackEndpoint } from "./types";
 
+export type ElevationInputs = {
+  start: string; targetKind: "height" | "grade"; height: string; grade: string; limit: string;
+  smooth: boolean; curveLength: string; curveOverrides: Record<string, number>; locked: Record<number, number>;
+};
+
+export const DEFAULT_ELEVATION: ElevationInputs = {
+  start: "0", targetKind: "height", height: "0", grade: "0", limit: "2",
+  smooth: false, curveLength: "40", curveOverrides: {}, locked: {},
+};
+
 export type ElevationPiece = { id: number; from: string; to: string; length: number };
 export type PlacedElevationPiece = ElevationPiece & {
   kind: string; params: Record<string, unknown>; railTop: number;

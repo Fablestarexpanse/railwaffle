@@ -204,6 +204,10 @@ Use `catalog.get_stock` or `catalog.set_stock` with `asset_id`, `revision`, and 
 
 The order uses stored meshes and preserves their flat build orientation. A batch contains up to 256 parts and one verified STL per plate. The manifest records XY placements and estimates. A printer or material change can invalidate connector calibration and requires a new plan.
 
+## Saved layout RPC
+
+`layout.list` returns the project layouts' IDs, names, and current revisions. Pass a `layout_id` to `layout.get` to read its `railwaffle.layout/1` snapshot. It contains the placed pieces with source parameters, centerlines, endpoint frames and joints, plus the editable elevation inputs. To create a layout, send `name` and `snapshot` to `layout.save`. When updating, also send its `layout_id` and latest `revision` so an older editor cannot overwrite another save.
+
 ## SolidCraft STEP exchange
 
 Use the `cad.solidcraft_status`, `cad.export_catalog_step`, and `cad.solidcraft_measure` RPC methods to find the optional reader, copy a verified catalog STEP, and measure it independently. [STEP handoff guide](../docs/CAD_Integration/STEP_HANDOFF.md)

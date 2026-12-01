@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ElevationView } from "./ElevationView";
-import type { PlacedElevationPiece } from "./layoutElevation";
+import { DEFAULT_ELEVATION, type ElevationInputs, type PlacedElevationPiece } from "./layoutElevation";
 import { centerline } from "./PlanEditor";
 import { rpc } from "./rpc";
 import { isSCurve } from "./trackShape";
@@ -16,6 +16,8 @@ type Piece = {
   ends: TrackEndpoint[];
   joint: { target: string; source: string } | null;
 };
+type LayoutSnapshot = { schema: "railwaffle.layout/1"; pieces: Piece[]; elevation: ElevationInputs };
+type SavedLayout = { layout_id: string; name: string; revision: number };
 
 const ORIGIN: Placement = { rotation_rad: 0, translation_mm: [0, 0] };
 const KIND_LABEL: Record<string, string> = { straight: "Straight", curve: "Circular curve", transition: "Transition" };
@@ -103,8 +105,26 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
   const [source, setSource] = useState("A");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
   const [showElevation, setShowElevation] = useState(false);
-  const [locked, setLocked] = useState<Record<number, number>>({});
+  const [elevation, setElevation] = useState(DEFAULT_ELEVATION);
+  const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
+  const [active, setActive] = useState<SavedLayout | null>(null);
+  const [selected, setSelected] = useState("");
+  const [name, setName] = useState("");
+  const [savedKey, setSavedKey] = useState("");
+  const [opened, setOpened] = useState(0);
+  const editKey = useMemo(() => JSON.stringify([name.trim(), pieces, elevation]), [name, pieces, elevation]);
+  const dirty = active ? editKey !== savedKey : pieces.length > 0 || !!name.trim();
+
+  useEffect(() => {
+    if (hidden) return;
+    let current = true;
+    rpc<SavedLayout[]>("layout.list")
+      .then((layouts) => { if (current) setSavedLayouts(layouts); })
+      .catch((cause: unknown) => { if (current) setError(cause instanceof Error ? cause.message : String(cause)); });
+    return () => { current = false; };
+  }, [hidden, active]);
 
   const used = new Set(pieces.flatMap(({ joint }, index) => joint ? [joint.target, `${index + 1}:${joint.source}`] : []));
   const open = pieces.flatMap(({ ends }, index) => ends.map((end) => ({ key: `${index + 1}:${end.id}`, end, index })))
@@ -134,16 +154,87 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
     }
   }
 
-  function lockGrade(id: number, value?: number) {
-    setLocked((current) => {
-      const next = { ...current };
-      if (value === undefined) delete next[id];
-      else next[id] = value;
-      return next;
-    });
+  function removeLast() {
+    const id = pieces.length;
+    const locked = { ...elevation.locked };
+    delete locked[id];
+    const curveOverrides = Object.fromEntries(Object.entries(elevation.curveOverrides)
+      .filter(([joint]) => joint.split("/").every((side) => Number(side.slice(0, -1)) !== id)));
+    setElevation(id === 1 ? DEFAULT_ELEVATION : { ...elevation, locked, curveOverrides });
+    setPieces(pieces.slice(0, -1));
+    setTarget("");
+    setError(null);
+    if (id === 1) setShowElevation(false);
+  }
+
+  function canReplace() {
+    return !busy && (!dirty || window.confirm("Discard unsaved layout changes?"));
+  }
+
+  function replaceLayout(next: SavedLayout | null, nextPieces: Piece[], nextElevation: ElevationInputs) {
+    const nextName = next?.name ?? "";
+    setActive(next);
+    setName(nextName);
+    setSelected(next?.layout_id ?? "");
+    setSavedKey(JSON.stringify([nextName, nextPieces, nextElevation]));
+    setPieces(nextPieces);
+    setElevation(nextElevation);
+    setOpened((count) => count + 1);
+    setShowElevation(false);
+    setTarget("");
+    setSource("A");
+    setStatus(next ? `Opened ${next.name}.` : "");
+    setError(null);
+  }
+
+  async function openLayout() {
+    if (!selected || !canReplace()) return;
+    setBusy(true);
+    setStatus("");
+    setError(null);
+    try {
+      const { snapshot, ...record } = await rpc<SavedLayout & { snapshot: LayoutSnapshot }>("layout.get", { layout_id: selected });
+      replaceLayout(record, snapshot.pieces, snapshot.elevation);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveLayout() {
+    if (busy || !pieces.length || !name.trim() || !dirty) return;
+    const snapshot: LayoutSnapshot = { schema: "railwaffle.layout/1", pieces, elevation };
+    setBusy(true);
+    setError(null);
+    setStatus("");
+    try {
+      const record = await rpc<SavedLayout>("layout.save", {
+        name: name.trim(), snapshot, ...(active && { layout_id: active.layout_id, revision: active.revision }),
+      });
+      setActive(record);
+      setName(record.name);
+      setSelected(record.layout_id);
+      setSavedKey(editKey);
+      setStatus(`Saved ${record.name}.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <section className="layout-view" aria-label="Layout placement" hidden={hidden}>
+    <div className="layout-controls">
+      <label>Layout name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} disabled={busy} /></label>
+      <button onClick={() => void saveLayout()} disabled={busy || !name.trim() || !pieces.length || !dirty}>Save layout</button>
+      <button onClick={() => { if (canReplace()) replaceLayout(null, [], DEFAULT_ELEVATION); }} disabled={busy || (!active && !dirty)}>New layout</button>
+      <label>Saved layout<select value={selected} onChange={(event) => setSelected(event.target.value)} disabled={busy}>
+        <option value="">Choose a layout</option>
+        {savedLayouts.map((layout) => <option key={layout.layout_id} value={layout.layout_id}>{layout.name}</option>)}
+      </select></label>
+      <button onClick={() => void openLayout()} disabled={busy || !selected}>Open layout</button>
+    </div>
     <div className="layout-controls">
       {pieces.length > 0 && <>
         <label>Open end <select value={fixed?.key ?? ""} onChange={(event) => { setTarget(event.target.value); setError(null); }} disabled={busy}>
@@ -156,22 +247,20 @@ export function LayoutView({ result, hidden, printer, projectRoot }: {
       <button className="primary" onClick={() => void add()} disabled={busy || !model}>
         {pieces.length ? "Snap current piece" : "Place first piece"}
       </button>
-      {pieces.length > 0 && <button disabled={busy} onClick={() => {
-        lockGrade(pieces.length);
-        setPieces(pieces.slice(0, -1)); setTarget(""); setError(null);
-      }}>Remove last piece</button>}
-      {pieces.length > 0 && <button aria-pressed={showElevation} onClick={() => setShowElevation(!showElevation)}>Elevation</button>}
+      {pieces.length > 0 && <button disabled={busy} onClick={removeLast}>Remove last piece</button>}
+      {pieces.length > 0 && <button aria-pressed={showElevation} disabled={busy} onClick={() => setShowElevation(!showElevation)}>Elevation</button>}
     </div>
     {error && <p className="layout-error" role="alert">{error}</p>}
     {pieces.length > 0 ? <>
       {!showElevation && <LayoutPlan pieces={pieces} open={new Set(open.map(({ key }) => key))} />}
-      <div className="elevation-shell" hidden={!showElevation}>
-        <ElevationView route={routeFrom(pieces)} locked={locked} setLocked={lockGrade} printer={printer} projectRoot={projectRoot} />
+      <div className="elevation-shell" hidden={!showElevation} inert={busy}>
+        <ElevationView key={opened} route={routeFrom(pieces)} inputs={elevation}
+          onChange={(change) => setElevation((current) => ({ ...current, ...change }))} printer={printer} projectRoot={projectRoot} />
       </div>
     </>
       : <p className="layout-empty">Place the current track to start a layout.</p>}
     <footer className="layout-info">
-      <p>Plan view · this session</p>
+      <p role="status">{dirty ? "Unsaved changes" : status || "Plan view"}</p>
       {!showElevation && pieces.length > 0 && <ol aria-label="Placed track pieces">{pieces.map((piece, index) => <li key={index}>
         {isSCurve(piece.params) ? "S-curve" : KIND_LABEL[piece.kind]}
         {piece.joint && ` · ${piece.joint.source} to ${piece.joint.target.replace(":", "")}`}

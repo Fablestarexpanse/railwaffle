@@ -555,6 +555,18 @@ def catalog_get(asset_id: str, revision: int | None = None) -> dict:
     return _catalog().get(asset_id, revision)
 
 
+def layout_save(name: str, snapshot: dict, layout_id: str | None = None, revision: int | None = None) -> dict:
+    return _catalog().save_layout(name, snapshot, layout_id, revision)
+
+
+def layout_get(layout_id: str) -> dict:
+    return _catalog().get_layout(layout_id)
+
+
+def layout_list() -> list[dict]:
+    return _catalog().list_layouts()
+
+
 def catalog_list(details: bool = False) -> list[dict]:
     return _catalog().list(details)
 

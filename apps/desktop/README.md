@@ -88,6 +88,8 @@ The cross-level eases in and out between the end heights. Choose **Layout** to s
 
 Open **Layout** and choose **Place first piece**. Set up your next track in the Workshop, select an open end and the end of the current piece, then choose **Snap current piece**. The solver checks matching gauge, rail profile, rail-top height, and curvature. For example, use a transition between a straight and a circular curve. **Remove last piece** reopens the joint it occupied. The plan stays available as you switch views during the session. The plan shows centerlines and open ends.
 
+Enter a **Layout name** and choose **Save layout** to keep the placed pieces, open ends, and elevation inputs. To resume later, choose it under **Saved layout** and select **Open layout**. Saving after an edit updates that layout. Choose **New layout** to start another. RailWaffle asks before clearing unsaved edits when you open or start a layout. Saved layouts are included in the [project catalog backup](#catalog-backup-and-restore).
+
 Open **Elevation** in the layout to set a starting rail height and a target end height or route grade. To reach a target height, RailWaffle distributes the remaining rise across unlocked pieces by their horizontal lengths. Enter a percentage to lock a piece's grade in the direction shown in the table. The chart and table show the resulting rail heights and flag grades above your adjustable warning threshold. A 2% grade rises 2 mm per 100 mm of horizontal run. The 2% default reflects NMRA guidance on locomotive performance and train length. [NMRA layout planning guide](https://www.nmra.org/beginners-guide-part-2-layout-planning)
 
 Turn on **Smooth grade changes** when the plotted route has a grade break. Set a **Default easement length** or override it for one joint. Enter `0` to leave that joint sharp. Each blue curve spans an equal distance on each side of its joint and matches the adjoining grades at its ends. The table reports the smoothed heights at piece ends and the original tangent grades. The route keeps its starting and ending elevations. Shorten any curves that overlap or extend past the adjoining pieces.
@@ -100,7 +102,7 @@ Under **Printable vertical transition**, pick a straight-in-plan easement and ex
 
 A rigid curve tilted to meet the planned rail heights changes grade along the curve. It also creates cross-level, a height difference between the two rails. The export reports both end grades, the grade range, and the maximum rail height difference. Use those values when checking the fit to neighboring pieces. **Check 3D joints** evaluates the planned route.
 
-The riser exporter skips pieces crossed by an easement. Saveable layouts and crossing and clearance checks are future work.
+The riser exporter skips pieces crossed by an easement. Crossing and clearance checks are planned.
 
 ## Wooden tie jig
 
@@ -134,4 +136,4 @@ If an older revision is refused for an unsupported underside, open it with **Edi
 
 ## Catalog backup and restore
 
-Close RailWaffle and any standalone core processes, then copy the project's entire `.railwaffle` folder. It contains both the SQLite catalog and the managed files it references. To restore, copy that folder into a new project directory and set `RW_PROJECT_ROOT` to that directory before opening RailWaffle. Open the catalog and check a saved revision's managed geometry before making a new print order.
+Close RailWaffle and any standalone core processes, then copy the project's entire `.railwaffle` folder. It contains the SQLite catalog, saved layouts, and the managed files the catalog references. To restore, copy that folder into a new project directory and set `RW_PROJECT_ROOT` to that directory before opening RailWaffle. Open the catalog and check a saved revision's managed geometry before making a new print order.

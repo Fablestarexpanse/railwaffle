@@ -54,7 +54,10 @@ Statuses: Research | Backlog | Ready | In progress | Blocked | Review | Testing 
 | M7 Measured commercial track profiles | Software complete | Save and reopen user measurements with source and uncertainty in the project catalog |
 | M7 Measured straight adapter | Software prototype verified | Compatible saved ends drive flat STL and STEP. Physical rail and joiner fit are pending |
 | M7 Inventory-aware orders | Software complete | Save stock per exact STL package and export repeat-print plates for shortages |
-| M8 Save Layout Designer work | Ready | Save and reopen editable connected layouts and their elevation settings |
+| M8 Save Layout Designer work | Software complete | Save and reopen named editable layouts with their joints, elevations, grade locks and easements |
+| M8 Image-to-Layout phase 1 | Next | Load and save scalable references in Layout. [Image-to-Layout phases](IMAGE_TO_LAYOUT.md) |
+| M8 Image-to-Layout phases 2–6 | Prioritized | Add calibration and tracing, detection, junction review, the editable track graph and workspace fitting |
+| M8 Insert catalog track into layouts | Planned | Select a saved catalog revision and snap it into the layout with procedural track |
 | M6 Workshop layout and elevation | Complete | Snap planar track pieces and distribute target rise with editable per-piece grades |
 | Wooden tie jig export | Software complete | Open-top tray uses stock dimensions entered in the Workshop and places ties at the generated stations and angles |
 | M6 Transition cuts and connectors | Complete | Preserve sleepers and matching end frames, verify the assembled CAD joint and slice the finished parts flat |
